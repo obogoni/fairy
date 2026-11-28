@@ -18,3 +18,7 @@ output "ci_access_client_secret" {
   value     = cloudflare_zero_trust_access_service_token.ci.client_secret
   sensitive = true
 }
+
+output "vm_private_ip" {
+  value = cloudstack_instance.fairy.ip_address
+}

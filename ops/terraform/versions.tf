@@ -7,6 +7,11 @@ terraform {
       source  = "cloudflare/cloudflare"
       version = "~> 5.29"
     }
+    # Community provider; Locaweb Cloud runs Apache CloudStack.
+    cloudstack = {
+      source  = "cloudstack/cloudstack"
+      version = "~> 0.7"
+    }
   }
 
   # State lives in the private R2 bucket (ADR 0011). R2 speaks the S3 API, so
@@ -32,3 +37,8 @@ terraform {
 
 # Reads CLOUDFLARE_API_TOKEN from the environment.
 provider "cloudflare" {}
+
+# Reads CLOUDSTACK_API_KEY and CLOUDSTACK_SECRET_KEY from the environment.
+provider "cloudstack" {
+  api_url = "https://painel-cloud.locaweb.com.br/client/api"
+}

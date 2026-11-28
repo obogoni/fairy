@@ -1,6 +1,6 @@
 # Terraform
 
-Everything Fairy has on Cloudflare, managed from here ([conventions](../../docs/conventions/cloudflare.md), [ADR 0011](../../docs/adr/0011-terraform-for-cloudflare.md)). State is in the private R2 bucket `fairy-terraform-state`.
+Everything Fairy has on Cloudflare and Locaweb Cloud, managed from here ([conventions](../../docs/conventions/cloudflare.md), [ADR 0011](../../docs/adr/0011-terraform-for-cloudflare.md)). State is in the private R2 bucket `fairy-terraform-state`.
 
 CI will run `plan` on PRs and `apply` on merge. Until then, and for debugging, it runs from the owner's laptop.
 
@@ -11,9 +11,9 @@ CI will run `plan` on PRs and `apply` on merge. Until then, and for debugging, i
 | `cloudflare.tf` | The Tunnel, its routes, and the DNS records for `fairy.obogoni.dev` and `fairy-ssh.obogoni.dev` |
 | `access.tf` | Access in front of `fairy-ssh.obogoni.dev`: the owner's login, and CI's service token |
 | `rules.tf` | The cache, rate-limiting and configuration rules, and the zone-wide settings |
+| `vm.tf` | The Locaweb VM and its private network; first boot runs [`../cloud-init.yaml`](../cloud-init.yaml) |
 | `outputs.tf` | The Tunnel ID and token, and CI's Access credentials (secrets are marked sensitive) |
 
-Still to come in #20: the Locaweb VM.
 
 ## One-time setup
 
@@ -32,7 +32,9 @@ Still to come in #20: the Locaweb VM.
 
    More permissions get added as more resources land here.
 4. Turn on Zero Trust once: **Zero Trust** in the dashboard, pick a team name, and choose the Free plan. Access needs it.
-5. Put the values in `ops/terraform/.env` (gitignored):
+5. In the Locaweb Cloud panel, generate an API key and secret key from your profile.
+6. Have an SSH key pair (`ssh-keygen -t ed25519`). Its public half is the deploy user's key on the VM.
+7. Put the values in `ops/terraform/.env` (gitignored):
 
    ```sh
    export CLOUDFLARE_API_TOKEN=...
@@ -40,6 +42,9 @@ Still to come in #20: the Locaweb VM.
    export AWS_ACCESS_KEY_ID=...       # R2 Access Key ID
    export AWS_SECRET_ACCESS_KEY=...   # R2 Secret Access Key
    export TF_VAR_owner_email=...      # your login for Access; personal, so never in a file in the repo
+   export CLOUDSTACK_API_KEY=...      # Locaweb Cloud
+   export CLOUDSTACK_SECRET_KEY=...
+   export TF_VAR_deploy_ssh_public_key="$(cat ~/.ssh/id_ed25519.pub)"
    ```
 
 ## Running it
