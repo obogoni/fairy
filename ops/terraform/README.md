@@ -10,9 +10,10 @@ CI will run `plan` on PRs and `apply` on merge. Until then, and for debugging, i
 |---|---|
 | `cloudflare.tf` | The Tunnel, its routes, and the DNS records for `fairy.obogoni.dev` and `fairy-ssh.obogoni.dev` |
 | `access.tf` | Access in front of `fairy-ssh.obogoni.dev`: the owner's login, and CI's service token |
+| `rules.tf` | The cache, rate-limiting and configuration rules, and the zone-wide settings |
 | `outputs.tf` | The Tunnel ID and token, and CI's Access credentials (secrets are marked sensitive) |
 
-Still to come in #20: the cache rule, the rate-limiting rule, zone settings, and the Locaweb VM.
+Still to come in #20: the Locaweb VM.
 
 ## One-time setup
 
@@ -24,6 +25,10 @@ Still to come in #20: the cache rule, the rate-limiting rule, zone settings, and
    - Account › Access: Service Tokens › Edit
    - Zone › Zone › Read
    - Zone › DNS › Edit
+   - Zone › Zone Settings › Edit
+   - Zone › Cache Settings › Edit
+   - Zone › Zone WAF › Edit
+   - Zone › Config Rules › Edit
 
    More permissions get added as more resources land here.
 4. Turn on Zero Trust once: **Zero Trust** in the dashboard, pick a team name, and choose the Free plan. Access needs it.
