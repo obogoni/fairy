@@ -14,3 +14,9 @@ coverage/
 # Playwright
 test-results/
 playwright-report/
+
+# Terraform (state lives in R2, never here; the lock file is committed)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
