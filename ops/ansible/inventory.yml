@@ -1,0 +1,6 @@
+# One VM. "fairy" is the SSH alias: from the owner's laptop, ~/.ssh/config sends
+# it through Cloudflare Access and the Tunnel. CI gets the same alias.
+all:
+  hosts:
+    fairy:
+      ansible_user: deploy

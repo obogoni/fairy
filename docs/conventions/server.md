@@ -55,7 +55,7 @@ A failed step leaves the live color untouched.
 
 ## OS updates and access
 
-- `unattended-upgrades` installs security updates daily, with reboots at 03:00 America/Sao_Paulo. The live color is recorded on disk so it comes back.
-- New Ubuntu LTS or Node major versions arrive by rebuilding, never by upgrading in place.
+- `unattended-upgrades` installs security updates daily, with reboots at 03:00 America/Sao_Paulo. The VM's clock is UTC, so that is set as 06:00 (Brazil has no daylight saving time). The live color is recorded on disk so it comes back.
+- New Ubuntu LTS or Node major versions arrive by rebuilding, never by upgrading in place. The release upgrade prompt is off.
 - SSH is key only, with no root login, and reachable only through the Tunnel behind Cloudflare Access.
 - `ufw` denies all inbound, plus Locaweb's firewall if the panel has one.

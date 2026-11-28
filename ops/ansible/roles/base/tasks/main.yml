@@ -1,0 +1,101 @@
+# The OS itself: memory, firewall, updates (docs/conventions/server.md).
+
+# --- Memory: 1 GB of RAM, so free what we can and add swap ------------------
+
+- name: Remove services a cloud VM doesn't use (~55 MB)
+  ansible.builtin.apt:
+    name:
+      - multipath-tools # multipathd: SAN storage with several paths
+      - udisks2 # udisksd: desktop disk mounting
+      - modemmanager # mobile broadband modems
+    state: absent
+    purge: true
+
+- name: Create the 1 GB swap file
+  ansible.builtin.command: fallocate -l 1G /swapfile
+  args:
+    creates: /swapfile
+  register: swapfile
+
+# In a dry run (--check) the file above isn't really created, so this would
+# fail on a VM that has no swap file yet.
+- name: Restrict the swap file to root
+  ansible.builtin.file:
+    path: /swapfile
+    owner: root
+    group: root
+    mode: '0600'
+  when: not (ansible_check_mode and swapfile is changed)
+
+- name: Format the swap file
+  ansible.builtin.command: mkswap /swapfile
+  changed_when: true
+  when: ansible_swaptotal_mb == 0
+
+- name: Turn swap on now
+  ansible.builtin.command: swapon /swapfile
+  changed_when: true
+  when: ansible_swaptotal_mb == 0
+
+- name: Turn swap on at boot
+  ansible.posix.mount:
+    src: /swapfile
+    path: none
+    fstype: swap
+    opts: sw
+    state: present
+
+- name: Use swap only under memory pressure
+  ansible.posix.sysctl:
+    name: vm.swappiness
+    value: '10'
+    sysctl_file: /etc/sysctl.d/60-fairy.conf
+
+# --- Firewall: nothing comes in ---------------------------------------------
+# SSH arrives through cloudflared on loopback, which ufw always allows, so
+# denying all inbound can't lock us out.
+
+- name: Deny all inbound traffic
+  community.general.ufw:
+    default: deny
+    direction: incoming
+
+- name: Allow all outbound traffic
+  community.general.ufw:
+    default: allow
+    direction: outgoing
+
+- name: Turn the firewall on
+  community.general.ufw:
+    state: enabled
+
+# --- Updates: security patches daily, reboots at night ----------------------
+
+- name: Keep the clock in UTC
+  community.general.timezone:
+    name: Etc/UTC
+
+- name: Install unattended-upgrades
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: present
+
+- name: Run apt update and unattended-upgrades daily
+  ansible.builtin.copy:
+    src: 20auto-upgrades
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: '0644'
+
+- name: Configure what gets upgraded and when the VM reboots
+  ansible.builtin.copy:
+    src: 52fairy-unattended-upgrades
+    dest: /etc/apt/apt.conf.d/52fairy-unattended-upgrades
+    mode: '0644'
+
+# A new Ubuntu LTS arrives by rebuilding the VM, never in place (server.md),
+# so don't offer do-release-upgrade at login.
+- name: Turn off release upgrade prompts
+  ansible.builtin.lineinfile:
+    path: /etc/update-manager/release-upgrades
+    regexp: '^Prompt='
+    line: Prompt=never
