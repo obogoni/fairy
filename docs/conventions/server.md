@@ -27,7 +27,8 @@ The VM has a 1 GB swap file.
 - One image holds server and client: multi-stage, Node LTS slim, non-root, production dependencies only.
 - Tag with the git SHA, push to GHCR, keep the last 10.
 - Containers use the `journald` log driver, a memory limit, and `--env-file /etc/fairy/app.env` (root, `0600`).
-- **Publish ports on `127.0.0.1` only** (Docker bypasses `ufw`).
+- **Publish ports on `127.0.0.1` only** (Docker bypasses `ufw`). The daemon's default bind address is `127.0.0.1` too, so a port published without an address stays local.
+- Docker Engine comes from Docker's apt repo, set by the `docker` role, and is upgraded by `provision`, not by `unattended-upgrades`: an upgrade restarts the daemon and stops the app.
 
 ## Deploy
 

@@ -1,0 +1,66 @@
+# Docker Engine from Docker's own repo, not Ubuntu's docker.io
+# (docs/conventions/server.md). The CLI and the daemon only: no Compose or
+# Buildx, since images are built in CI and each container is a systemd unit.
+
+# Docker's install guide removes these first; a cloud image has none of them,
+# so this is a no-op unless someone installed them by hand.
+- name: Remove Ubuntu's Docker packages, which conflict with Docker's
+  ansible.builtin.apt:
+    name:
+      - docker.io
+      - docker-compose
+      - docker-compose-v2
+      - podman-docker
+      - containerd
+      - runc
+    state: absent
+
+- name: Add Docker's apt repository and signing key
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: https://download.docker.com/linux/ubuntu
+    suites: '{{ ansible_distribution_release }}'
+    components: stable
+    architectures: amd64
+    signed_by: https://download.docker.com/linux/ubuntu/gpg
+  register: docker_repo
+
+# daemon.json, written before the install so the daemon's first start uses it:
+# - "log-driver": container output goes to journald, next to every other unit.
+# - "ip": a published port binds to 127.0.0.1 unless it names another address.
+#   Docker writes its own iptables rules and bypasses ufw, so a bare
+#   `-p 3001:3000` would otherwise be open on every interface.
+- name: Create Docker's config directory
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    mode: '0755'
+
+- name: Configure the Docker daemon
+  ansible.builtin.copy:
+    src: daemon.json
+    dest: /etc/docker/daemon.json
+    mode: '0644'
+  notify: Restart Docker
+
+# In a dry run (--check) the repo above isn't really added, so apt can't find
+# these packages on a VM that doesn't have the repo yet, and there is no docker
+# service to start.
+- name: Install Docker Engine and start it
+  when: not (ansible_check_mode and docker_repo is changed)
+  block:
+    - name: Install Docker Engine
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+        state: present
+        update_cache: true
+
+    - name: Start Docker now and at boot
+      ansible.builtin.systemd_service:
+        name: docker
+        state: started
+        enabled: true
