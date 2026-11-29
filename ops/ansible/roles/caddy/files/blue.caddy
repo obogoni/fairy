@@ -1,0 +1,2 @@
+# Managed by Ansible (ops/ansible/roles/caddy). The blue app container.
+reverse_proxy 127.0.0.1:3001

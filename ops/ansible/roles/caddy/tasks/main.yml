@@ -1,0 +1,69 @@
+# Caddy on 127.0.0.1:8080, in front of the blue and green containers
+# (docs/conventions/server.md, ADR 0010). From Caddy's own apt repo: Ubuntu's
+# is several releases behind. Like Docker, it's upgraded by provision, not
+# unattended-upgrades.
+
+- name: Add Caddy's apt repository and signing key
+  ansible.builtin.deb822_repository:
+    name: caddy
+    types: deb
+    uris: https://dl.cloudsmith.io/public/caddy/stable/deb/debian
+    suites: any-version
+    components: main
+    signed_by: https://dl.cloudsmith.io/public/caddy/stable/gpg.key
+  register: caddy_repo
+
+# The config goes in before the package, which keeps an existing Caddyfile, so
+# Caddy's first start already uses it instead of the default site on port 80.
+- name: Create Caddy's config directory
+  ansible.builtin.file:
+    path: /etc/caddy
+    state: directory
+    mode: '0755'
+
+- name: Configure Caddy and its two colors
+  ansible.builtin.copy:
+    src: '{{ item }}'
+    dest: /etc/caddy/
+    mode: '0644'
+  loop:
+    - Caddyfile
+    - blue.caddy
+    - green.caddy
+  notify: Reload Caddy
+
+# The deploy owns this link after the first run: Ansible creates it once,
+# pointing at blue, and never moves it, or a provision would switch colors.
+- name: Check for the live color
+  ansible.builtin.stat:
+    path: /etc/caddy/live.caddy
+  register: live_color
+
+- name: Start with blue as the live color
+  ansible.builtin.file:
+    src: blue.caddy
+    dest: /etc/caddy/live.caddy
+    state: link
+    # Allows linking before blue.caddy exists, as in a dry run (--check),
+    # where the copy above isn't really made. Safe: this runs only when
+    # there's no link yet, so it never moves one.
+    force: true
+  when: not live_color.stat.exists
+  notify: Reload Caddy
+
+# In a dry run (--check) the repo above isn't really added, so apt can't find
+# the package on a VM that doesn't have the repo yet.
+- name: Install Caddy and start it
+  when: not (ansible_check_mode and caddy_repo is changed)
+  block:
+    - name: Install Caddy
+      ansible.builtin.apt:
+        name: caddy
+        state: present
+        update_cache: true
+
+    - name: Start Caddy now and at boot
+      ansible.builtin.systemd_service:
+        name: caddy
+        state: started
+        enabled: true

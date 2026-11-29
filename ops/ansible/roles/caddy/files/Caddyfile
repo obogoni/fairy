@@ -1,0 +1,27 @@
+# Managed by Ansible (ops/ansible/roles/caddy).
+# Caddy sits between cloudflared and the app, and switches between the blue
+# and green containers (ADR 0010). TLS ends at Cloudflare, so it serves
+# plain HTTP on loopback, and writes no access log (docs/conventions/logging.md).
+{
+	auto_https off
+
+	# Caddy's own logs reach Grafana Cloud through journald and Alloy. When
+	# the app is down, the reverse proxy logs the failed request: drop its
+	# query string and headers (a patient search, cookies, CF-Connecting-IP).
+	log default {
+		output stderr
+		format filter {
+			request>uri regexp \?.* ?REDACTED
+			request>headers delete
+			wrap json
+		}
+	}
+}
+
+:8080 {
+	bind 127.0.0.1
+
+	# live.caddy links to blue.caddy or green.caddy. A deploy relinks it and
+	# reloads Caddy; the link is how the live color survives a reboot.
+	import /etc/caddy/live.caddy
+}

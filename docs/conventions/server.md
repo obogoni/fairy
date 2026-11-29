@@ -40,7 +40,7 @@ On merge to `main`, after every CI gate:
    1. Pull with the job's `GITHUB_TOKEN`, then log out.
    2. Start the idle color.
    3. Wait for `/health/ready`.
-   4. Switch Caddy with a graceful reload.
+   4. Switch Caddy: point `/etc/caddy/live.caddy` at `blue.caddy` or `green.caddy` (`ln -sfn`), then a graceful reload. The link is the live color; Ansible creates it once and never moves it.
    5. Stop the old color, keeping its image.
 4. Smoke check the public URL.
 
@@ -56,7 +56,7 @@ A failed step leaves the live color untouched.
 
 ## OS updates and access
 
-- `unattended-upgrades` installs security updates daily, with reboots at 03:00 America/Sao_Paulo. The VM's clock is UTC, so that is set as 06:00 (Brazil has no daylight saving time). The live color is recorded on disk so it comes back.
+- `unattended-upgrades` installs security updates daily, with reboots at 03:00 America/Sao_Paulo. The VM's clock is UTC, so that is set as 06:00 (Brazil has no daylight saving time). The live color is the `live.caddy` link on disk, so it comes back.
 - New Ubuntu LTS or Node major versions arrive by rebuilding, never by upgrading in place. The release upgrade prompt is off.
 - SSH is key only, with no root login, and reachable only through the Tunnel behind Cloudflare Access.
 - `ufw` denies all inbound, plus Locaweb's firewall if the panel has one.
