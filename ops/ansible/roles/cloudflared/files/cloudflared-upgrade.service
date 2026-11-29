@@ -1,0 +1,9 @@
+# Managed by Ansible (ops/ansible/roles/cloudflared).
+# Started by cloudflared-upgrade.path. try-restart does nothing if cloudflared
+# isn't running.
+[Unit]
+Description=Restart cloudflared after an upgrade
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl try-restart cloudflared.service

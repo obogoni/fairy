@@ -1,0 +1,10 @@
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+# Ansible's own SSH session runs through cloudflared, so restarting it inline
+# would cut the connection and fail the run. systemd-run restarts it a few
+# seconds after this task returns; the next run reconnects.
+- name: Restart cloudflared
+  ansible.builtin.command: systemd-run --on-active=5 systemctl restart cloudflared.service
+  changed_when: true
