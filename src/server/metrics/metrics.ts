@@ -13,24 +13,27 @@ import type { AppConfig } from '../config/config.js';
 
 /**
  * The app's meter provider, pushing to Alloy on the VM every 60 s (ADR 0008). Metrics only: no
- * traces and no auto-instrumentation (observability.md). Without an endpoint, there's none.
+ * traces and no auto-instrumentation (observability.md). Without an endpoint (local, test) it has
+ * no reader, so what the app records goes nowhere.
  */
-export function startMetrics(config: AppConfig): MeterProvider | undefined {
+export function startMetrics(config: AppConfig): MeterProvider {
   const endpoint = config.OTEL_EXPORTER_OTLP_ENDPOINT;
-  if (endpoint === undefined) {
-    return undefined;
-  }
   return new MeterProvider({
     resource: resourceFromAttributes({
       [ATTR_SERVICE_NAME]: 'fairy',
       'deployment.environment.name': config.APP_ENV,
     }),
-    readers: [
-      new PeriodicExportingMetricReader({
-        exporter: new OTLPMetricExporter({ url: `${endpoint.replace(/\/$/, '')}/v1/metrics` }),
-        exportIntervalMillis: 60_000,
-      }),
-    ],
+    readers:
+      endpoint === undefined
+        ? []
+        : [
+            new PeriodicExportingMetricReader({
+              exporter: new OTLPMetricExporter({
+                url: `${endpoint.replace(/\/$/, '')}/v1/metrics`,
+              }),
+              exportIntervalMillis: 60_000,
+            }),
+          ],
   });
 }
 

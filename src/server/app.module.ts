@@ -17,8 +17,8 @@ export interface AppOptions {
   config: AppConfig;
   /** Where log lines go; tests capture them. Defaults to stdout. */
   logDestination?: DestinationStream;
-  /** Records HTTP metrics when given (metrics.ts); tests pass one that reads in memory. */
-  meterProvider?: MeterProvider;
+  /** Where HTTP metrics go (metrics.ts). Tests pass one without a reader, or one they read. */
+  meterProvider: MeterProvider;
 }
 
 @Module({})
@@ -29,7 +29,7 @@ export class AppModule {
       imports: [
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, validate: () => config }),
         loggingModule(config, logDestination),
-        ...(meterProvider === undefined ? [] : [MetricsModule.register(meterProvider)]),
+        MetricsModule.register(meterProvider),
         DbModule,
         HealthModule,
         HelloModule,

@@ -102,11 +102,23 @@
 
 # --- SSH: CI's key for the deploy user ----------------------------------------
 
-# cloud-init adds it on a new VM; this adds it to one that predates it, and
-# swaps it in when the key is rotated (ops/ssh/README.md). The owner's key,
-# from cloud-init, is left alone.
+# cloud-init adds CI's key on a new VM; this adds it to one that predates it.
+# On a rotation (ops/ssh/README.md), the old key must stop working, so first
+# remove every fairy-ci line that isn't the current key. The owner's key, from
+# cloud-init, has another comment and is never touched.
+- name: Read CI's current key
+  ansible.builtin.set_fact:
+    ci_ssh_key: "{{ (lookup('ansible.builtin.file', playbook_dir ~ '/../ssh/fairy-ci.pub').split())[:2] | join(' ') }}"
+
+- name: Remove CI keys other than the current one
+  ansible.builtin.lineinfile:
+    path: /home/deploy/.ssh/authorized_keys
+    # Any line ending in " fairy-ci" that doesn't start with the current key.
+    regexp: '^(?!{{ ci_ssh_key | regex_escape }}\s).*\sfairy-ci$'
+    state: absent
+
 - name: Let CI log in as the deploy user
   ansible.posix.authorized_key:
     user: deploy
-    key: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../ssh/fairy-ci.pub') }}"
+    key: '{{ ci_ssh_key }} fairy-ci'
     state: present

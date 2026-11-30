@@ -24,8 +24,7 @@ function readConfig(): AppConfig {
 
 async function bootstrap(): Promise<void> {
   const config = readConfig();
-  const meterProvider = startMetrics(config);
-  const options = meterProvider === undefined ? { config } : { config, meterProvider };
+  const options = { config, meterProvider: startMetrics(config) };
   const app = await NestFactory.create<NestExpressApplication>(AppModule.register(options), {
     bufferLogs: true,
     bodyParser: false,

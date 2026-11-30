@@ -3,7 +3,17 @@ import { knownMethod } from './http-metrics.js';
 
 describe('http metrics', () => {
   it('knownMethod keeps the standard methods', () => {
-    for (const method of ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
+    for (const method of [
+      'CONNECT',
+      'DELETE',
+      'GET',
+      'HEAD',
+      'OPTIONS',
+      'PATCH',
+      'POST',
+      'PUT',
+      'TRACE',
+    ]) {
       expect(knownMethod(method)).toBe(method);
     }
   });

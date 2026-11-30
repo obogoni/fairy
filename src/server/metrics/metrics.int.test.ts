@@ -71,6 +71,7 @@ describe('metrics', () => {
       'http.request.method': 'GET',
       'http.route': '/hello',
       'http.response.status_code': 200,
+      'url.scheme': 'http',
       color: 'green',
     });
     expect(byRoute['GET /hello']?.value.count).toBe(1);
@@ -84,7 +85,13 @@ describe('metrics', () => {
 
     for (const point of points) {
       expect(Object.keys(point.attributes).sort()).toEqual(
-        ['color', 'http.request.method', 'http.response.status_code', 'http.route'].sort(),
+        [
+          'color',
+          'http.request.method',
+          'http.response.status_code',
+          'http.route',
+          'url.scheme',
+        ].sort(),
       );
     }
     const recorded = JSON.stringify(points);

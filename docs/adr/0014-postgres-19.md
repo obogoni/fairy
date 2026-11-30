@@ -9,7 +9,7 @@
 
 The hello-world (#19) ran Postgres 17 locally and in CI, as a default to be confirmed when the Neon project was created. When the project was created in spike #20, Neon offered 17, 18 and 19. Fairy holds no data yet. After launch, a major upgrade on Neon means moving the data to a new project, so the first choice is the cheapest one to get right.
 
-Each Postgres major version gets about five years of minor releases. 19 was released in September 2026.
+Each Postgres major version gets about five years of minor releases. 19 was released on 2026-11-19, eleven days before this decision ([release notes](https://www.postgresql.org/about/news/postgresql-19-released-3449/)).
 
 ## Decision
 

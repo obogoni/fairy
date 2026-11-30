@@ -19,7 +19,7 @@ The domain is the owner's `obogoni.dev`, registered at Cloudflare Registrar (fre
 - Everything on Cloudflare is Terraform in `ops/terraform/`. Never change it in the dashboard. A debugging change goes back into Terraform the same day.
 - A PR touching `ops/terraform/` shows `terraform plan`. Merging runs `terraform apply`. One run at a time (concurrency group).
 - State is in a private R2 bucket (it contains the Tunnel token).
-- The Tunnel token goes from Terraform's output into cloud-init by hand, never into the repo.
+- Terraform passes the Tunnel token straight into the VM's cloud-init (`user_data` in `vm.tf`). Nobody copies it, and it's never in the repo.
 - Each zone ruleset (cache, rate limiting, configuration) is the zone's whole list for its phase, so Terraform owns every rule in it. Another site on the zone that needs one of these rules adds it to `ops/terraform/rules.tf`, never in the dashboard.
 
 ## Tunnel

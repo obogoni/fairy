@@ -1,16 +1,38 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { TLSSocket } from 'node:tls';
 import type { Attributes, Meter } from '@opentelemetry/api';
 import {
   ATTR_HTTP_REQUEST_METHOD,
   ATTR_HTTP_RESPONSE_STATUS_CODE,
   ATTR_HTTP_ROUTE,
+  ATTR_URL_SCHEME,
+  HTTP_REQUEST_METHOD_VALUE_CONNECT,
+  HTTP_REQUEST_METHOD_VALUE_DELETE,
+  HTTP_REQUEST_METHOD_VALUE_GET,
+  HTTP_REQUEST_METHOD_VALUE_HEAD,
+  HTTP_REQUEST_METHOD_VALUE_OPTIONS,
   HTTP_REQUEST_METHOD_VALUE_OTHER,
+  HTTP_REQUEST_METHOD_VALUE_PATCH,
+  HTTP_REQUEST_METHOD_VALUE_POST,
+  HTTP_REQUEST_METHOD_VALUE_PUT,
+  HTTP_REQUEST_METHOD_VALUE_TRACE,
   METRIC_HTTP_SERVER_REQUEST_DURATION,
 } from '@opentelemetry/semantic-conventions';
 import type { AppConfig } from '../config/config.js';
 import { routePattern } from '../logging/request-line.js';
 
-const KNOWN_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
+/** The methods the semantic conventions know, from the installed package's own list. */
+const KNOWN_METHODS = new Set<string>([
+  HTTP_REQUEST_METHOD_VALUE_CONNECT,
+  HTTP_REQUEST_METHOD_VALUE_DELETE,
+  HTTP_REQUEST_METHOD_VALUE_GET,
+  HTTP_REQUEST_METHOD_VALUE_HEAD,
+  HTTP_REQUEST_METHOD_VALUE_OPTIONS,
+  HTTP_REQUEST_METHOD_VALUE_PATCH,
+  HTTP_REQUEST_METHOD_VALUE_POST,
+  HTTP_REQUEST_METHOD_VALUE_PUT,
+  HTTP_REQUEST_METHOD_VALUE_TRACE,
+]);
 
 /** The buckets OpenTelemetry's semantic conventions advise for this histogram, in seconds. */
 const DURATION_BUCKETS = [
@@ -22,6 +44,14 @@ export function knownMethod(method: string | undefined): string {
   return method !== undefined && KNOWN_METHODS.has(method)
     ? method
     : HTTP_REQUEST_METHOD_VALUE_OTHER;
+}
+
+/**
+ * The scheme the app received the request on, a required attribute. Behind Caddy it's always
+ * `http`: TLS ends at Cloudflare. Never read from X-Forwarded-Proto, which a client can set.
+ */
+function scheme(req: IncomingMessage): 'http' | 'https' {
+  return req.socket instanceof TLSSocket ? 'https' : 'http';
 }
 
 type Next = (error?: unknown) => void;
@@ -45,6 +75,7 @@ export function httpMetrics(meter: Meter, color: AppConfig['APP_COLOR']) {
         [ATTR_HTTP_REQUEST_METHOD]: knownMethod(req.method),
         [ATTR_HTTP_ROUTE]: routePattern(req),
         [ATTR_HTTP_RESPONSE_STATUS_CODE]: res.statusCode,
+        [ATTR_URL_SCHEME]: scheme(req),
       };
       if (color !== undefined) {
         attributes.color = color;
