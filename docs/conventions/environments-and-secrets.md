@@ -27,10 +27,11 @@ Why: [ADR 0006](../adr/0006-no-staging-environment.md), [ADR 0007](../adr/0007-s
 | `APP_ENV`, `PUBLIC_URL` | app | everywhere |
 | `DATABASE_URL` | app, as `fairy_app` | everywhere |
 | `DATABASE_OWNER_URL` | dbmate | local, test, CI; **never the VM** |
+| `FAIRY_APP_PASSWORD` | `fairy_app`'s login, set by the deploy; the provision workflow builds the VM's `DATABASE_URL` from it | CI; the VM only inside `DATABASE_URL` |
 | `DATABASE_ADMIN_URL` | admin command | the owner's laptop only |
 | `GOOGLE_ISSUER`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | sign-in | everywhere; a mock issuer in `test` |
 | `TUNNEL_TOKEN` | `cloudflared` | the VM only |
-| `GRAFANA_CLOUD_TOKEN` and endpoints | Alloy; write-only scopes | the VM only |
+| `GRAFANA_CLOUD_TOKEN` and endpoints | Alloy; write-only scopes | CI (provision writes them to the VM), the VM |
 | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | deploy, provision and rollback workflows | CI only |
 | `CLOUDFLARE_API_TOKEN` | Terraform | CI only |
 | `TF_STATE_R2_ACCESS_KEY_ID`, `TF_STATE_R2_SECRET_ACCESS_KEY` | Terraform state | CI; the owner's laptop for debugging |
@@ -40,6 +41,7 @@ Why: [ADR 0006](../adr/0006-no-staging-environment.md), [ADR 0007](../adr/0007-s
 - GitHub Actions secrets are the source of truth. Production secrets live in the `production` environment, which only `main` can use. Locally, use `.env`.
 - The repo is public: nothing secret or personal goes in a file, commit, issue or PR.
 - Workflows write the VM's secrets to root-owned `0600` files. Nothing else puts secrets on the VM.
+- The repo is public, so its Actions logs are too. A value that's not secret but shouldn't be published, such as Grafana's endpoints and user ids, is still stored as a secret: GitHub masks secrets in logs, not variables.
 - Each environment has its own Google OAuth client, and production's allows only production's redirect URL.
 - Rotate a secret when it may have leaked or someone loses access, then redeploy.
 

@@ -1,0 +1,7 @@
+# The collections the roles use, pinned to the versions tested against the VM.
+# Install: ansible-galaxy collection install -r ops/ansible/requirements.yml
+collections:
+  - name: ansible.posix
+    version: 1.5.4
+  - name: community.general
+    version: 8.3.0

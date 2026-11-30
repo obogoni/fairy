@@ -19,6 +19,7 @@ The VM has a 1 GB swap file.
 
 - `ops/cloud-init.yaml` creates the `deploy` user, installs Python and connects `cloudflared`. Nothing else.
 - Everything else is Ansible in `ops/ansible/`, run over the Tunnel from the `provision` workflow. Roles: `base`, `docker`, `cloudflared`, `caddy`, `alloy`, `fairy`.
+- The `provision` workflow runs `site.yml` on every push to `main` that changes `ops/ansible/` or `ops/ssh/`, and by hand (optionally `--check`) for a new VM.
 - Playbooks are idempotent. The laptop may run them for debugging only.
 - Rebuild = new VM with cloud-init → `provision` → `deploy`. Rehearse it before go-live.
 
