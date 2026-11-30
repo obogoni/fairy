@@ -1,8 +1,10 @@
 # Data access
 
-Why: [ADR 0003](../adr/0003-drizzle-database-first-with-dbmate.md), [ADR 0004](../adr/0004-explicit-tenant-context-per-transaction.md).
+Why: [ADR 0003](../adr/0003-drizzle-database-first-with-dbmate.md), [ADR 0004](../adr/0004-explicit-tenant-context-per-transaction.md), [ADR 0014](../adr/0014-postgres-19.md).
 
 ## Tools
+
+- Postgres 19 everywhere: Neon, `compose.yaml` and CI. Upgrade all three together.
 
 - Drizzle on the `pg` driver, for queries. Raw SQL through Drizzle's `sql` tag is fine where it reads better.
 - The schema comes from the database. `pnpm db:migrate` runs dbmate, then `pnpm db:pull` runs `drizzle-kit pull` into `src/server/db/generated/` with `introspect.casing: 'camel'`, and formats it.

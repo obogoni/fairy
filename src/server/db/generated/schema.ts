@@ -42,7 +42,7 @@ export const greetings = pgTable(
       foreignColumns: [tenants.id],
       name: 'greetings_tenant_id_fkey',
     }),
-    unique('greetings_tenant_id_id_key').on(table.id, table.tenantId),
+    unique('greetings_tenant_id_id_key').on(table.tenantId, table.id),
     pgPolicy('tenant_isolation', {
       as: 'permissive',
       for: 'all',

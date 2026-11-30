@@ -43,3 +43,4 @@ Product and architecture decisions D1 to D10 live in [the first version's design
 | [0011](0011-terraform-for-cloudflare.md) | Terraform for Cloudflare | Accepted; domain superseded by 0013 |
 | [0012](0012-public-repository.md) | Public repository, all rights reserved | Accepted |
 | [0013](0013-personal-domain-for-now.md) | A personal domain until Fairy has a commercial name | Accepted |
+| [0014](0014-postgres-19.md) | Postgres 19 | Accepted |
