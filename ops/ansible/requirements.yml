@@ -1,0 +1,8 @@
+# The collections the roles use, pinned to the versions tested against the VM
+# with ansible-core 2.22 (provision.yml).
+# Install: ansible-galaxy collection install -r ops/ansible/requirements.yml
+collections:
+  - name: ansible.posix
+    version: 2.2.2
+  - name: community.general
+    version: 14.1.0

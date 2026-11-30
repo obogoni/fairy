@@ -30,12 +30,12 @@
 - name: Format the swap file
   ansible.builtin.command: mkswap /swapfile
   changed_when: true
-  when: ansible_swaptotal_mb == 0
+  when: ansible_facts['swaptotal_mb'] == 0
 
 - name: Turn swap on now
   ansible.builtin.command: swapon /swapfile
   changed_when: true
-  when: ansible_swaptotal_mb == 0
+  when: ansible_facts['swaptotal_mb'] == 0
 
 - name: Turn swap on at boot
   ansible.posix.mount:

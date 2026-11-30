@@ -1,0 +1,87 @@
+# Provision (ADR 0009, docs/conventions/server.md): runs Ansible's site.yml on
+# the VM over the Tunnel. Everything on the VM after cloud-init, except which
+# app version is live, which is the deploy's. Idempotent: a run with nothing
+# to change reports changed=0.
+name: Provision
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ops/ansible/**'
+      - 'ops/ssh/**'
+      - '.github/workflows/provision.yml'
+  # A new VM, or a check that the VM still matches the roles.
+  workflow_dispatch:
+    inputs:
+      check:
+        description: Dry run (--check), change nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Shares the deploy's group: Ansible never runs during a switch.
+concurrency:
+  group: production
+  # Every run waits its turn, first in first out. By default GitHub keeps one
+  # waiting run per group and cancels it when another queues, so a deploy
+  # could drop a pending provision or rollback.
+  queue: max
+
+jobs:
+  provision:
+    name: Ansible on the VM
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH through Cloudflare Access
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: ops/ssh/setup-ci.sh
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13' # ansible-core 2.22 needs 3.13 here; the VM's 3.12 is fine
+      # The versions tested against the VM (ops/ansible/requirements.yml).
+      - name: Install Ansible
+        run: |
+          pip install --quiet ansible-core==2.22.1
+          ansible-galaxy collection install -r ops/ansible/requirements.yml
+
+      # Built from the owner's URL and fairy_app's password, the secrets the
+      # deploy uses, so the password has one source. Masked before it's set.
+      - name: Build fairy_app's database URL
+        env:
+          DATABASE_OWNER_URL: ${{ secrets.DATABASE_OWNER_URL }}
+          FAIRY_APP_PASSWORD: ${{ secrets.FAIRY_APP_PASSWORD }}
+        run: |
+          url=$(node ops/ansible/app-database-url.mjs)
+          echo "::add-mask::$url"
+          echo "FAIRY_DATABASE_URL=$url" >>"$GITHUB_ENV"
+
+      - name: Run the playbook
+        working-directory: ops/ansible
+        env:
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          FAIRY_DEMO_TENANT_ID: ${{ vars.FAIRY_DEMO_TENANT_ID }}
+          # Secrets, though only the token is secret: the repo is public, so
+          # its Actions logs are, and secrets are masked there, variables
+          # aren't. --diff prints Alloy's config.
+          GRAFANA_CLOUD_TOKEN: ${{ secrets.GRAFANA_CLOUD_TOKEN }}
+          GRAFANA_PROM_URL: ${{ secrets.GRAFANA_PROM_URL }}
+          GRAFANA_PROM_USER: ${{ secrets.GRAFANA_PROM_USER }}
+          GRAFANA_LOKI_URL: ${{ secrets.GRAFANA_LOKI_URL }}
+          GRAFANA_LOKI_USER: ${{ secrets.GRAFANA_LOKI_USER }}
+          GRAFANA_OTLP_URL: ${{ secrets.GRAFANA_OTLP_URL }}
+          GRAFANA_OTLP_USER: ${{ secrets.GRAFANA_OTLP_USER }}
+          CHECK: ${{ inputs.check && '--check' || '' }}
+        run: |
+          # shellcheck disable=SC2086
+          ansible-playbook site.yml --diff $CHECK

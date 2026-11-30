@@ -4,3 +4,5 @@ all:
   hosts:
     fairy:
       ansible_user: deploy
+      # Ubuntu's own Python, named rather than discovered.
+      ansible_python_interpreter: /usr/bin/python3
