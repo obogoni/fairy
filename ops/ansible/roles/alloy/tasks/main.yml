@@ -1,7 +1,7 @@
 # Grafana Alloy ships journald logs to Loki and the VM's and cloudflared's
 # metrics to Prometheus, in Grafana Cloud's Brazil region (ADR 0008,
 # docs/conventions/observability.md). From Grafana's apt repo; like Docker and
-# Caddy, it's upgraded by provision, not unattended-upgrades.
+# Caddy, it's kept out of unattended-upgrades, and nothing upgrades it yet (#27).
 #
 # From the environment of whoever runs the playbook: the provision workflow,
 # or the owner's laptop when debugging.

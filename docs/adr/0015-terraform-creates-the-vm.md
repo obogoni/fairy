@@ -31,4 +31,4 @@ Locaweb Cloud runs Apache CloudStack, and the community `cloudstack/cloudstack` 
 - The one manual step left is the new host key, which needs a PR because `main` is protected. It can be read with CI's service token, so it doesn't need the owner's browser.
 - The community provider is pinned (`~> 0.7`). If it stops working with Locaweb's API, the fallback is ADR 0011's panel steps.
 - The Locaweb API keys live only on the owner's laptop until Terraform runs from CI.
-- The VM gets no public address and no inbound rules. It connects out through CloudStack's virtual router, and only the Tunnel brings traffic in.
+- The VM gets no public address, and Terraform creates no inbound rules for it. It connects out through CloudStack's virtual router, and only the Tunnel should bring traffic in (a probe of the router's public address is still open in #20).

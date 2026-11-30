@@ -13,7 +13,7 @@ A Locaweb Cloud `micro` VM (1 vCPU, 960 MiB of RAM, 40 GB disk) in zone `ZP01`, 
 | `fairy@blue`, `fairy@green`, Docker containers | `127.0.0.1:3001`, `127.0.0.1:3002` |
 | `alloy` | OTLP on Docker's bridge, `172.17.0.1:4318` (`ufw` lets in only the bridge's subnet); UI `127.0.0.1:12345` |
 
-- **Network:** a private network (`10.10.0.0/24`) behind CloudStack's virtual router. The VM has no public address. It connects out through the router (Cloudflare, apt, GHCR, Docker Hub need no rules), and nothing comes in: there are no port forwarding or firewall rules.
+- **Network:** a private network (`10.10.0.0/24`) behind CloudStack's virtual router. The VM has no public address. It connects out through the router (Cloudflare, apt, GHCR, Docker Hub need no rules). Fairy creates no port forwarding or firewall rules on the router, so nothing should come in; a probe of the router's public address is still open in #20.
 - **Swap:** a 1 GB swap file, `vm.swappiness=10`.
 - `base` removes services a VM doesn't use: `multipathd`, `udisksd`, `ModemManager` (about 55 MB).
 
@@ -62,7 +62,7 @@ Rehearse it again before go-live.
 - Tag with the git SHA, push to GHCR, keep the last 10.
 - Containers use the `journald` log driver, a memory limit, and `--env-file /etc/fairy/app.env` (root, `0600`).
 - **Publish ports on `127.0.0.1` only** (Docker bypasses `ufw`). The daemon's default bind address is `127.0.0.1` too, so a port published without an address stays local.
-- Docker Engine comes from Docker's apt repo, set by the `docker` role, and is upgraded by `provision`, not by `unattended-upgrades`: an upgrade restarts the daemon and stops the app.
+- Docker Engine comes from Docker's apt repo, set by the `docker` role. It's kept out of `unattended-upgrades`, because an upgrade restarts the daemon and stops the app. **Nothing upgrades it yet** (#27).
 
 ## Deploy
 
@@ -97,6 +97,6 @@ The scripts live in `/usr/local/sbin`, installed by the `fairy` role, and run th
 - SSH is key only, with no root login, and reachable only through the Tunnel behind Cloudflare Access.
 - The owner's Access session lasts 8 hours. After that, `ssh fairy` waits for a browser login, and a cancelled attempt leaves `~/.cloudflared/fairy-ssh.obogoni.dev-*-token.lock`, which makes the next one hang: delete it. CI's service token has no such session.
 - `cloudflared` is upgraded by `unattended-upgrades`, but its package doesn't restart it. A systemd path unit watching `/usr/bin/cloudflared` does (`cloudflared` role). A restart takes about 31 s, during which the Tunnel is down.
-- Caddy and Alloy, like Docker, come from their own apt repos and are upgraded by `provision`, never by `unattended-upgrades`: an upgrade restarts them.
+- Caddy and Alloy, like Docker, come from their own apt repos and are kept out of `unattended-upgrades`, because an upgrade restarts them. The roles install them with `state: present`, so `provision` doesn't upgrade them either: **all three stay at the version the VM was built with until a rebuild** (#27).
 - Ansible doesn't log module arguments to the VM's journal (`no_target_syslog`): the journal goes to Grafana Cloud.
-- `ufw` denies all inbound, except the app containers' metrics to Alloy on Docker's bridge. In front of it, CloudStack's virtual router has no inbound rules.
+- `ufw` denies all inbound, except the app containers' metrics to Alloy on Docker's bridge. In front of it, Fairy creates no inbound rules on CloudStack's virtual router.
