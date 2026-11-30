@@ -16,7 +16,10 @@ permissions:
 # One deploy at a time, and never cancel one halfway through a switch.
 concurrency:
   group: production
-  cancel-in-progress: false
+  # Every run waits its turn, first in first out. By default GitHub keeps one
+  # waiting run per group and cancels it when another queues, so a deploy
+  # could drop a pending provision or rollback.
+  queue: max
 
 jobs:
   deploy:

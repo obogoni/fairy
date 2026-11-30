@@ -25,7 +25,10 @@ permissions:
 # Shares the deploy's group: Ansible never runs during a switch.
 concurrency:
   group: production
-  cancel-in-progress: false
+  # Every run waits its turn, first in first out. By default GitHub keeps one
+  # waiting run per group and cancels it when another queues, so a deploy
+  # could drop a pending provision or rollback.
+  queue: max
 
 jobs:
   provision:
@@ -44,11 +47,11 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.13' # ansible-core 2.22 needs 3.13 here; the VM's 3.12 is fine
       # The versions tested against the VM (ops/ansible/requirements.yml).
       - name: Install Ansible
         run: |
-          pip install --quiet ansible-core==2.16.3
+          pip install --quiet ansible-core==2.22.1
           ansible-galaxy collection install -r ops/ansible/requirements.yml
 
       # Built from the owner's URL and fairy_app's password, the secrets the
