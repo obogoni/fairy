@@ -5,6 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { type AppConfig, ConfigError, loadConfig } from './config/config.js';
 import { configureApp } from './configure-app.js';
+import { startMetrics } from './metrics/metrics.js';
 
 function readConfig(): AppConfig {
   if (existsSync('.env')) {
@@ -23,7 +24,7 @@ function readConfig(): AppConfig {
 
 async function bootstrap(): Promise<void> {
   const config = readConfig();
-  const options = { config };
+  const options = { config, meterProvider: startMetrics(config) };
   const app = await NestFactory.create<NestExpressApplication>(AppModule.register(options), {
     bufferLogs: true,
     bodyParser: false,

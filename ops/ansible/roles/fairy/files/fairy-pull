@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Managed by Ansible (ops/ansible/roles/fairy). Pulls an image from GHCR with a
+# token read from stdin, in a throwaway Docker config, then logs out: the VM
+# keeps no registry credentials (docs/conventions/server.md).
+#
+# Usage: echo "$TOKEN" | fairy-pull ghcr.io/obogoni/fairy:<sha> <github user>
+set -euo pipefail
+
+image=${1:-}
+user=${2:-}
+[[ $image =~ ^ghcr\.io/obogoni/fairy:[0-9a-f]{40}$ && -n $user ]] || {
+  echo "usage: fairy-pull ghcr.io/obogoni/fairy:<40-character sha> <github user> (token on stdin)" >&2
+  exit 1
+}
+
+config=$(mktemp -d)
+trap 'docker --config "$config" logout ghcr.io >/dev/null 2>&1 || true; rm -rf "$config"' EXIT
+
+docker --config "$config" login ghcr.io --username "$user" --password-stdin >/dev/null 2>&1 || {
+  echo "fairy-pull: GHCR refused the login" >&2
+  exit 1
+}
+docker --config "$config" pull --quiet "$image"

@@ -1,0 +1,80 @@
+# What the app needs on the VM before the first deploy: its environment file
+# and the systemd unit that runs each color (docs/conventions/server.md).
+# Never starts, stops or switches a color: that's the deploy, so a provision
+# run can't change what's live.
+#
+# Secrets come from the environment of whoever runs the playbook: the
+# provision workflow, or the owner's laptop when debugging.
+#   FAIRY_DATABASE_URL    fairy_app's Neon URL, sslmode=verify-full
+#   FAIRY_DEMO_TENANT_ID  the hello-world's tenant (removed by the Tenant slice)
+
+- name: Check that the app's settings were given
+  ansible.builtin.assert:
+    that:
+      - fairy_database_url | length > 0
+      - fairy_demo_tenant_id | length > 0
+    fail_msg: Set FAIRY_DATABASE_URL and FAIRY_DEMO_TENANT_ID before running this role.
+    quiet: true
+  vars:
+    fairy_database_url: "{{ lookup('ansible.builtin.env', 'FAIRY_DATABASE_URL') }}"
+    fairy_demo_tenant_id: "{{ lookup('ansible.builtin.env', 'FAIRY_DEMO_TENANT_ID') }}"
+
+- name: Create the app's config directories
+  ansible.builtin.file:
+    path: '{{ item }}'
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  loop:
+    - /etc/fairy
+    - /etc/fairy/colors
+
+- name: Write the app's environment
+  ansible.builtin.template:
+    src: app.env.j2
+    dest: /etc/fairy/app.env
+    owner: root
+    group: root
+    mode: '0600'
+  vars:
+    fairy_database_url: "{{ lookup('ansible.builtin.env', 'FAIRY_DATABASE_URL') }}"
+    fairy_demo_tenant_id: "{{ lookup('ansible.builtin.env', 'FAIRY_DEMO_TENANT_ID') }}"
+  # The file holds the database password: keep it out of Ansible's output.
+  no_log: true
+
+- name: Give each color its port
+  ansible.builtin.copy:
+    content: |
+      # Managed by Ansible (ops/ansible/roles/fairy). Matches /etc/caddy/{{ item.color }}.caddy.
+      FAIRY_PORT={{ item.port }}
+    dest: /etc/fairy/colors/{{ item.color }}.env
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - { color: blue, port: 3001 }
+    - { color: green, port: 3002 }
+
+- name: Install the unit that runs each color
+  ansible.builtin.copy:
+    src: fairy@.service
+    dest: /etc/systemd/system/fairy@.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload systemd
+
+# What the deploy and rollback workflows run over SSH, and what the owner runs
+# by hand: fairy-pull, fairy-deploy, fairy-rollback (server.md).
+- name: Install the deploy scripts
+  ansible.builtin.copy:
+    src: '{{ item }}'
+    dest: /usr/local/sbin/{{ item }}
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - fairy-pull
+    - fairy-deploy
+    - fairy-rollback

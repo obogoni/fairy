@@ -1,0 +1,12 @@
+# Everything on the VM after cloud-init (ADR 0009). Safe to run again: each
+# task changes something only when the VM differs from what it describes.
+- name: Fairy VM
+  hosts: fairy
+  become: true
+  roles:
+    - base
+    - docker
+    - cloudflared
+    - caddy
+    - alloy
+    - fairy

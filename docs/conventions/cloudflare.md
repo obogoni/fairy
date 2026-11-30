@@ -19,7 +19,8 @@ The domain is the owner's `obogoni.dev`, registered at Cloudflare Registrar (fre
 - Everything on Cloudflare is Terraform in `ops/terraform/`. Never change it in the dashboard. A debugging change goes back into Terraform the same day.
 - A PR touching `ops/terraform/` shows `terraform plan`. Merging runs `terraform apply`. One run at a time (concurrency group).
 - State is in a private R2 bucket (it contains the Tunnel token).
-- The Tunnel token goes from Terraform's output into cloud-init by hand, never into the repo.
+- Terraform passes the Tunnel token straight into the VM's cloud-init (`user_data` in `vm.tf`). Nobody copies it, and it's never in the repo.
+- Each zone ruleset (cache, rate limiting, configuration) is the zone's whole list for its phase, so Terraform owns every rule in it. Another site on the zone that needs one of these rules adds it to `ops/terraform/rules.tf`, never in the dashboard.
 
 ## Tunnel
 
@@ -44,4 +45,4 @@ The domain is the owner's `obogoni.dev`, registered at Cloudflare Registrar (fre
 - Always Use HTTPS, minimum TLS 1.2, for the whole zone (`.dev` is HTTPS-only anyway). HSTS only after HTTPS is proven (it's hard to undo).
 - The free WAF managed ruleset is on.
 - The one free rate-limiting rule matches the path `/auth/*` on the whole zone (Free rules can't match a hostname). Other sites on the zone never use `/auth/`.
-- Web Analytics is off, and so is anything that rewrites HTML or JS.
+- Web Analytics is off, and so is anything that rewrites HTML or JS (email obfuscation, Rocket Loader, Automatic HTTPS Rewrites). A configuration rule on `fairy.obogoni.dev` turns them off, so the other sites keep their own settings.

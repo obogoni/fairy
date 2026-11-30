@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Managed by Ansible (ops/ansible/roles/fairy). Switches back to the image the
+# idle color last ran: the previous deploy. Never undoes migrations
+# (docs/conventions/server.md).
+#
+# Usage: fairy-rollback
+set -euo pipefail
+
+live=$(basename "$(readlink /etc/caddy/live.caddy)" .caddy)
+case $live in
+  blue) idle=green ;;
+  green) idle=blue ;;
+  *) echo "fairy-rollback: can't tell the live color" >&2 && exit 1 ;;
+esac
+
+image=$(sed -n 's/^FAIRY_IMAGE=//p' "/etc/fairy/colors/$idle.image" 2>/dev/null || true)
+if [[ -z $image ]]; then
+  echo "fairy-rollback: $idle has never run an image; nothing to roll back to" >&2
+  exit 1
+fi
+
+echo "rolling back to $image"
+exec /usr/local/sbin/fairy-deploy "$image"

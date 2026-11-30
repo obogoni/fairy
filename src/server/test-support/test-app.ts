@@ -1,6 +1,7 @@
 import type { Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { MeterProvider } from '@opentelemetry/sdk-metrics';
 import { AppModule } from '../app.module.js';
 import type { AppConfig } from '../config/config.js';
 import { configureApp } from '../configure-app.js';
@@ -20,6 +21,7 @@ export interface TestApp {
 export async function createTestApp(
   overrides: Partial<AppConfig> & Pick<AppConfig, 'DATABASE_URL' | 'DEMO_TENANT_ID'>,
   extraControllers: Type[] = [],
+  meterProvider = new MeterProvider(),
 ): Promise<TestApp> {
   const lines: string[] = [];
   const options = {
@@ -31,6 +33,7 @@ export async function createTestApp(
       ...overrides,
     } satisfies AppConfig,
     logDestination: { write: (line: string) => void lines.push(line) },
+    meterProvider,
   };
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule.register(options)],

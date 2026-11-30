@@ -1,0 +1,37 @@
+#cloud-config
+# First boot only (ADR 0009): the deploy user, Python for Ansible, and
+# cloudflared connected to the Tunnel. Everything else is Ansible, over the
+# Tunnel. Rendered by Terraform (ops/terraform/vm.tf), which fills in the key and token.
+
+users:
+  - name: deploy
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: 'ALL=(ALL) NOPASSWD:ALL'
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ${deploy_ssh_public_key}
+      - ${ci_ssh_public_key}
+
+disable_root: true
+ssh_pwauth: false
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/10-fairy.conf
+    permissions: '0644'
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+
+package_update: true
+packages:
+  - python3
+
+runcmd:
+  - systemctl reload ssh
+  - curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg -o /usr/share/keyrings/cloudflare-main.gpg
+  - echo "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main" > /etc/apt/sources.list.d/cloudflared.list
+  - apt-get update
+  - apt-get install -y cloudflared
+  - cloudflared service install ${tunnel_token}

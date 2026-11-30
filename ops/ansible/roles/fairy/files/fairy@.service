@@ -1,0 +1,49 @@
+# Managed by Ansible (ops/ansible/roles/fairy). One instance per color:
+# fairy@blue and fairy@green (ADR 0010). The deploy starts and enables the new
+# color, then stops and disables the old one, so the enabled color is the one
+# that comes back after a reboot.
+[Unit]
+Description=Fairy app, %i color
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+# FAIRY_PORT: 3001 for blue, 3002 for green, matching Caddy's blue.caddy and
+# green.caddy. Written by Ansible.
+EnvironmentFile=/etc/fairy/colors/%i.env
+# FAIRY_IMAGE: the image this color runs, ghcr.io/obogoni/fairy:<sha>.
+# Written by the deploy; the other color's file is what a rollback starts.
+EnvironmentFile=/etc/fairy/colors/%i.image
+# A container left over from a crash would block the name.
+ExecStartPre=-/usr/bin/docker rm --force fairy-%i
+# 256 MB per color, no swap: two colors run at once during a switch. Node's
+# heap is capped below it, or Node would size it past the limit (262 MiB here)
+# and be killed instead of collecting garbage.
+# Never pulls: the deploy pulls before starting, with a token it then drops,
+# and a reboot must start from the image already on disk.
+ExecStart=/usr/bin/docker run --rm --name fairy-%i --pull never \
+  --env-file /etc/fairy/app.env \
+  --publish 127.0.0.1:${FAIRY_PORT}:3000 \
+  --memory 256m --memory-swap 256m \
+  --env NODE_OPTIONS=--max-old-space-size=192 \
+  --env APP_COLOR=%i \
+  --add-host host.docker.internal:host-gateway \
+  --env OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318 \
+  --read-only --tmpfs /tmp \
+  --cap-drop ALL --security-opt no-new-privileges \
+  --log-opt tag=fairy-%i \
+  ${FAIRY_IMAGE}
+# The app finishes requests in flight on SIGTERM (enableShutdownHooks).
+ExecStop=/usr/bin/docker stop --time 10 fairy-%i
+# The container's output already goes to journald through Docker's journald
+# log driver, tagged fairy-<color>. Without this, docker run's attached output
+# would log every line twice.
+StandardOutput=null
+StandardError=journal
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,43 @@
+# Manual rollback (ADR 0010, docs/conventions/server.md): switches the VM back
+# to the image the idle color last ran, the previous deploy. Never undoes
+# migrations.
+name: Rollback
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Shares the deploy's group: a rollback never runs during a deploy.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Switch back
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://fairy.obogoni.dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH through Cloudflare Access
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: ops/ssh/setup-ci.sh
+
+      - name: Switch back to the previous image
+        env:
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          started=$(date +%s)
+          ssh fairy sudo fairy-rollback
+          echo "Rolled back in $(($(date +%s) - started)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke check
+        run: curl -fsS --retry 5 --retry-all-errors --max-time 10 https://fairy.obogoni.dev/hello

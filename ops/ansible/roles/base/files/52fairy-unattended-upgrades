@@ -1,0 +1,11 @@
+// Managed by Ansible (ops/ansible/roles/base). Adds to Ubuntu's 50unattended-upgrades.
+
+// cloudflared comes from Cloudflare's repo, not Ubuntu's, so allow it too.
+Unattended-Upgrade::Origins-Pattern {
+        "site=pkg.cloudflare.com";
+};
+
+// Reboot when an update needs it, at 03:00 America/Sao_Paulo. The clock is
+// UTC and Brazil has no daylight saving time, so that is 06:00 UTC.
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "06:00";

@@ -7,6 +7,10 @@ const configSchema = z.object({
   DEMO_TENANT_ID: z.uuid(),
   CLIENT_DIST: z.string().min(1).default('dist/client'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** Which blue-green color this container is, set by its systemd unit on the VM. */
+  APP_COLOR: z.enum(['blue', 'green']).optional(),
+  /** Alloy's OTLP receiver. Unset, the app records no metrics (local and test). */
+  OTEL_EXPORTER_OTLP_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
 });
 
 export type AppConfig = z.infer<typeof configSchema>;

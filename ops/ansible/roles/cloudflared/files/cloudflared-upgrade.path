@@ -1,0 +1,11 @@
+# Managed by Ansible (ops/ansible/roles/cloudflared).
+# dpkg replaces /usr/bin/cloudflared by renaming a new file over it, which
+# this sees; the matching .service then restarts cloudflared on the new binary.
+[Unit]
+Description=Watch the cloudflared binary for upgrades
+
+[Path]
+PathChanged=/usr/bin/cloudflared
+
+[Install]
+WantedBy=multi-user.target

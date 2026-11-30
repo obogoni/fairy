@@ -1,7 +1,7 @@
 # Local and test Postgres. Fake data only (D4).
 services:
   db:
-    image: postgres:17
+    image: postgres:19
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

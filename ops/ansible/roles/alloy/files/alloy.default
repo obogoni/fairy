@@ -1,0 +1,6 @@
+# Managed by Ansible (ops/ansible/roles/alloy). Read by alloy.service.
+CONFIG_FILE="/etc/alloy/config.alloy"
+# --disable-reporting: no usage statistics to Grafana Labs. The UI and API stay
+# on 127.0.0.1:12345, Alloy's default.
+CUSTOM_ARGS="--disable-reporting --server.http.listen-addr=127.0.0.1:12345"
+RESTART_ON_UPGRADE=true

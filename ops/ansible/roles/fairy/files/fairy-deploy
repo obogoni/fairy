@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Managed by Ansible (ops/ansible/roles/fairy). Blue-green switch (ADR 0010,
+# docs/conventions/server.md), run as root by the deploy and rollback
+# workflows, or by hand.
+#
+# Usage: fairy-deploy ghcr.io/obogoni/fairy:<sha>   (the image must be pulled)
+#
+# Starts the idle color on the image, waits until it's ready on its own port,
+# points Caddy at it, then stops the old color, keeping its image for a
+# rollback. If the new color never gets ready, it's stopped and the live color
+# is untouched.
+set -euo pipefail
+
+READY_TIMEOUT=90
+
+die() {
+  echo "fairy-deploy: $*" >&2
+  exit 1
+}
+
+image=${1:-}
+[[ $image =~ ^ghcr\.io/obogoni/fairy:[0-9a-f]{40}$ ]] ||
+  die "usage: fairy-deploy ghcr.io/obogoni/fairy:<40-character sha>"
+docker image inspect "$image" >/dev/null 2>&1 || die "$image isn't pulled (fairy-pull)"
+
+live=$(basename "$(readlink /etc/caddy/live.caddy)" .caddy)
+case $live in
+  blue) idle=green ;;
+  green) idle=blue ;;
+  *) die "can't tell the live color from /etc/caddy/live.caddy" ;;
+esac
+# shellcheck source=/dev/null
+port=$(. "/etc/fairy/colors/$idle.env" && echo "$FAIRY_PORT")
+
+echo "live: $live; starting $idle on $image"
+# The idle color's record is what a rollback starts. Keep it until the new
+# image proves ready, or a failed deploy would become the rollback target.
+record="/etc/fairy/colors/$idle.image"
+if [[ -e $record ]]; then
+  cp -p "$record" "$record.previous"
+fi
+printf '# Written by fairy-deploy.\nFAIRY_IMAGE=%s\n' "$image" >"$record"
+started=$(date +%s)
+systemctl restart "fairy@$idle"
+
+until curl -fs -o /dev/null --max-time 5 "http://127.0.0.1:$port/health/ready"; do
+  if ((($(date +%s) - started) > READY_TIMEOUT)); then
+    # The unit's own lines, then the app's (Docker logs them as fairy-<color>).
+    journalctl -u "fairy@$idle" --since "@$started" --no-pager -o cat | tail -n 10 >&2
+    journalctl -t "fairy-$idle" --since "@$started" --no-pager -o cat | tail -n 20 >&2
+    systemctl stop "fairy@$idle"
+    if [[ -e $record.previous ]]; then
+      mv "$record.previous" "$record"
+    else
+      rm -f "$record"
+    fi
+    die "$idle wasn't ready after ${READY_TIMEOUT}s; stopped it. $live is still live."
+  fi
+  sleep 1
+done
+echo "$idle ready after $(($(date +%s) - started))s"
+rm -f "$record.previous"
+
+# The switch: replace the link in one rename, then a graceful reload, so
+# requests in flight finish on the old color.
+ln -sfn "$idle.caddy" /etc/caddy/live.caddy.new
+mv -T /etc/caddy/live.caddy.new /etc/caddy/live.caddy
+systemctl reload caddy
+echo "switched: $idle is live"
+
+# The enabled color is the one that comes back after a reboot.
+systemctl enable --quiet "fairy@$idle"
+systemctl disable --quiet --now "fairy@$live"
+echo "stopped $live, keeping its image for a rollback"
+
+# Keep only the images the two colors record: the live one and the one a
+# rollback would start.
+keep=$(sed -n 's/^FAIRY_IMAGE=//p' /etc/fairy/colors/*.image | sort -u)
+docker image ls --format '{{.Repository}}:{{.Tag}}' ghcr.io/obogoni/fairy |
+  grep -vxF "$keep" | xargs -r docker image rm >/dev/null || true
