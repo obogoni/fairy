@@ -1,0 +1,6 @@
+# A config change needs a restart: CUSTOM_ARGS are read only at start.
+- name: Restart Alloy
+  ansible.builtin.systemd_service:
+    name: alloy
+    state: restarted
+  when: not (ansible_check_mode and alloy_repo is changed)

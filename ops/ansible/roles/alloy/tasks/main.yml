@@ -1,0 +1,90 @@
+# Grafana Alloy ships journald logs to Loki and the VM's and cloudflared's
+# metrics to Prometheus, in Grafana Cloud's Brazil region (ADR 0008,
+# docs/conventions/observability.md). From Grafana's apt repo; like Docker and
+# Caddy, it's upgraded by provision, not unattended-upgrades.
+#
+# From the environment of whoever runs the playbook: the provision workflow,
+# or the owner's laptop when debugging.
+#   GRAFANA_CLOUD_TOKEN                  access policy token, metrics:write and logs:write only
+#   GRAFANA_PROM_URL, GRAFANA_PROM_USER  Prometheus remote write endpoint and user id
+#   GRAFANA_LOKI_URL, GRAFANA_LOKI_USER  Loki push endpoint and user id
+
+- name: Read Grafana Cloud's settings from the environment
+  ansible.builtin.set_fact:
+    alloy_token: "{{ lookup('ansible.builtin.env', 'GRAFANA_CLOUD_TOKEN') }}"
+    alloy_prom_url: "{{ lookup('ansible.builtin.env', 'GRAFANA_PROM_URL') }}"
+    alloy_prom_user: "{{ lookup('ansible.builtin.env', 'GRAFANA_PROM_USER') }}"
+    alloy_loki_url: "{{ lookup('ansible.builtin.env', 'GRAFANA_LOKI_URL') }}"
+    alloy_loki_user: "{{ lookup('ansible.builtin.env', 'GRAFANA_LOKI_USER') }}"
+  no_log: true
+
+- name: Check that Grafana Cloud's settings were given
+  ansible.builtin.assert:
+    that:
+      - alloy_token | length > 0
+      - alloy_prom_url is match('https://')
+      - alloy_prom_user | length > 0
+      - alloy_loki_url is match('https://')
+      - alloy_loki_user | length > 0
+    fail_msg: Set GRAFANA_CLOUD_TOKEN, GRAFANA_PROM_URL, GRAFANA_PROM_USER, GRAFANA_LOKI_URL and GRAFANA_LOKI_USER.
+    quiet: true
+  no_log: true
+
+- name: Add Grafana's apt repository and signing key
+  ansible.builtin.deb822_repository:
+    name: grafana
+    types: deb
+    uris: https://apt.grafana.com
+    suites: stable
+    components: main
+    signed_by: https://apt.grafana.com/gpg.key
+  register: alloy_repo
+
+# In a dry run (--check) the repo above isn't really added, so apt can't find
+# the package on a VM that doesn't have the repo yet, and there is no alloy
+# user or service.
+- name: Install and configure Alloy
+  when: not (ansible_check_mode and alloy_repo is changed)
+  block:
+    - name: Install Alloy
+      ansible.builtin.apt:
+        name: alloy
+        state: present
+        update_cache: true
+
+    - name: Write Alloy's settings
+      ansible.builtin.copy:
+        src: alloy.default
+        dest: /etc/default/alloy
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart Alloy
+
+    # Only the token is secret. Alloy reads it from this file, so it's never
+    # in the config, the unit's environment or `ps`.
+    - name: Write the Grafana Cloud token
+      ansible.builtin.copy:
+        content: '{{ alloy_token }}'
+        dest: /etc/alloy/grafana-cloud-token
+        owner: root
+        group: alloy
+        mode: '0640'
+      no_log: true
+      notify: Restart Alloy
+
+    - name: Write Alloy's config
+      ansible.builtin.template:
+        src: config.alloy.j2
+        dest: /etc/alloy/config.alloy
+        owner: root
+        group: alloy
+        mode: '0640'
+        validate: /usr/bin/alloy validate %s
+      notify: Restart Alloy
+
+    - name: Start Alloy now and at boot
+      ansible.builtin.systemd_service:
+        name: alloy
+        state: started
+        enabled: true

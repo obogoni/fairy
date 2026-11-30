@@ -8,4 +8,5 @@
     - docker
     - cloudflared
     - caddy
+    - alloy
     - fairy

@@ -1,0 +1,154 @@
+// Managed by Ansible (ops/ansible/roles/alloy). Alloy is the only process that
+// talks to Grafana Cloud (ADR 0008, docs/conventions/observability.md). Its
+// token is write-only; the URLs and user ids come from the runner's environment.
+
+// Alloy's own logs go to journald, and from there to Loki like everything else.
+logging {
+  level = "warn"
+}
+
+// --- The token ---------------------------------------------------------------
+
+local.file "grafana_cloud_token" {
+  filename  = "/etc/alloy/grafana-cloud-token"
+  is_secret = true
+}
+
+// --- Logs: journald to Loki --------------------------------------------------
+// Labels are service, env, color and level only (observability.md). Everything
+// else stays in the line. What reaches journald is already filtered for D4:
+// the app logs only chosen fields (logging.md), Caddy drops query strings and
+// headers, cloudflared logs at info.
+
+loki.relabel "journal" {
+  forward_to = []
+
+  // SYSLOG_IDENTIFIER is a bounded set: unit names such as caddy, sudo, sshd,
+  // kernel, and Docker's tag for app containers, fairy-blue or fairy-green.
+  rule {
+    source_labels = ["__journal_syslog_identifier"]
+    target_label  = "service"
+  }
+
+  rule {
+    source_labels = ["__journal_syslog_identifier"]
+    regex         = "fairy-(blue|green)"
+    target_label  = "color"
+    replacement   = "$1"
+  }
+
+  rule {
+    source_labels = ["__journal_syslog_identifier"]
+    regex         = "fairy-(blue|green)"
+    target_label  = "service"
+    replacement   = "fairy"
+  }
+
+  // journald's priority (info, warning, err...). The app's own level replaces
+  // it below.
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+}
+
+loki.source.journal "journal" {
+  relabel_rules = loki.relabel.journal.rules
+  forward_to    = [loki.process.journal.receiver]
+  labels        = { env = "production" }
+  // On a fresh VM, ship only the last hour, not the whole journal.
+  max_age       = "1h"
+}
+
+loki.process "journal" {
+  forward_to = [loki.write.grafana_cloud.receiver]
+
+  // Every app line is JSON from pino, at info priority in journald. Its
+  // numeric level is the real one.
+  stage.match {
+    selector = "{service=\"fairy\"}"
+
+    stage.json {
+      expressions = { pino_level = "level" }
+    }
+
+    // pino's numbers to journald's names, so one level label means the same
+    // thing for every service. (raw: these braces are Alloy's, not Ansible's.)
+    stage.template {
+      source   = "level"
+{% raw %}
+      template = "{{ if eq .pino_level \"10\" }}trace{{ else if eq .pino_level \"20\" }}debug{{ else if eq .pino_level \"40\" }}warning{{ else if eq .pino_level \"50\" }}err{{ else if eq .pino_level \"60\" }}crit{{ else }}info{{ end }}"
+{% endraw %}
+    }
+
+    stage.labels {
+      values = { level = "" }
+    }
+  }
+}
+
+loki.write "grafana_cloud" {
+  endpoint {
+    url = "{{ alloy_loki_url }}"
+
+    basic_auth {
+      username = "{{ alloy_loki_user }}"
+      password = local.file.grafana_cloud_token.content
+    }
+  }
+}
+
+// --- Metrics: the VM and cloudflared to Prometheus ---------------------------
+// The free tier counts active series (10k), so only the collectors read.
+
+prometheus.exporter.unix "vm" {
+  set_collectors = ["cpu", "loadavg", "meminfo", "pressure", "filesystem", "diskstats", "netdev", "uname"]
+
+  filesystem {
+    fs_types_exclude = "^(tmpfs|devtmpfs|overlay|squashfs|nsfs|proc|sysfs|cgroup2?|fuse.*)$"
+  }
+
+  netdev {
+    device_exclude = "^(lo|veth.*|docker.*|br-.*)$"
+  }
+}
+
+prometheus.scrape "vm" {
+  targets         = prometheus.exporter.unix.vm.targets
+  forward_to      = [prometheus.relabel.instance.receiver]
+  scrape_interval = "60s"
+  job_name        = "vm"
+}
+
+// cloudflared's metrics, pinned to this address by the cloudflared role.
+prometheus.scrape "cloudflared" {
+  targets         = [{ __address__ = "127.0.0.1:20241" }]
+  forward_to      = [prometheus.relabel.instance.receiver]
+  scrape_interval = "60s"
+  job_name        = "cloudflared"
+}
+
+prometheus.relabel "instance" {
+  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+
+  rule {
+    target_label = "instance"
+    replacement  = "fairy-production"
+  }
+
+  rule {
+    target_label = "env"
+    replacement  = "production"
+  }
+}
+
+prometheus.remote_write "grafana_cloud" {
+  endpoint {
+    url = "{{ alloy_prom_url }}"
+
+    basic_auth {
+      username = "{{ alloy_prom_user }}"
+      password = local.file.grafana_cloud_token.content
+    }
+  }
+}
