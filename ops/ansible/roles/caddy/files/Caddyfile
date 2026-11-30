@@ -21,6 +21,12 @@
 :8080 {
 	bind 127.0.0.1
 
+	# /health/ready runs a query, and a public caller on a schedule would keep
+	# Neon awake (D3, server.md). The deploy calls it on the color's own port,
+	# never through here. Caddy's path matcher ignores case and merges
+	# slashes, and the * covers a trailing slash, which Express also routes.
+	respond /health/ready* 404
+
 	# live.caddy links to blue.caddy or green.caddy. A deploy relinks it and
 	# reloads Caddy; the link is how the live color survives a reboot.
 	import /etc/caddy/live.caddy

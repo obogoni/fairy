@@ -50,7 +50,7 @@ A failed step leaves the live color untouched.
 
 ## Health
 
-- `/health/live` never touches the database. `/health/ready` runs `select 1`, and only the deploy calls it.
+- `/health/live` never touches the database. `/health/ready` runs `select 1`, and only the deploy calls it, on the color's own port. Caddy answers 404 to it, so it's not reachable from the internet.
 - **Nothing hits the database on a schedule** (it would keep Neon awake, D3). Uptime checks use `/health/live`.
 - Both return a status only.
 
