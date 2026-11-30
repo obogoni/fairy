@@ -32,3 +32,4 @@ Off. Turning them on needs an attribute allowlist and the canary test (logging.m
 
 - Built in Grafana, then exported as JSON into `ops/grafana/`.
 - Health checks and alerts never query the database on a schedule (server.md).
+- Grafana Cloud's knowledge graph (formerly Asserts), part of every stack, copies HTTP metrics into series with `asserts_*` labels. Queries on Fairy's metrics filter them out with `asserts_env=""`, or a `sum` counts each request twice.
