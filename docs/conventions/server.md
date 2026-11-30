@@ -4,7 +4,7 @@ Why: [ADR 0009](../adr/0009-docker-and-ansible-on-the-vm.md), [ADR 0010](../adr/
 
 ## The VM
 
-A Locaweb Cloud `micro` VM (1 vCPU, 960 MiB of RAM, 40 GB disk) in zone `ZP01`, on Ubuntu Server 24.04, created by Terraform (`ops/terraform/vm.tf`). It holds no data. Every service is a systemd unit that starts on boot and restarts on failure:
+A Locaweb Cloud `micro` VM (1 vCPU at 2.00 GHz, 960 MiB of RAM, 40 GB disk, KVM) in zone `ZP01`, on Ubuntu Server 24.04, created by Terraform (`ops/terraform/vm.tf`). It holds no data. Every service is a systemd unit that starts on boot and restarts on failure:
 
 | Service | Listens on |
 |---|---|
@@ -13,7 +13,21 @@ A Locaweb Cloud `micro` VM (1 vCPU, 960 MiB of RAM, 40 GB disk) in zone `ZP01`, 
 | `fairy@blue`, `fairy@green`, Docker containers | `127.0.0.1:3001`, `127.0.0.1:3002` |
 | `alloy` | OTLP on Docker's bridge, `172.17.0.1:4318` (`ufw` lets in only the bridge's subnet); UI `127.0.0.1:12345` |
 
-- **Network:** a private network (`10.10.0.0/24`) behind CloudStack's virtual router. The VM has no public address. It connects out through the router (Cloudflare, apt, GHCR, Docker Hub need no rules). Fairy creates no port forwarding or firewall rules on the router, so nothing should come in; a probe of the router's public address is still open in #20.
+- **Network:** a private network (`10.10.0.0/24`) behind CloudStack's virtual router. The VM has no public address. It connects out through the router's source NAT address (Cloudflare, apt, GHCR, Docker Hub need no rules), and nothing comes in: there are no port forwarding, firewall or load balancer rules, and no static NAT. Probed in #20: TCP 22, 80, 443 and every port the VM uses got no answer from that address, and neither did ping.
+- **Locaweb's settings:** HA is on, so Locaweb restarts the VM on another host if its host fails; every service and the live color come back on boot. Deletion protection is off on purpose: it would block `terraform apply -replace`, and the VM holds no data.
+- **Where:** Locaweb Cloud has two zones in Brazil. Its site shows them as "São Paulo A" and "São Paulo B", so `ZP01` is very likely in São Paulo, but no Locaweb page maps `ZP01` to a city or data center.
+
+### Cost
+
+From [Locaweb Cloud's price page](https://www.locaweb.com.br/locaweb-cloud/precos/), read 2026-11-30:
+
+| Item | Price |
+|---|---|
+| `micro` VM, disk and data transfer included | R$ 0,0298/hour, listed as R$ 20,00/month for a 672-hour month; about R$ 21,75 for a whole month |
+| Public IP (if billed) | R$ 5,00/month |
+| NAT Gateway (if billed) | R$ 30,00/month |
+
+The page doesn't say whether the network's source NAT address, which CloudStack creates with the network, is billed as a public IP or NAT Gateway, nor whether taxes are included. **The first invoice settles it:** between about R$ 21,75 and R$ 57 a month.
 - **Swap:** a 1 GB swap file, `vm.swappiness=10`.
 - `base` removes services a VM doesn't use: `multipathd`, `udisksd`, `ModemManager` (about 55 MB).
 
@@ -99,4 +113,4 @@ The scripts live in `/usr/local/sbin`, installed by the `fairy` role, and run th
 - `cloudflared` is upgraded by `unattended-upgrades`, but its package doesn't restart it. A systemd path unit watching `/usr/bin/cloudflared` does (`cloudflared` role). A restart takes about 31 s, during which the Tunnel is down.
 - Caddy and Alloy, like Docker, come from their own apt repos and are kept out of `unattended-upgrades`, because an upgrade restarts them. The roles install them with `state: present`, so `provision` doesn't upgrade them either: **all three stay at the version the VM was built with until a rebuild** (#27).
 - Ansible doesn't log module arguments to the VM's journal (`no_target_syslog`): the journal goes to Grafana Cloud.
-- `ufw` denies all inbound, except the app containers' metrics to Alloy on Docker's bridge. In front of it, Fairy creates no inbound rules on CloudStack's virtual router.
+- `ufw` denies all inbound, except the app containers' metrics to Alloy on Docker's bridge. In front of it, CloudStack's virtual router has no inbound rules and drops everything (probed in #20).
