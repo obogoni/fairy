@@ -8,6 +8,7 @@
 #   GRAFANA_CLOUD_TOKEN                  access policy token, metrics:write and logs:write only
 #   GRAFANA_PROM_URL, GRAFANA_PROM_USER  Prometheus remote write endpoint and user id
 #   GRAFANA_LOKI_URL, GRAFANA_LOKI_USER  Loki push endpoint and user id
+#   GRAFANA_OTLP_URL, GRAFANA_OTLP_USER  OTLP endpoint and instance id, for the app's metrics
 
 - name: Read Grafana Cloud's settings from the environment
   ansible.builtin.set_fact:
@@ -16,7 +17,19 @@
     alloy_prom_user: "{{ lookup('ansible.builtin.env', 'GRAFANA_PROM_USER') }}"
     alloy_loki_url: "{{ lookup('ansible.builtin.env', 'GRAFANA_LOKI_URL') }}"
     alloy_loki_user: "{{ lookup('ansible.builtin.env', 'GRAFANA_LOKI_USER') }}"
+    alloy_otlp_url: "{{ lookup('ansible.builtin.env', 'GRAFANA_OTLP_URL') }}"
+    alloy_otlp_user: "{{ lookup('ansible.builtin.env', 'GRAFANA_OTLP_USER') }}"
   no_log: true
+
+# The app's containers reach Alloy on Docker's bridge (observability.md), so
+# Alloy listens on its address, read from the VM. Docker's defaults until the
+# docker role has created the bridge, as in a dry run on a fresh VM.
+- name: Find Docker's bridge
+  ansible.builtin.set_fact:
+    alloy_otlp_listen: "{{ ansible_facts.docker0.ipv4.address | default('172.17.0.1') }}"
+    alloy_bridge_subnet: >-
+      {{ (ansible_facts.docker0.ipv4.network ~ '/' ~ ansible_facts.docker0.ipv4.prefix)
+         if ansible_facts.docker0 is defined else '172.17.0.0/16' }}
 
 - name: Check that Grafana Cloud's settings were given
   ansible.builtin.assert:
@@ -26,9 +39,24 @@
       - alloy_prom_user | length > 0
       - alloy_loki_url is match('https://')
       - alloy_loki_user | length > 0
-    fail_msg: Set GRAFANA_CLOUD_TOKEN, GRAFANA_PROM_URL, GRAFANA_PROM_USER, GRAFANA_LOKI_URL and GRAFANA_LOKI_USER.
+      - alloy_otlp_url is match('https://')
+      - alloy_otlp_user | length > 0
+    fail_msg: Set GRAFANA_CLOUD_TOKEN and the GRAFANA_PROM_, GRAFANA_LOKI_ and GRAFANA_OTLP_ URL and USER.
     quiet: true
   no_log: true
+
+# ufw denies all inbound (base role), and a container's traffic to the host
+# counts as inbound. Only the bridge's subnet, only this port.
+- name: Let the app's containers reach Alloy's OTLP receiver
+  community.general.ufw:
+    rule: allow
+    interface: docker0
+    direction: in
+    from_ip: '{{ alloy_bridge_subnet }}'
+    to_ip: '{{ alloy_otlp_listen }}'
+    to_port: '4318'
+    proto: tcp
+    comment: app metrics to Alloy
 
 - name: Add Grafana's apt repository and signing key
   ansible.builtin.deb822_repository:
@@ -72,6 +100,29 @@
         mode: '0640'
       no_log: true
       notify: Restart Alloy
+
+    # The receiver binds to the bridge's address, which exists once Docker
+    # has started.
+    - name: Create Alloy's drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/alloy.service.d
+        state: directory
+        mode: '0755'
+
+    - name: Start Alloy after Docker
+      ansible.builtin.copy:
+        content: |
+          # Managed by Ansible (ops/ansible/roles/alloy).
+          [Unit]
+          After=docker.service
+          Wants=docker.service
+        dest: /etc/systemd/system/alloy.service.d/10-fairy.conf
+        owner: root
+        group: root
+        mode: '0644'
+      notify:
+        - Reload systemd for Alloy
+        - Restart Alloy
 
     - name: Write Alloy's config
       ansible.builtin.template:
