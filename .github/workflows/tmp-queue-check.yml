@@ -12,4 +12,4 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "queue: max accepted"
+      - run: echo 'queue max accepted'
