@@ -1,7 +1,7 @@
 # Caddy on 127.0.0.1:8080, in front of the blue and green containers
 # (docs/conventions/server.md, ADR 0010). From Caddy's own apt repo: Ubuntu's
-# is several releases behind. Like Docker, it's upgraded by provision, not
-# unattended-upgrades.
+# is several releases behind. Like Docker, it's kept out of unattended-upgrades,
+# and nothing upgrades it yet (#27).
 
 - name: Add Caddy's apt repository and signing key
   ansible.builtin.deb822_repository:

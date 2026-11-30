@@ -38,9 +38,10 @@ Product and architecture decisions D1 to D10 live in [the first version's design
 | [0006](0006-no-staging-environment.md) | No staging environment | Accepted |
 | [0007](0007-secrets-in-github.md) | Secrets in GitHub | Accepted |
 | [0008](0008-grafana-cloud-for-observability.md) | Grafana Cloud for observability | Accepted |
-| [0009](0009-docker-and-ansible-on-the-vm.md) | Docker and Ansible on the VM | Accepted |
+| [0009](0009-docker-and-ansible-on-the-vm.md) | Docker and Ansible on the VM | Accepted; Ansible's trigger superseded by 0015 |
 | [0010](0010-blue-green-deploys-pushed-from-ci.md) | Blue-green deploys pushed from CI | Accepted |
-| [0011](0011-terraform-for-cloudflare.md) | Terraform for Cloudflare | Accepted; domain superseded by 0013 |
+| [0011](0011-terraform-for-cloudflare.md) | Terraform for Cloudflare | Accepted; domain superseded by 0013, bootstrapping by 0015 |
 | [0012](0012-public-repository.md) | Public repository, all rights reserved | Accepted |
 | [0013](0013-personal-domain-for-now.md) | A personal domain until Fairy has a commercial name | Accepted |
 | [0014](0014-postgres-19.md) | Postgres 19 | Accepted |
+| [0015](0015-terraform-creates-the-vm.md) | Terraform creates the VM and hands it the Tunnel token | Accepted |

@@ -1,19 +1,41 @@
 # Server and deploys
 
-Why: [ADR 0009](../adr/0009-docker-and-ansible-on-the-vm.md), [ADR 0010](../adr/0010-blue-green-deploys-pushed-from-ci.md), [ADR 0005](../adr/0005-expand-contract-migrations.md).
+Why: [ADR 0009](../adr/0009-docker-and-ansible-on-the-vm.md), [ADR 0010](../adr/0010-blue-green-deploys-pushed-from-ci.md), [ADR 0005](../adr/0005-expand-contract-migrations.md), [ADR 0015](../adr/0015-terraform-creates-the-vm.md).
 
 ## The VM
 
-A Locaweb Micro VM on Ubuntu LTS. It holds no data. Every service is a systemd unit that starts on boot and restarts on failure:
+A Locaweb Cloud `micro` VM (1 vCPU, 960 MiB of RAM, 40 GB disk) in zone `ZP01`, on Ubuntu Server 24.04, created by Terraform (`ops/terraform/vm.tf`). It holds no data. Every service is a systemd unit that starts on boot and restarts on failure:
 
 | Service | Listens on |
 |---|---|
-| `cloudflared` | nothing; connects out |
-| `caddy`, switching between colors | `127.0.0.1:8080` |
+| `cloudflared` | nothing public; connects out. Metrics on `127.0.0.1:20241` |
+| `caddy`, switching between colors | `127.0.0.1:8080`; admin API `127.0.0.1:2019` |
 | `fairy@blue`, `fairy@green`, Docker containers | `127.0.0.1:3001`, `127.0.0.1:3002` |
-| `alloy` | `127.0.0.1` OTLP |
+| `alloy` | OTLP on Docker's bridge, `172.17.0.1:4318` (`ufw` lets in only the bridge's subnet); UI `127.0.0.1:12345` |
 
-The VM has a 1 GB swap file.
+- **Network:** a private network (`10.10.0.0/24`) behind CloudStack's virtual router. The VM has no public address. It connects out through the router (Cloudflare, apt, GHCR, Docker Hub need no rules). Fairy creates no port forwarding or firewall rules on the router, so nothing should come in; a probe of the router's public address is still open in #20.
+- **Swap:** a 1 GB swap file, `vm.swappiness=10`.
+- `base` removes services a VM doesn't use: `multipathd`, `udisksd`, `ModemManager` (about 55 MB).
+
+### Memory
+
+Measured in #20, out of 960 MiB:
+
+| Running | Used | Available |
+|---|---|---|
+| Fresh VM, `cloudflared` only | 326 MiB | 634 MiB |
+| Everything, one color | ~470 MiB | ~490 MiB |
+| Everything, two colors during a switch | 495 MiB | 465 MiB |
+
+| Process | Memory |
+|---|---|
+| Docker daemon and `containerd` | ~78 MiB |
+| Alloy | 47–54 MiB |
+| A color, idle | ~50 MiB (~106 MiB while starting) |
+| `cloudflared` | ~28 MiB |
+| Caddy | ~10 MiB |
+
+Each color's container is limited to 256 MB with no swap, and Node's heap to 192 MiB (`--max-old-space-size`): inside 256 MB, Node would size its heap at 262 MiB and be killed instead of collecting garbage.
 
 ## Provisioning
 
@@ -22,7 +44,17 @@ The VM has a 1 GB swap file.
 - The `provision` workflow runs `site.yml` on every push to `main` that changes `ops/ansible/` or `ops/ssh/`, and by hand (optionally `--check`) for a new VM.
 - Playbooks are idempotent. The laptop may run them for debugging only.
 - Ansible is pinned (`provision.yml`, `ops/ansible/requirements.yml`), and the laptop runs the same versions: another `ansible-core` writes some files differently, so two versions would keep rewriting them.
-- Rebuild = new VM with cloud-init → `provision` → `deploy`. Rehearse it before go-live.
+
+### Rebuild
+
+Done once in #20, in about 10 minutes of machine time:
+
+1. `terraform apply -replace=cloudstack_instance.fairy` from the laptop (59 s). Only the VM is replaced; the network, the Tunnel and DNS stay.
+2. cloud-init on first boot: the `deploy` user with the owner's and CI's keys, `cloudflared` with the token Terraform passed in. The Tunnel is back about a minute later (the site goes from 530 to 502).
+3. The new VM has a new SSH host key, and the workflows refuse to connect until `ops/ssh/known_hosts` has it. Read it through the Tunnel with CI's service token (`ops/ssh/README.md`) and open a PR.
+4. Merging runs `provision` (about 4 minutes on an empty VM), then `deploy`, queued behind it.
+
+Rehearse it again before go-live.
 
 ## Images
 
@@ -30,7 +62,7 @@ The VM has a 1 GB swap file.
 - Tag with the git SHA, push to GHCR, keep the last 10.
 - Containers use the `journald` log driver, a memory limit, and `--env-file /etc/fairy/app.env` (root, `0600`).
 - **Publish ports on `127.0.0.1` only** (Docker bypasses `ufw`). The daemon's default bind address is `127.0.0.1` too, so a port published without an address stays local.
-- Docker Engine comes from Docker's apt repo, set by the `docker` role, and is upgraded by `provision`, not by `unattended-upgrades`: an upgrade restarts the daemon and stops the app.
+- Docker Engine comes from Docker's apt repo, set by the `docker` role. It's kept out of `unattended-upgrades`, because an upgrade restarts the daemon and stops the app. **Nothing upgrades it yet** (#27).
 
 ## Deploy
 
@@ -63,4 +95,8 @@ The scripts live in `/usr/local/sbin`, installed by the `fairy` role, and run th
 - `unattended-upgrades` installs security updates daily, with reboots at 03:00 America/Sao_Paulo. The VM's clock is UTC, so that is set as 06:00 (Brazil has no daylight saving time). The live color is the `live.caddy` link on disk, so it comes back.
 - New Ubuntu LTS or Node major versions arrive by rebuilding, never by upgrading in place. The release upgrade prompt is off.
 - SSH is key only, with no root login, and reachable only through the Tunnel behind Cloudflare Access.
-- `ufw` denies all inbound, plus Locaweb's firewall if the panel has one.
+- The owner's Access session lasts 8 hours. After that, `ssh fairy` waits for a browser login, and a cancelled attempt leaves `~/.cloudflared/fairy-ssh.obogoni.dev-*-token.lock`, which makes the next one hang: delete it. CI's service token has no such session.
+- `cloudflared` is upgraded by `unattended-upgrades`, but its package doesn't restart it. A systemd path unit watching `/usr/bin/cloudflared` does (`cloudflared` role). A restart takes about 31 s, during which the Tunnel is down.
+- Caddy and Alloy, like Docker, come from their own apt repos and are kept out of `unattended-upgrades`, because an upgrade restarts them. The roles install them with `state: present`, so `provision` doesn't upgrade them either: **all three stay at the version the VM was built with until a rebuild** (#27).
+- Ansible doesn't log module arguments to the VM's journal (`no_target_syslog`): the journal goes to Grafana Cloud.
+- `ufw` denies all inbound, except the app containers' metrics to Alloy on Docker's bridge. In front of it, Fairy creates no inbound rules on CloudStack's virtual router.
