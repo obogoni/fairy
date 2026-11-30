@@ -16,6 +16,8 @@ A Locaweb Cloud `micro` VM (1 vCPU at 2.00 GHz, 960 MiB of RAM, 40 GB disk, KVM)
 - **Network:** a private network (`10.10.0.0/24`) behind CloudStack's virtual router. The VM has no public address. It connects out through the router's source NAT address (Cloudflare, apt, GHCR, Docker Hub need no rules), and nothing comes in: there are no port forwarding, firewall or load balancer rules, and no static NAT. Probed in #20: TCP 22, 80, 443 and every port the VM uses got no answer from that address, and neither did ping.
 - **Locaweb's settings:** HA is on, so Locaweb restarts the VM on another host if its host fails; every service and the live color come back on boot. Deletion protection is off on purpose: it would block `terraform apply -replace`, and the VM holds no data.
 - **Where:** Locaweb Cloud has two zones in Brazil. Its site shows them as "São Paulo A" and "São Paulo B", so `ZP01` is very likely in São Paulo, but no Locaweb page maps `ZP01` to a city or data center.
+- **Swap:** a 1 GB swap file, `vm.swappiness=10`.
+- `base` removes services a VM doesn't use: `multipathd`, `udisksd`, `ModemManager` (about 55 MB).
 
 ### Cost
 
@@ -23,13 +25,11 @@ From [Locaweb Cloud's price page](https://www.locaweb.com.br/locaweb-cloud/preco
 
 | Item | Price |
 |---|---|
-| `micro` VM, disk and data transfer included | R$ 0,0298/hour, listed as R$ 20,00/month for a 672-hour month; about R$ 21,75 for a whole month |
-| Public IP (if billed) | R$ 5,00/month |
-| NAT Gateway (if billed) | R$ 30,00/month |
+| `micro` VM, disk and data transfer included | R$ 0,0298/hour, listed as R$ 20,00/month. That is 672 hours, the month a footnote on the page's Windows table uses; a whole month is about R$ 21,75 |
+| Public IP | R$ 5,00/month |
+| NAT Gateway | R$ 30,00/month |
 
-The page doesn't say whether the network's source NAT address, which CloudStack creates with the network, is billed as a public IP or NAT Gateway, nor whether taxes are included. **The first invoice settles it:** between about R$ 21,75 and R$ 57 a month.
-- **Swap:** a 1 GB swap file, `vm.swappiness=10`.
-- `base` removes services a VM doesn't use: `multipathd`, `udisksd`, `ModemManager` (about 55 MB).
+The page's footnote says VMs need at least one NAT Gateway and one Public IP. Fairy never contracted either: the network's source NAT address came with the network CloudStack created, so whether it's billed as those products isn't certain. **Budget for the worst case, about R$ 56,75 a month,** until the first invoice confirms it, and whether taxes are included.
 
 ### Memory
 
