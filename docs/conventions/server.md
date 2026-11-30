@@ -32,21 +32,23 @@ The VM has a 1 GB swap file.
 
 ## Deploy
 
-On merge to `main`, after every CI gate:
+On merge to `main`, after every CI gate (`.github/workflows/deploy.yml`):
 
 1. Build and push `:<sha>`.
-2. `dbmate up` from CI as the owner role.
-3. SSH through the Tunnel with the Access service token:
-   1. Pull with the job's `GITHUB_TOKEN`, then log out.
-   2. Start the idle color.
-   3. Wait for `/health/ready`.
+2. `dbmate up` from CI as the owner role, then set `fairy_app`'s password from secrets.
+3. SSH through the Tunnel with CI's key and the Access service token (`ops/ssh/`):
+   1. `fairy-pull`: pull with the job's `GITHUB_TOKEN`, then log out.
+   2. `fairy-deploy` does the rest: start the idle color, recording its image in `/etc/fairy/colors/<color>.image`.
+   3. Wait for `/health/ready` on the color's own port, up to 90 s. If it never answers, stop it and put the color's previous record back.
    4. Switch Caddy: point `/etc/caddy/live.caddy` at `blue.caddy` or `green.caddy` (`ln -sfn`), then a graceful reload. The link is the live color; Ansible creates it once and never moves it.
-   5. Stop the old color, keeping its image.
+   5. Stop the old color, keeping its image. Prune images neither color records.
 4. Smoke check the public URL.
 
 A failed step leaves the live color untouched.
 
-**Rollback:** the manual `rollback` workflow starts the previous image and switches back. It never undoes migrations.
+**Rollback:** the manual `rollback` workflow runs `fairy-rollback`, which runs `fairy-deploy` with the image the idle color last ran. It never undoes migrations.
+
+The scripts live in `/usr/local/sbin`, installed by the `fairy` role, and run the same by hand: `sudo fairy-rollback`.
 
 ## Health
 
