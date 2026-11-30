@@ -5,11 +5,19 @@ Why: [ADR 0003](../adr/0003-drizzle-database-first-with-dbmate.md), [ADR 0004](.
 ## Tools
 
 - Postgres 19 everywhere: Neon, `compose.yaml` and CI. Upgrade all three together.
-
 - Drizzle on the `pg` driver, for queries. Raw SQL through Drizzle's `sql` tag is fine where it reads better.
 - The schema comes from the database. `pnpm db:migrate` runs dbmate, then `pnpm db:pull` runs `drizzle-kit pull` into `src/server/db/generated/` with `introspect.casing: 'camel'`, and formats it.
 - Commit the migration and the regenerated schema together. Never edit generated files.
 - **Never run `drizzle-kit generate`, `migrate` or `push`.** Only dbmate changes the schema.
+
+## Neon
+
+- **Made by hand in the console** in #20, with no roles created there (D2). #22 brings the project under Terraform.
+- One project in AWS São Paulo on the Free plan. The database is `fairydb`, owned by `fairydb_owner`.
+- **Two hosts.** The console's connection string defaults to the pooled host (`ep-…-pooler…`). Migrations connect as the owner to the **direct** host, the same name without `-pooler`, because they need a session. The app connects as `fairy_app` to the **pooled** host. `ops/ansible/app-database-url.mjs` builds the app's URL from the owner's.
+- The app uses `sslmode=verify-full`: TLS 1.3, with Neon's certificate checked. Through the pooler, `pg_stat_ssl` reports `ssl: false`; that's the hop from the pooler to Postgres inside Neon, not the app's connection. Check the client's socket instead.
+- The first query after Neon has scaled to zero takes about 2 s.
+- `fairy_app`'s password is the `FAIRY_APP_PASSWORD` secret. The deploy sets it with `alter role` on every run, through `psql`'s `\getenv`, so it's never on a command line or in a log.
 
 ## Roles (D2)
 

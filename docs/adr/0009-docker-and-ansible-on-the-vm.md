@@ -1,6 +1,6 @@
 # 0009. Docker and Ansible on the VM
 
-- **Status:** Accepted
+- **Status:** Accepted; Ansible's trigger (a manual workflow) is superseded by [0015](0015-terraform-creates-the-vm.md)
 - **Date:** 2026-11-23
 - **Decided by:** obogoni (project owner), in spike #2
 - **Builds on:** D9
