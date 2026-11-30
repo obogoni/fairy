@@ -99,3 +99,14 @@
     path: /etc/update-manager/release-upgrades
     regexp: '^Prompt='
     line: Prompt=never
+
+# --- SSH: CI's key for the deploy user ----------------------------------------
+
+# cloud-init adds it on a new VM; this adds it to one that predates it, and
+# swaps it in when the key is rotated (ops/ssh/README.md). The owner's key,
+# from cloud-init, is left alone.
+- name: Let CI log in as the deploy user
+  ansible.posix.authorized_key:
+    user: deploy
+    key: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../ssh/fairy-ci.pub') }}"
+    state: present

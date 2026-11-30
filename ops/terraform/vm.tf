@@ -41,6 +41,7 @@ resource "cloudstack_instance" "fairy" {
 
   user_data = base64encode(templatefile("${path.module}/../cloud-init.yaml", {
     deploy_ssh_public_key = trimspace(var.deploy_ssh_public_key)
+    ci_ssh_public_key     = trimspace(file("${path.module}/../ssh/fairy-ci.pub"))
     tunnel_token          = data.cloudflare_zero_trust_tunnel_cloudflared_token.fairy.token
   }))
 

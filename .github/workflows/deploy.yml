@@ -1,0 +1,113 @@
+# The deploy (ADR 0010, docs/conventions/server.md): after every CI gate passes
+# on main, build the image, migrate Neon, and switch the VM to the new color.
+# A failed step leaves the live color untouched.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write # push the image, and let the VM pull it
+
+# One deploy at a time, and never cancel one halfway through a switch.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, migrate, switch
+    # Only CI runs started by a push to main (a merge), and only green ones.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://fairy.obogoni.dev
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}:${{ github.event.workflow_run.head_sha }}
+      SOURCE: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      # 1. Build and push :<sha>
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}
+          labels: |
+            org.opencontainers.image.source=${{ env.SOURCE }}
+            org.opencontainers.image.revision=${{ github.event.workflow_run.head_sha }}
+          # GHCR links the package to the repo from the index's annotation,
+          # not from the image's labels.
+          annotations: |
+            index:org.opencontainers.image.source=${{ env.SOURCE }}
+            index:org.opencontainers.image.revision=${{ github.event.workflow_run.head_sha }}
+
+      # 2. Migrations from CI, as the owner role. Expand/contract (ADR 0005):
+      # the live color keeps working on the new schema.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migrate Neon
+        env:
+          DATABASE_OWNER_URL: ${{ secrets.DATABASE_OWNER_URL }}
+        run: pnpm db:migrate
+
+      # Migrations create fairy_app without a login; its password lives only
+      # in secrets (ADR 0012). psql reads it from the environment, so it's
+      # never on a command line or in the log.
+      - name: Give fairy_app its login
+        env:
+          DATABASE_OWNER_URL: ${{ secrets.DATABASE_OWNER_URL }}
+          FAIRY_APP_PASSWORD: ${{ secrets.FAIRY_APP_PASSWORD }}
+        run: |
+          docker run --rm -i -e DATABASE_OWNER_URL -e FAIRY_APP_PASSWORD postgres:19 \
+            sh -c 'psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -q' <<'SQL'
+          \getenv pw FAIRY_APP_PASSWORD
+          alter role fairy_app login password :'pw';
+          SQL
+
+      # 3. SSH through the Tunnel with Access's service token.
+      - name: Set up SSH through Cloudflare Access
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: ops/ssh/setup-ci.sh
+
+      - name: Pull the image on the VM
+        env:
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # shellcheck disable=SC2029
+          printenv GITHUB_TOKEN | ssh fairy sudo fairy-pull "$IMAGE" "$GITHUB_ACTOR"
+
+      - name: Switch to the new color
+        env:
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          # shellcheck disable=SC2029
+          ssh fairy sudo fairy-deploy "$IMAGE"
+
+      # 4. Smoke check the public URL.
+      - name: Smoke check
+        run: curl -fsS --retry 5 --retry-all-errors --max-time 10 https://fairy.obogoni.dev/hello
