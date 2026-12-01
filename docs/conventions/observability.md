@@ -24,7 +24,7 @@ VM CPU, memory, disk -------> Alloy
 
 - **Made by hand in the console** in #20: the stack, the access policy and its token. #22 brings them under Terraform.
 - One stack in `sa-east-1`, chosen at signup and never changed (ADR 0008). The Prometheus and OTLP endpoints name the region, while the Loki host (`logs-prod-…`) doesn't: it resolves to an AWS São Paulo address.
-- One access policy token, meant to have `metrics:write` and `logs:write` only. Check scopes with real requests: a write that should be refused must get 401 or 403. A token made by the setup wizard has more: **the current token still accepts traces**, until `traces:write` is removed from its policy (#20).
+- One access policy token, from the OpenTelemetry setup wizard. Its policy uses the `Alloy-Data-Write` scope set (writes to metrics, logs, traces and profiles) and `stacks: Read`, kept that way by the owner's choice (#20). It can't read data. Check scopes with real requests: a read must get 401.
 - In the OpenTelemetry setup wizard, skip "Auto discover and instrument" and the auto-instrumentation snippet: they turn on traces, which record URLs and SQL. "Minimal setup" only shows the endpoint.
 
 ## Alloy
