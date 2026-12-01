@@ -1,6 +1,6 @@
 # tenant proofs
 
-**HEAD**: 76d1028
+**HEAD**: 9ea2163
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 70 pass, 0 fail
@@ -83,15 +83,15 @@
 `Run e2e` - exit 0
 
 ```
-  ✓  16 [phone] › tests/e2e/sessions.spec.ts:56:1 › signing in again returns to the path that was open (1.9s)
-  ✓  17 [phone] › tests/e2e/refusal.spec.ts:66:1 › Entrar com outra conta starts sign-in again (1.5s)
+  ✓  17 [desktop] › tests/e2e/sessions.spec.ts:56:1 › signing in again returns to the path that was open (1.6s)
   ✓  18 [desktop] › tests/e2e/refusal.spec.ts:66:1 › Entrar com outra conta starts sign-in again (1.3s)
-  ✓  19 [phone] › tests/e2e/refusal.spec.ts:78:1 › reloading the refusal shows Entrar (802ms)
-  ✓  20 [desktop] › tests/e2e/refusal.spec.ts:78:1 › reloading the refusal shows Entrar (709ms)
+  ✓  16 [phone] › tests/e2e/refusal.spec.ts:66:1 › Entrar com outra conta starts sign-in again (2.1s)
+  ✓  19 [desktop] › tests/e2e/refusal.spec.ts:78:1 › reloading the refusal shows Entrar (732ms)
+  ✓  20 [phone] › tests/e2e/refusal.spec.ts:78:1 › reloading the refusal shows Entrar (713ms)
 
-  20 passed (11.4s)
- Container fairy-db-1 Running 
+  20 passed (11.6s)
  Container fairy-oidc-1 Running 
+ Container fairy-db-1 Running 
  Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Healthy 
@@ -103,14 +103,14 @@ $ nest build && vite build --config vite.config.mts
 `Run int` - exit 0
 
 ```
- ✓ |integration| src/server/metrics/metrics.int.test.ts > metrics > metrics: one duration per request, with bounded attributes only 61ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 55ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 4ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 73ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 5ms
+ ✓ |integration| src/server/metrics/metrics.int.test.ts > metrics > metrics: one duration per request, with bounded attributes only 62ms
 
  Test Files  11 passed (11)
       Tests  62 passed (62)
-   Start at  19:18:24
-   Duration  21.17s (tests 59%, import 40%, transform 1%)
+   Start at  19:19:33
+   Duration  21.08s (tests 59%, import 41%, transform 1%)
 
  Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
@@ -123,21 +123,21 @@ $ nest build && vite build --config vite.config.mts
 `Run unit` - exit 0
 
 ```
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration is deleted 84ms
- ✓ |unit| src/server/config/config.test.ts > config > loadConfig accepts a valid environment 20ms
- ✓ |unit| src/server/config/config.test.ts > config > loadConfig names a missing DATABASE_URL 4ms
- ✓ |unit| src/server/config/config.test.ts > config > loadConfig names missing sign-in settings without their values 4ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration is deleted 72ms
+ ✓ |unit| src/server/config/config.test.ts > config > loadConfig accepts a valid environment 16ms
+ ✓ |unit| src/server/config/config.test.ts > config > loadConfig names a missing DATABASE_URL 2ms
+ ✓ |unit| src/server/config/config.test.ts > config > loadConfig names missing sign-in settings without their values 2ms
  ✓ |unit| src/server/config/config.test.ts > config > loadConfig never prints a malformed DATABASE_URL 1ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration becomes a symlink 79ms
- ✓ |unit| tests/repo/tenant-slice.test.ts > deploy smoke check expects a signed-out session 40ms
- ✓ |unit| tests/repo/tenant-slice.test.ts > the hello-world and DEMO_TENANT_ID are gone 316ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when a new migration is not numbered above the base 97ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate passes when a migration is added 62ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration becomes a symlink 93ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when a new migration is not numbered above the base 108ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate passes when a migration is added 68ms
+ ✓ |unit| tests/repo/tenant-slice.test.ts > deploy smoke check expects a signed-out session 36ms
+ ✓ |unit| tests/repo/tenant-slice.test.ts > the hello-world and DEMO_TENANT_ID are gone 329ms
 
  Test Files  8 passed (8)
       Tests  18 passed (18)
-   Start at  19:18:46
-   Duration  761ms (tests 52%, import 38%, worker 6%, transform 5%)
+   Start at  19:19:55
+   Duration  812ms (tests 48%, import 40%, worker 6%, transform 6%)
 ```
 
 `scripts/test-image.sh bad-config` - exit 0
