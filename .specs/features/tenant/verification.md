@@ -27,7 +27,7 @@
 | C17 | `tests/e2e/refusal.spec.ts` `Entrar com outra conta starts sign-in again` (phone, desktop) | yes |
 | C18 | `sign-in.int.test.ts` `GET /auth/refusal answers once and 404s without a fresh cookie`; `tests/e2e/refusal.spec.ts` `reloading the refusal shows Entrar` | yes - cleared cookie, 301 s stale vs 290 s fresh, absent and malformed |
 | C19 | `sign-in.int.test.ts` `refusals store nothing about the refused address` | yes |
-| C20 | `sessions.int.test.ts` `a live session renews expires_at and the cookie` | yes |
+| C20 | `sessions.int.test.ts` `a live session renews expires_at and the cookie` | yes - against the changed claim: it sets 1 day left (under 29), then asserts the tenant id, `expires_at` at now + 30 days ± 5 s, and the same token re-sent with `Max-Age=2592000` |
 | C21 | `sessions.int.test.ts` `a session expires 30 days after last use and is deleted`; `tests/e2e/sessions.spec.ts` `an expired session shows Entrar` | yes - both plan examples; row deleted |
 | C22 | `sessions.int.test.ts` `without a valid session protected routes are 401 and GET /session is null` | yes |
 | C23 | `sessions.int.test.ts` `GET /session returns the signed-in tenant` | yes - exact body text |
@@ -54,6 +54,9 @@
 | C44 | `tests/repo/tenant-slice.test.ts` `the hello-world and DEMO_TENANT_ID are gone` | yes - static: no `hello` controller or files, no `DEMO_TENANT_ID`; it does not request `GET /hello` |
 | C45 | `sign-in.int.test.ts` `accept_invitation serializes two first sign-ins of the same subject` | yes - holds one transaction open, asserts the second call is still waiting after 300 ms, then the same tenant id from both and one tenant row; a version that errors or creates a second tenant fails it (it does not tell the row lock from the unique-violation handler, and the claim does not ask it to) |
 | C46 | `schema.int.test.ts` `schema: security definer functions search temporary tables last, and app roles cannot create them`; `isolation.int.test.ts` `isolation: a temporary invitations table cannot stand in for the real one` | yes - exact `proconfig` on all six functions and `TEMP` false for both roles; the attack test fails if `TEMP` comes back (create succeeds) and asserts `not_invited` with no tenant row; reverting only the search_path fails the schema test |
+| C47 | `sessions.int.test.ts` `a session renewed within the last day is not written again` | yes - with 29.5 days left it asserts `expires_at` exactly unchanged (fails if every request writes); with 28 d 23 h 59 min left it asserts now + 30 days ± 5 s (fails if renewal stopped) |
+| C48 | `sign-in.int.test.ts` `a database failure during the callback returns to /entrar` | yes - a real sign-in against an app with an unreachable database; without the catch the filter would answer 503 problem JSON and the `302 /entrar` assertion fails; it also asserts no session cookie and exactly one `auth.signin` at level 50 with `outcome: failed`, `step: database` |
+| C49 | `schema.int.test.ts` `db:migrate refuses an owner without BYPASSRLS of its own` | yes - a fresh login role owning a fresh database, with neither attribute; asserts a non-zero exit, the named message and no `Applied: 0002`. Without the guard the named message would not appear. "Nothing of 0002" rests on dbmate's per-migration transaction and the output, not on inspecting the database; the guard is 0002's first statement, so that is enough |
 
 Own examples run at 9ed36b6 as a throwaway integration test (deleted):
 
