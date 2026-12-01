@@ -1,6 +1,6 @@
 # Tenant verification
 
-**Verdict**: FAIL
+**Verdict**: PASS
 **Proofs**: `proofs.md` at 9ed36b6
 **Verifier**: independent sub-agent (author != verifier)
 
@@ -52,6 +52,8 @@
 | C42 | `config.test.ts` `loadConfig names missing sign-in settings without their values`; `scripts/test-image.sh bad-config` | yes |
 | C43 | `sessions.int.test.ts` `DELETE /sessions with a form body is refused and ends nothing` | yes |
 | C44 | `tests/repo/tenant-slice.test.ts` `the hello-world and DEMO_TENANT_ID are gone` | yes - static: no `hello` controller or files, no `DEMO_TENANT_ID`; it does not request `GET /hello` |
+| C45 | `sign-in.int.test.ts` `accept_invitation serializes two first sign-ins of the same subject` | yes - holds one transaction open, asserts the second call is still waiting after 300 ms, then the same tenant id from both and one tenant row; a version that errors or creates a second tenant fails it (it does not tell the row lock from the unique-violation handler, and the claim does not ask it to) |
+| C46 | `schema.int.test.ts` `schema: security definer functions search temporary tables last, and app roles cannot create them`; `isolation.int.test.ts` `isolation: a temporary invitations table cannot stand in for the real one` | yes - exact `proconfig` on all six functions and `TEMP` false for both roles; the attack test fails if `TEMP` comes back (create succeeds) and asserts `not_invited` with no tenant row; reverting only the search_path fails the schema test |
 
 Own examples run at 9ed36b6 as a throwaway integration test (deleted):
 

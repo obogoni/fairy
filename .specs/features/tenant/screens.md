@@ -1,8 +1,10 @@
 # Tenant screens
 
 **Verifier**: independent sub-agent (author != verifier)
-**Round**: 1
-**HEAD**: 9ed36b6
+**Round**: 2
+**HEAD**: b92f0ea
+
+Round 1 was judged at 9ed36b6 with no `differs` rows. Round 2 re-checked every `same` row on the pictures re-saved at b92f0ea, looking only for regressions, and found none.
 
 | Screen | Compared with | Verdict | Finding |
 | --- | --- | --- | --- |
@@ -15,7 +17,7 @@
 
 ### `captures/01-entrar.running.png`
 
-The capture's 390×844 frame (top 1688 px of the 780×2408 export; white below is canvas) is compared with the 390×844 picture at scale 2.
+Round 1: the capture's 390×844 frame (top 1688 px of the 780×2408 export; white below is canvas) is compared with the 390×844 picture at scale 2. Round 2: the picture is now 390×1204 at scale 2 (780×2408), the capture's full canvas size. The lavender fills the whole taller window, the brand block keeps its place, and the sign-in block stays pinned to the window's bottom edge. That is the same arrangement in a taller window, so it is not a regression.
 
 | Element | Result | Picture draws |
 | --- | --- | --- |
