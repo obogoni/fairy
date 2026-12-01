@@ -46,9 +46,27 @@ Every state listed in #4 and in the design document's "Needs design" list, mappe
 - **An appointment, "faltou" and "cancelados"** open as a side panel on the right, so the week stays in view.
 - **Sign-in, first use and settings** use a centred column.
 
-## Not drawn
+## Installed app
 
-- The installed home-screen app (D10). It shows the same screens with no browser bar, and the icon is the tooth on lilás from the identity.
+The app installs from the browser ("Adicionar à tela inicial") and opens without the browser bar (D10).
+
+| Drawing | What it shows |
+|---|---|
+| [Tela inicial](40-tela-inicial.png) | the icon on a phone's home screen, named "Siso" by the system |
+| [Abertura](41-abertura.png) | the launch screen: icon and name on lavanda `#F7F4FF`, then the loading state |
+| [Ícone](42-icone-app.png) | every icon size and the manifest values |
+
+Ready-to-use files in [`icons/`](icons/):
+
+| File | Size | Use |
+|---|---|---|
+| `icon-512.png` | 512 × 512 | manifest, `purpose: any` and `maskable` |
+| `icon-192.png` | 192 × 192 | manifest, `purpose: any` |
+| `apple-touch-icon.png` | 180 × 180 | `<link rel="apple-touch-icon">` |
+| `icon-maskable.svg` | vector | source of the three PNGs: full-bleed square, glyph inside the 80% safe zone |
+| `favicon.svg` | vector | `<link rel="icon">`, rounded square |
+
+Manifest: `name` and `short_name` "Siso", `lang` "pt-BR", `display` "standalone", `start_url` "/", `theme_color` `#7C5CFF`, `background_color` `#F7F4FF`.
 
 ## Sample data
 

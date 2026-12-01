@@ -493,7 +493,7 @@ Uses the date-range read from Appointment and adds no endpoint.
 
 **Needs design**
 
-- Agenda screens: sign-in and refusal, first use, settings, today, week, empty and failed loads, booking, overlap, already saved, expired session, failed save, move, correct, cancel and undo, cancelados, faltou with its disclaimer, archive with its warning. Each at phone and desktop widths, plus the installed home-screen app (D10). The bar is booking as quick as writing a line in the notebook. **Drawn:** [Agenda screens](../docs/design/agenda-screens/README.md), every state at phone and desktop widths; the installed app is listed there as not drawn.
+- Agenda screens: sign-in and refusal, first use, settings, today, week, empty and failed loads, booking, overlap, already saved, expired session, failed save, move, correct, cancel and undo, cancelados, faltou with its disclaimer, archive with its warning. Each at phone and desktop widths, plus the installed home-screen app (D10). The bar is booking as quick as writing a line in the notebook. **Drawn:** [Agenda screens](../docs/design/agenda-screens/README.md), every state at phone and desktop widths, plus the installed app with its icons.
 
 ---
 
