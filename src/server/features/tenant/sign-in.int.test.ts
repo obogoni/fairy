@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import {
@@ -160,6 +161,41 @@ describe('sign-in', () => {
     }
   });
 
+  it('accept_invitation serializes two first sign-ins of the same subject', async () => {
+    const identity = newIdentity();
+    await invite(db.ownerUrl, identity.email);
+    const first = new pg.Client({ connectionString: db.appUrl });
+    const second = new pg.Client({ connectionString: db.appUrl });
+    await first.connect();
+    await second.connect();
+    try {
+      const accept = (client: pg.Client) =>
+        client.query<{ tenant_id: string | null; refusal: string | null }>(
+          'select tenant_id, refusal from accept_invitation($1, $2, $3)',
+          [identity.email, identity.sub, randomUUID()],
+        );
+      // The first holds its transaction open after accepting; the second must wait for it.
+      await first.query('begin');
+      const held = await accept(first);
+      let secondDone = false;
+      const waiting = accept(second).then((result) => {
+        secondDone = true;
+        return result;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(secondDone).toBe(false);
+      await first.query('commit');
+      const late = await waiting;
+
+      expect(held.rows[0]?.refusal).toBeNull();
+      expect(late.rows).toEqual([{ tenant_id: held.rows[0]?.tenant_id, refusal: null }]);
+      expect(await tenantsWithSubject(identity.sub)).toHaveLength(1);
+    } finally {
+      await first.end();
+      await second.end();
+    }
+  });
+
   it('the session cookie has the __Host- attributes and only its hash is stored', async () => {
     const identity = newIdentity();
     await invite(db.ownerUrl, identity.email);
@@ -248,11 +284,22 @@ describe('sign-in', () => {
       .get(`${tampered.callback.pathname}${tampered.callback.search}`)
       .set('Cookie', badVerifier);
 
+    // The ID token's nonce is not the one this browser sent.
+    const replayed = await begin();
+    const wrongNonce = encodeCookie('__Host-fairy_signin', {
+      ...decodeCookie(replayed.cookies[0] ?? ''),
+      nonce: 'not-the-nonce-we-sent',
+    });
+    const badNonce = await request(server)
+      .get(`${replayed.callback.pathname}${replayed.callback.search}`)
+      .set('Cookie', wrongNonce);
+
     for (const [name, response] of Object.entries({
       issuerError,
       stateMismatch,
       noCookie,
       badPkce,
+      badNonce,
     })) {
       expect(response.status, name).toBe(302);
       expect(response.headers.location, name).toBe('/entrar');

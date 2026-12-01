@@ -211,6 +211,27 @@ describe('tenant isolation of sign-in data as fairy_app', () => {
     expect(after.rows).toEqual([{ email: `${tenantB}@gmail.com`, sessions: '1' }]);
   });
 
+  it('isolation: a temporary invitations table cannot stand in for the real one', async () => {
+    const client = new pg.Client({ connectionString: db.appUrl });
+    await client.connect();
+    try {
+      await expect(
+        client.query('create temporary table invitations (id uuid, email text, tenant_id uuid)'),
+      ).rejects.toMatchObject({ code: '42501' });
+      const result = await client.query<{ tenant_id: string | null; refusal: string | null }>(
+        'select tenant_id, refusal from accept_invitation($1, $2, $3)',
+        ['planted@gmail.com', 'sub-planted', randomUUID()],
+      );
+      expect(result.rows).toEqual([{ tenant_id: null, refusal: 'not_invited' }]);
+    } finally {
+      await client.end();
+    }
+    const planted = await owner.query(
+      "select id from tenants where google_subject = 'sub-planted'",
+    );
+    expect(planted.rowCount).toBe(0);
+  });
+
   it('isolation: tenant A cannot create a session for tenant B', async () => {
     await asTenant(app, tenantA, async () => {
       await expect(

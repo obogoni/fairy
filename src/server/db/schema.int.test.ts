@@ -119,6 +119,32 @@ describe('schema', () => {
     expect(invitations).toEqual([]);
   });
 
+  it('schema: security definer functions search temporary tables last, and app roles cannot create them', async () => {
+    const functions = await rows<{ name: string; config: string[] | null }>(
+      `select p.proname as name, p.proconfig as config
+       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.prosecdef order by 1`,
+    );
+    expect(functions.map((f) => f.name)).toEqual([
+      'accept_invitation',
+      'admin_invite',
+      'admin_list',
+      'admin_withdraw',
+      'session_tenant',
+      'tenant_for_subject',
+    ]);
+    for (const f of functions) {
+      expect(f.config, f.name).toEqual(['search_path=pg_catalog, public, pg_temp']);
+    }
+    for (const role of ['fairy_app', 'fairy_admin']) {
+      const temp = await rows<{ allowed: boolean }>(
+        "select has_database_privilege($1, current_database(), 'TEMP') as allowed",
+        [role],
+      );
+      expect(temp, role).toEqual([{ allowed: false }]);
+    }
+  });
+
   it('schema: fairy_admin can only execute the admin functions', async () => {
     expect(await definerFunctionsFor('fairy_admin')).toEqual([
       'admin_invite',

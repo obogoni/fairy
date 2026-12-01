@@ -6,7 +6,7 @@ Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integ
 Run e2e: `docker compose up -d --wait db oidc && pnpm build && pnpm exec playwright test --reporter=list`
 Plan: `.specs/features/tenant/plan.md`
 
-44 checks in 5 slices · 5 one-way doors · 0 open, of which 0 block
+46 checks in 5 slices · 5 one-way doors · 0 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` (`mise exec node@26 -- python3 …/check_proofs.py tenant`) and Docker available. The mock issuer is `ghcr.io/navikt/mock-oauth2-server:7.0.2` from `compose.yaml` (service `oidc`).
 
@@ -46,7 +46,7 @@ Proof: browser - sign in through the mock issuer, save `captures/18-ajustes.runn
 Proof: run e2e | ✓ [phone] › e2e/sign-in.spec.ts › an invited dentist signs in and lands on Ajustes
 Proof: run e2e | ✓ [desktop] › e2e/sign-in.spec.ts › an invited dentist signs in and lands on Ajustes
 
-**C10** - An issuer error (`error=access_denied`), a `state` mismatch, a missing state cookie, or a token the issuer refuses (bad PKCE) creates nothing and answers `302` to `/entrar` (AC 10)
+**C10** - An issuer error (`error=access_denied`), a `state` mismatch, a missing state cookie, a token the issuer refuses (bad PKCE), or an ID token whose `nonce` isn't the one sent creates nothing and answers `302` to `/entrar` (AC 10)
 Proof: run int | ✓ a failed callback creates nothing and returns to /entrar
 
 ### S2 - Anyone not invited is refused and nothing is created
@@ -172,6 +172,13 @@ Proof: `scripts/test-image.sh bad-config`
 **C43** - Mutations still accept only `application/json`: `DELETE /sessions` with `Content-Type: application/x-www-form-urlencoded` and a body answers `400` and ends no session (framework.md, ADR 0013)
 Proof: run int | ✓ DELETE /sessions with a form body is refused and ends nothing
 
+**C45** - Two first sign-ins of the same subject forced to overlap inside `accept_invitation` (one transaction held open) give one tenant: the second waits, then returns the first's tenant id (AC 6; Verifier finding 2)
+Proof: run int | ✓ accept_invitation serializes two first sign-ins of the same subject
+
+**C46** - Every `security definer` function has `search_path=pg_catalog, public, pg_temp`, `fairy_app` and `fairy_admin` lack `TEMP` on the database, and a temporary `invitations` table can't be created to make `accept_invitation` accept an uninvited address (AC 35, door 3; Verifier finding 1)
+Proof: run int | ✓ schema: security definer functions search temporary tables last, and app roles cannot create them
+Proof: run int | ✓ isolation: a temporary invitations table cannot stand in for the real one
+
 **C44** - The hello-world is gone: `GET /hello` falls back to `index.html` (no API route), and the repo has no `DEMO_TENANT_ID` outside `.specs/` and migrations (Shape: Changes underneath)
 Proof: run unit | ✓ the hello-world and DEMO_TENANT_ID are gone
 
@@ -185,12 +192,12 @@ Proof: run unit | ✓ the hello-world and DEMO_TENANT_ID are gone
 | `GET /session` statuses (1) | 200 C22 C23 | - |
 | `DELETE /sessions` statuses (2) | 204 C24 · 401 C22 | - |
 | admin command exits (`invite` 0/1/2, `withdraw` 0/1/2, `list` 0) (7) | invite 0 C28 · invite 1 C29 · invite 2 C29 · withdraw 0 C30 · withdraw 1 C31 · withdraw 2 C31 · list 0 C32 | - |
-| Landing doors (5) | 1 identity schema C3 C37 · 2 sessions C7 C34 · 3 pre-tenant functions C36 C33 · 4 OIDC client C2 C10 · 5 throttling C27 | - |
+| Landing doors (5) | 1 identity schema C3 C37 · 2 sessions C7 C34 · 3 pre-tenant functions C36 C33 C46 · 4 OIDC client C2 C10 · 5 throttling C27 | - |
 | authority rule, AC 5 (6 examples) | gmail verified C5 · workspace hd match C5 · workspace no hd C5 · gmail unverified C5 · hd differs C5 · upper-case domain C5 | - |
 | returnTo rule, AC 8 (6 examples) | `/ajustes` C8 · `//evil.com` C8 · `/\evil.com` C8 · absolute URL C8 · `ajustes` C8 · absent C8 | - |
 | expiry boundary, AC 21 (2 examples) | 29 d 23 h C21 · 30 d 1 s C21 | - |
 | refusal reasons (3) | `not_invited` C11 C14 · `unverified_address` C12 C15 · `invitation_taken` C13 C16 | - |
-| callback failures, AC 10 (4) | issuer error C10 · state mismatch C10 · no state cookie C10 · bad PKCE C10 | - |
+| callback failures, AC 10 (5) | issuer error C10 · state mismatch C10 · no state cookie C10 · bad PKCE C10 · wrong nonce C10 | - |
 | `auth.signin` outcomes (5) | `signed_in` C40 · `not_invited` C40 · `unverified_address` C40 · `invitation_taken` C40 · `failed` C40 | - |
 | source controls: Entrar (1) | "Entrar com Google" C9 | - |
 | source controls: Acesso recusado (1) | "Entrar com outra conta" C17 | - |
@@ -204,8 +211,8 @@ Proof: run unit | ✓ the hello-world and DEMO_TENANT_ID are gone
 - validation: C5, C8, C29, C43
 - failure modes: C10, C21
 - idempotency: C6; C18 (refusal read once)
-- authorization: C22, C24, C27, C33, C34, C35, C36
-- concurrency: C6
+- authorization: C22, C24, C27, C33, C34, C35, C36, C46
+- concurrency: C6, C45
 - data lifecycle: C4, C21, C30
 - dependency failure: C10 (issuer refuses); n/a for the issuer being down - a discovery or token failure takes the same `failed` path, proven by C10's bad-PKCE case
 - state transitions: C3, C13, C30, C31
@@ -214,7 +221,7 @@ Proof: run unit | ✓ the hello-world and DEMO_TENANT_ID are gone
 ## Handoff
 
 - **Settled mid-build:** 2026-12-01 - session token hash stored as text, 64 lowercase hex chars, not bytea (drizzle-kit pull cannot read bytea); user chose "text, 64 hex chars (Recommended)"; 2026-12-01 - desktop Ajustes header keeps the logo and the Ajustes button, without Cancelados and Agendar (AD-005); user chose "Logo + Ajustes button (Recommended)"
-- **Dispatched:** none
+- **Dispatched:** Verifier round 1 at 9ed36b6; screens round 1 at 9ed36b6 - returned, all 6 match
 - **Boundary:** C1-C44 built; proofs green locally (unit 18, integration 59, e2e 20 at both widths)
 - **Abandoned:** `token_hash bytea` (drizzle-kit pull can't read it; settled as hex text); one shared client address in e2e (the app's own throttle answered 429 after 10 sign-ins; each test now sends its own `CF-Connecting-IP`); parallel integration files (whole-table comparisons need the database to themselves)
 - **Walked:** built app on :3200 against the mock issuer (`scripts/e2e-server.mjs`), Chromium at 390 × 844 and 1440 × 900, scale 2. Signed out, `/` showed Entrar → `01-entrar.running.png`, `21-desktop-entrar.running.png`. "Entrar com Google" went to the issuer with `prompt=select_account`; signing in as uninvited `dra.exemplo@gmail.com` showed the refusal with that address → `02-recusado.running.png`, `22-desktop-recusado.running.png`. "Entrar com outra conta" went back to the issuer; signing in as an invited address landed on Ajustes, CONTA only, desktop header with logo and Ajustes button → `18-ajustes.running.png`, `36-desktop-ajustes.running.png`. "Sair de todos os aparelhos" returned to Entrar (also proven by C24's e2e test). Capture 01 is a 390 × 844 frame on a 390 × 1204 export canvas (white below the frame); the picture is the 390 × 844 window the frame draws. How the user reaches each state: open the app signed out (Entrar); sign in with an address that has no invitation (refusal); sign in with an invited address (Ajustes).

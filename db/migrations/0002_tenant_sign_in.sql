@@ -48,12 +48,15 @@ grant select, insert, update, delete on sessions to fairy_app;
 -- Work done before a tenant is known (D2, door 3): three narrow functions. They run as the
 -- migration owner, which bypasses row-level security (superuser locally and in CI; Neon's
 -- console-made owner has BYPASSRLS), so each one touches only the rows its arguments name.
+-- Every security definer function lists pg_temp last in its search_path: left out, Postgres
+-- searches the caller's temporary tables first, and a temporary `invitations` would stand in for
+-- the real one. The app roles can't create temporary tables at all (below).
 
 -- Find a session: the tenant of a live session, or null. An expired session is deleted.
 create function session_tenant(p_token_hash text) returns uuid
   language plpgsql
   security definer
-  set search_path = pg_catalog, public
+  set search_path = pg_catalog, public, pg_temp
   as $$
 declare
   v_tenant uuid;
@@ -77,7 +80,7 @@ create function tenant_for_subject(p_subject text) returns uuid
   language sql
   stable
   security definer
-  set search_path = pg_catalog, public
+  set search_path = pg_catalog, public, pg_temp
   as $$ select id from tenants where google_subject = p_subject $$;
 
 -- Accept one pending invitation: creates the tenant (with the id the app generated) and binds the
@@ -87,7 +90,7 @@ create function accept_invitation(p_email text, p_subject text, p_new_tenant uui
   returns table (tenant_id uuid, refusal text)
   language plpgsql
   security definer
-  set search_path = pg_catalog, public
+  set search_path = pg_catalog, public, pg_temp
   as $$
 declare
   v_invitation invitations%rowtype;
@@ -135,7 +138,7 @@ $$;
 create function admin_invite(p_id uuid, p_email text) returns boolean
   language plpgsql
   security definer
-  set search_path = pg_catalog, public
+  set search_path = pg_catalog, public, pg_temp
   as $$
 begin
   insert into invitations (id, email) values (p_id, lower(p_email))
@@ -147,7 +150,7 @@ $$;
 create function admin_withdraw(p_email text) returns boolean
   language plpgsql
   security definer
-  set search_path = pg_catalog, public
+  set search_path = pg_catalog, public, pg_temp
   as $$
 begin
   delete from invitations where email = lower(p_email) and tenant_id is null;
@@ -159,7 +162,7 @@ create function admin_list() returns table (email text, accepted boolean, create
   language sql
   stable
   security definer
-  set search_path = pg_catalog, public
+  set search_path = pg_catalog, public, pg_temp
   as $$
     select i.email, i.tenant_id is not null, i.created_at
     from invitations i order by i.created_at, i.id
@@ -173,5 +176,12 @@ grant execute on function session_tenant(text), tenant_for_subject(text),
   accept_invitation(text, text, uuid) to fairy_app;
 grant execute on function admin_invite(uuid, text), admin_withdraw(text), admin_list()
   to fairy_admin;
+
+-- No temporary tables for anyone but the owner: a second guard for the search_path above.
+do $$
+begin
+  execute format('revoke temporary on database %I from public', current_database());
+end
+$$;
 
 -- migrate:down
