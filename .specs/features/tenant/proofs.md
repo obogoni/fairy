@@ -1,9 +1,9 @@
 # tenant proofs
 
-**HEAD**: 9ea2163
+**HEAD**: c0812c1
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 70 pass, 0 fail
+**Result**: 73 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -72,6 +72,9 @@
 | C45 | `run int / ✓ accept_invitation serializes two first sign-ins of the same subject` | pass |
 | C46 | `run int / ✓ schema: security definer functions search temporary tables last, and app roles cannot create them` | pass |
 | C46 | `run int / ✓ isolation: a temporary invitations table cannot stand in for the real one` | pass |
+| C47 | `run int / ✓ a session renewed within the last day is not written again` | pass |
+| C48 | `run int / ✓ a database failure during the callback returns to /entrar` | pass |
+| C49 | `run int / ✓ db:migrate refuses an owner without BYPASSRLS of its own` | pass |
 | C44 | `run unit / ✓ the hello-world and DEMO_TENANT_ID are gone` | pass |
 | Build | `pnpm format:check` | pass |
 | Build | `pnpm lint` | pass |
@@ -83,17 +86,17 @@
 `Run e2e` - exit 0
 
 ```
-  ✓  17 [desktop] › tests/e2e/sessions.spec.ts:56:1 › signing in again returns to the path that was open (1.6s)
-  ✓  18 [desktop] › tests/e2e/refusal.spec.ts:66:1 › Entrar com outra conta starts sign-in again (1.3s)
-  ✓  16 [phone] › tests/e2e/refusal.spec.ts:66:1 › Entrar com outra conta starts sign-in again (2.1s)
-  ✓  19 [desktop] › tests/e2e/refusal.spec.ts:78:1 › reloading the refusal shows Entrar (732ms)
-  ✓  20 [phone] › tests/e2e/refusal.spec.ts:78:1 › reloading the refusal shows Entrar (713ms)
+  ✓  16 [desktop] › tests/e2e/sessions.spec.ts:56:1 › signing in again returns to the path that was open (1.9s)
+  ✓  17 [desktop] › tests/e2e/refusal.spec.ts:66:1 › Entrar com outra conta starts sign-in again (1.6s)
+  ✓  18 [phone] › tests/e2e/refusal.spec.ts:66:1 › Entrar com outra conta starts sign-in again (1.6s)
+  ✓  19 [desktop] › tests/e2e/refusal.spec.ts:78:1 › reloading the refusal shows Entrar (748ms)
+  ✓  20 [phone] › tests/e2e/refusal.spec.ts:78:1 › reloading the refusal shows Entrar (710ms)
 
-  20 passed (11.6s)
+  20 passed (12.4s)
  Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
- Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
+ Container fairy-db-1 Waiting 
  Container fairy-db-1 Healthy 
  Container fairy-oidc-1 Healthy 
 $ nest build && vite build --config vite.config.mts
@@ -103,19 +106,19 @@ $ nest build && vite build --config vite.config.mts
 `Run int` - exit 0
 
 ```
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 73ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 5ms
- ✓ |integration| src/server/metrics/metrics.int.test.ts > metrics > metrics: one duration per request, with bounded attributes only 62ms
+ ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: validation errors list paths and codes without values 8ms
+ ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: other client errors answer bad_request, malformed JSON validation_error 10ms
+ ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: unknown routes answer 404 not_found 3ms
 
  Test Files  11 passed (11)
-      Tests  62 passed (62)
-   Start at  19:19:33
-   Duration  21.08s (tests 59%, import 41%, transform 1%)
+      Tests  65 passed (65)
+   Start at  19:35:59
+   Duration  22.30s (tests 60%, import 39%, transform 1%)
 
- Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
- Container fairy-oidc-1 Waiting 
+ Container fairy-db-1 Running 
  Container fairy-db-1 Waiting 
+ Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Healthy 
  Container fairy-oidc-1 Healthy
 ```
@@ -123,21 +126,21 @@ $ nest build && vite build --config vite.config.mts
 `Run unit` - exit 0
 
 ```
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration is deleted 72ms
- ✓ |unit| src/server/config/config.test.ts > config > loadConfig accepts a valid environment 16ms
- ✓ |unit| src/server/config/config.test.ts > config > loadConfig names a missing DATABASE_URL 2ms
- ✓ |unit| src/server/config/config.test.ts > config > loadConfig names missing sign-in settings without their values 2ms
+ ✓ |unit| src/server/config/config.test.ts > config > loadConfig accepts a valid environment 21ms
+ ✓ |unit| src/server/config/config.test.ts > config > loadConfig names a missing DATABASE_URL 3ms
+ ✓ |unit| src/server/config/config.test.ts > config > loadConfig names missing sign-in settings without their values 4ms
  ✓ |unit| src/server/config/config.test.ts > config > loadConfig never prints a malformed DATABASE_URL 1ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration becomes a symlink 93ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when a new migration is not numbered above the base 108ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate passes when a migration is added 68ms
- ✓ |unit| tests/repo/tenant-slice.test.ts > deploy smoke check expects a signed-out session 36ms
- ✓ |unit| tests/repo/tenant-slice.test.ts > the hello-world and DEMO_TENANT_ID are gone 329ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration is deleted 94ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration becomes a symlink 83ms
+ ✓ |unit| tests/repo/tenant-slice.test.ts > deploy smoke check expects a signed-out session 63ms
+ ✓ |unit| tests/repo/tenant-slice.test.ts > the hello-world and DEMO_TENANT_ID are gone 330ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when a new migration is not numbered above the base 111ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate passes when a migration is added 83ms
 
  Test Files  8 passed (8)
       Tests  18 passed (18)
-   Start at  19:19:55
-   Duration  812ms (tests 48%, import 40%, worker 6%, transform 6%)
+   Start at  19:36:21
+   Duration  790ms (tests 55%, import 34%, worker 6%, transform 4%)
 ```
 
 `scripts/test-image.sh bad-config` - exit 0
