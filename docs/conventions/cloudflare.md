@@ -61,7 +61,7 @@ From Cloudflare's docs, read 2026-12-01. The ones Fairy could hit first are the 
 | Request body (upload) | 100 MB | [Cache limits](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/) |
 | Proxy read timeout (origin starts answering) | 125 s, then 524; only Enterprise can raise it | [Connection limits](https://developers.cloudflare.com/fundamentals/reference/connection-limits/), [524](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/) |
 | Proxy write timeout | 30 s, then 524 | Connection limits |
-| Idle connection | 900 s, then 520 | Connection limits |
+| Proxy idle timeout (to the origin; browser side is 400 s) | 900 s, then 520 | Connection limits |
 | URL length | 16 KB | Connection limits |
 | Request headers, response headers | 128 KB each | Connection limits |
 | WebSockets | supported, with an unstated idle timeout: use a heartbeat | [WebSockets](https://developers.cloudflare.com/network/websockets/) |
