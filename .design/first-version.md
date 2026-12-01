@@ -294,11 +294,11 @@ Hard to reverse. Slices cite them by code.
 
 | Slice | Delivers | Status |
 |---|---|---|
-| [Tenant](#tenant) | an invited dentist signs in to a deployed, isolated tenant | blocked by Conventions |
-| [Workplace](#workplace) | first use and the dentist's settings | blocked by Conventions, Agenda screens |
-| [Appointment](#appointment) | booking that replaces writing a line | blocked by Conventions, Agenda screens |
-| [Agenda](#agenda) | today and the week across workplaces | blocked by Conventions, Agenda screens |
-| [Appointment changes](#appointment-changes) | move, cancel, faltou and archive | blocked by Conventions, Agenda screens |
+| [Tenant](#tenant) | an invited dentist signs in to a deployed, isolated tenant | built in #5 |
+| [Workplace](#workplace) | first use and the dentist's settings | ready to plan after Tenant |
+| [Appointment](#appointment) | booking that replaces writing a line | waits on the slice before it |
+| [Agenda](#agenda) | today and the week across workplaces | waits on the slice before it |
+| [Appointment changes](#appointment-changes) | move, cancel, faltou and archive | waits on the slice before it |
 
 **Order:** Tenant → Workplace → Appointment → Agenda → Appointment changes. The Conventions spike runs first. The Cold start spike then runs alongside Tenant. The Agenda screens design can run alongside both spikes and Tenant. Every slice deploys with fake data. Real data waits for all five, because the notebook cannot be dropped before appointments can be changed.
 
@@ -309,7 +309,7 @@ Hard to reverse. Slices cite them by code.
 ### Tenant
 
 > **Delivers:** a deployed app where an invited dentist signs in and can reach only their own tenant.
-> **Status:** blocked by Conventions · **Applies:** D1 (One dentist per tenant), D2 (Postgres isolates tenants), D3 (Portable Postgres in São Paulo), D4 (Patient data stays in the database), D9 (One fixed-price server in São Paulo, behind Cloudflare), D10 (A web app, phone first, desktop considered) · **Depends on:** nothing · **Screens:** sign-in and refusal, [drawn](../docs/design/agenda-screens/README.md#screens-by-state)
+> **Status:** built in #5 · **Applies:** D1 (One dentist per tenant), D2 (Postgres isolates tenants), D3 (Portable Postgres in São Paulo), D4 (Patient data stays in the database), D9 (One fixed-price server in São Paulo, behind Cloudflare), D10 (A web app, phone first, desktop considered) · **Depends on:** nothing · **Screens:** sign-in and refusal, [drawn](../docs/design/agenda-screens/README.md#screens-by-state)
 
 **Behaviour**
 
@@ -336,7 +336,8 @@ New records `invitations`, `tenants` and `sessions`.
 
 | Field or constraint | What it means |
 |---|---|
-| unique `tenants.google_subject` | one Google identity is one tenant; never keyed by e-mail, and no other Google data is kept on it |
+| unique `tenants.google_subject` | one Google identity is one tenant; never keyed by e-mail |
+| `tenants.email` | the current Google address, refreshed at each sign-in, for contact only; never logged or shown (decided in the Tenant plan, AD-001). No other Google data is kept |
 | unique `invitations.email` | matched only for Gmail, or verified Workspace addresses |
 | `invitations.tenant_id` | null means not accepted yet; set once |
 | `sessions.expires_at` | 30 days from last use |

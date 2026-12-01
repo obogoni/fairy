@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -87,10 +87,30 @@ describe('tenant isolation as fairy_app', () => {
   });
 
   it('isolation: no tenant context sees no rows', async () => {
+    // Rows exist in every table, so an empty answer is the policy, not an empty table.
+    const tenant = randomUUID();
+    await owner.query('insert into tenants (id, google_subject) values ($1, $2)', [
+      tenant,
+      `sub-${tenant}`,
+    ]);
+    await owner.query(
+      `insert into sessions (id, tenant_id, token_hash, expires_at)
+       values ($1, $2, $3, now() + interval '30 days')`,
+      [randomUUID(), tenant, randomBytes(32).toString('hex')],
+    );
+    await owner.query('insert into invitations (id, email) values ($1, $2)', [
+      randomUUID(),
+      `${tenant}@gmail.com`,
+    ]);
     const greetings = await app.query('select * from greetings');
     const tenants = await app.query('select * from tenants');
+    const sessions = await app.query('select * from sessions');
     expect(greetings.rowCount).toBe(0);
     expect(tenants.rowCount).toBe(0);
+    expect(sessions.rowCount).toBe(0);
+    await expect(app.query('select * from invitations')).rejects.toMatchObject({
+      code: '42501',
+    });
   });
 
   it('isolation: tenant context ends with the transaction on a pooled connection', async () => {
@@ -108,5 +128,119 @@ describe('tenant isolation as fairy_app', () => {
     } finally {
       await pool.end();
     }
+  });
+});
+
+/** A session's hash: 64 lowercase hex characters, like the app stores. */
+function fakeHash(): string {
+  return randomBytes(32).toString('hex');
+}
+
+describe('tenant isolation of sign-in data as fairy_app', () => {
+  const tenantA = randomUUID();
+  const tenantB = randomUUID();
+  const sessionB = randomUUID();
+  let app: pg.Client;
+  let owner: pg.Client;
+
+  beforeAll(async () => {
+    owner = new pg.Client({ connectionString: db.ownerUrl });
+    await owner.connect();
+    for (const [tenant, session] of [
+      [tenantA, randomUUID()],
+      [tenantB, sessionB],
+    ] as const) {
+      await owner.query('insert into tenants (id, google_subject, email) values ($1, $2, $3)', [
+        tenant,
+        `sub-${tenant}`,
+        `${tenant}@gmail.com`,
+      ]);
+      await owner.query(
+        `insert into sessions (id, tenant_id, token_hash, expires_at)
+         values ($1, $2, $3, now() + interval '30 days')`,
+        [session, tenant, fakeHash()],
+      );
+      await owner.query(
+        'insert into invitations (id, email, tenant_id, accepted_at) values ($1, $2, $3, now())',
+        [randomUUID(), `${tenant}@gmail.com`, tenant],
+      );
+    }
+    app = new pg.Client({ connectionString: db.appUrl });
+    await app.connect();
+  });
+
+  afterAll(async () => {
+    await app.end();
+    await owner.end();
+  });
+
+  it('isolation: tenant A reads only its own tenants and sessions rows', async () => {
+    await asTenant(app, tenantA, async () => {
+      const tenants = await app.query<{ id: string }>('select id from tenants');
+      expect(tenants.rows).toEqual([{ id: tenantA }]);
+      const sessions = await app.query<{ tenant_id: string }>('select tenant_id from sessions');
+      expect(sessions.rows).toEqual([{ tenant_id: tenantA }]);
+      const tenantsOfB = await app.query('select * from tenants where id = $1', [tenantB]);
+      expect(tenantsOfB.rowCount).toBe(0);
+      const sessionsOfB = await app.query('select * from sessions where tenant_id = $1', [tenantB]);
+      expect(sessionsOfB.rowCount).toBe(0);
+    });
+  });
+
+  it("isolation: tenant A cannot update or delete tenant B's rows", async () => {
+    await asTenant(app, tenantA, async () => {
+      const email = await app.query("update tenants set email = 'x@gmail.com' where id = $1", [
+        tenantB,
+      ]);
+      expect(email.rowCount).toBe(0);
+      const renewed = await app.query(
+        "update sessions set expires_at = now() + interval '1 year' where tenant_id = $1",
+        [tenantB],
+      );
+      expect(renewed.rowCount).toBe(0);
+      const deleted = await app.query('delete from sessions where id = $1', [sessionB]);
+      expect(deleted.rowCount).toBe(0);
+      const all = await app.query('delete from sessions where tenant_id <> $1', [tenantA]);
+      expect(all.rowCount).toBe(0);
+    });
+    const after = await owner.query<{ email: string; sessions: string }>(
+      `select t.email, (select count(*) from sessions s where s.tenant_id = t.id) as sessions
+       from tenants t where t.id = $1`,
+      [tenantB],
+    );
+    expect(after.rows).toEqual([{ email: `${tenantB}@gmail.com`, sessions: '1' }]);
+  });
+
+  it('isolation: a temporary invitations table cannot stand in for the real one', async () => {
+    const client = new pg.Client({ connectionString: db.appUrl });
+    await client.connect();
+    try {
+      await expect(
+        client.query('create temporary table invitations (id uuid, email text, tenant_id uuid)'),
+      ).rejects.toMatchObject({ code: '42501' });
+      const result = await client.query<{ tenant_id: string | null; refusal: string | null }>(
+        'select tenant_id, refusal from accept_invitation($1, $2, $3)',
+        ['planted@gmail.com', 'sub-planted', randomUUID()],
+      );
+      expect(result.rows).toEqual([{ tenant_id: null, refusal: 'not_invited' }]);
+    } finally {
+      await client.end();
+    }
+    const planted = await owner.query(
+      "select id from tenants where google_subject = 'sub-planted'",
+    );
+    expect(planted.rowCount).toBe(0);
+  });
+
+  it('isolation: tenant A cannot create a session for tenant B', async () => {
+    await asTenant(app, tenantA, async () => {
+      await expect(
+        app.query(
+          `insert into sessions (id, tenant_id, token_hash, expires_at)
+           values ($1, $2, $3, now() + interval '30 days')`,
+          [randomUUID(), tenantB, fakeHash()],
+        ),
+      ).rejects.toMatchObject({ code: '42501' });
+    });
   });
 });

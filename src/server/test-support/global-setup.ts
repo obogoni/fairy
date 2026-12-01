@@ -8,6 +8,8 @@ export interface TestDatabase {
   adminUrl: string;
   ownerUrl: string;
   appUrl: string;
+  /** fairy_admin, the owner's admin command's role. */
+  fairyAdminUrl: string;
 }
 
 declare module 'vitest' {
@@ -55,12 +57,17 @@ export default async function setup(project: TestProject): Promise<() => Promise
   const client = new pg.Client({ connectionString: ADMIN_URL });
   await client.connect();
   await client.query(`alter role fairy_app login password ${client.escapeLiteral(password)}`);
+  const adminPassword = process.env.TEST_FAIRY_ADMIN_PASSWORD ?? 'fairy_admin_local';
+  await client.query(
+    `alter role fairy_admin login password ${client.escapeLiteral(adminPassword)}`,
+  );
   await client.end();
 
   project.provide('db', {
     adminUrl: ADMIN_URL,
     ownerUrl,
     appUrl: withUser(ownerUrl, 'fairy_app', password),
+    fairyAdminUrl: withUser(ownerUrl, 'fairy_admin', adminPassword),
   });
 
   return async () => {

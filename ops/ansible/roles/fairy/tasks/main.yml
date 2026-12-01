@@ -6,18 +6,22 @@
 # Secrets come from the environment of whoever runs the playbook: the
 # provision workflow, or the owner's laptop when debugging.
 #   FAIRY_DATABASE_URL    fairy_app's Neon URL, sslmode=verify-full
-#   FAIRY_DEMO_TENANT_ID  the hello-world's tenant (removed by the Tenant slice)
+#   FAIRY_GOOGLE_CLIENT_ID, FAIRY_GOOGLE_CLIENT_SECRET  production's Google OAuth client
 
 - name: Check that the app's settings were given
   ansible.builtin.assert:
     that:
       - fairy_database_url | length > 0
-      - fairy_demo_tenant_id | length > 0
-    fail_msg: Set FAIRY_DATABASE_URL and FAIRY_DEMO_TENANT_ID before running this role.
+      - fairy_google_client_id | length > 0
+      - fairy_google_client_secret | length > 0
+    fail_msg: >-
+      Set FAIRY_DATABASE_URL, FAIRY_GOOGLE_CLIENT_ID and FAIRY_GOOGLE_CLIENT_SECRET before running
+      this role.
     quiet: true
   vars:
     fairy_database_url: "{{ lookup('ansible.builtin.env', 'FAIRY_DATABASE_URL') }}"
-    fairy_demo_tenant_id: "{{ lookup('ansible.builtin.env', 'FAIRY_DEMO_TENANT_ID') }}"
+    fairy_google_client_id: "{{ lookup('ansible.builtin.env', 'FAIRY_GOOGLE_CLIENT_ID') }}"
+    fairy_google_client_secret: "{{ lookup('ansible.builtin.env', 'FAIRY_GOOGLE_CLIENT_SECRET') }}"
 
 - name: Create the app's config directories
   ansible.builtin.file:
@@ -39,8 +43,9 @@
     mode: '0600'
   vars:
     fairy_database_url: "{{ lookup('ansible.builtin.env', 'FAIRY_DATABASE_URL') }}"
-    fairy_demo_tenant_id: "{{ lookup('ansible.builtin.env', 'FAIRY_DEMO_TENANT_ID') }}"
-  # The file holds the database password: keep it out of Ansible's output.
+    fairy_google_client_id: "{{ lookup('ansible.builtin.env', 'FAIRY_GOOGLE_CLIENT_ID') }}"
+    fairy_google_client_secret: "{{ lookup('ansible.builtin.env', 'FAIRY_GOOGLE_CLIENT_SECRET') }}"
+  # The file holds the database password and the Google client secret: keep it out of Ansible's output.
   no_log: true
 
 - name: Give each color its port

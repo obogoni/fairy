@@ -1,31 +1,47 @@
 import {
   pgTable,
-  pgPolicy,
-  uuid,
-  timestamp,
   foreignKey,
   unique,
+  pgPolicy,
   check,
+  uuid,
   text,
+  timestamp,
+  index,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
-export const tenants = pgTable(
-  'tenants',
+export const invitations = pgTable(
+  'invitations',
   {
     id: uuid().primaryKey().notNull(),
+    email: text().notNull(),
+    tenantId: uuid('tenant_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .defaultNow()
       .notNull(),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true, mode: 'string' }),
   },
   (table) => [
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: 'invitations_tenant_id_fkey',
+    }),
+    unique('invitations_email_key').on(table.email),
+    unique('invitations_tenant_id_key').on(table.tenantId),
     pgPolicy('tenant_isolation', {
       as: 'permissive',
       for: 'all',
       to: ['public'],
-      using: sql`(id = app_tenant_id())`,
-      withCheck: sql`(id = app_tenant_id())`,
+      using: sql`(tenant_id = app_tenant_id())`,
+      withCheck: sql`(tenant_id = app_tenant_id())`,
     }),
+    check(
+      'invitations_email_check',
+      sql`(email = lower(email)) AND (POSITION(('@'::text) IN (email)) > 1)`,
+    ),
+    check('invitations_check', sql`(tenant_id IS NULL) = (accepted_at IS NULL)`),
   ],
 );
 
@@ -54,5 +70,58 @@ export const greetings = pgTable(
       'greetings_message_check',
       sql`(char_length(message) >= 1) AND (char_length(message) <= 200)`,
     ),
+  ],
+);
+
+export const tenants = pgTable(
+  'tenants',
+  {
+    id: uuid().primaryKey().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    googleSubject: text('google_subject'),
+    email: text(),
+  },
+  (table) => [
+    unique('tenants_google_subject_key').on(table.googleSubject),
+    pgPolicy('tenant_isolation', {
+      as: 'permissive',
+      for: 'all',
+      to: ['public'],
+      using: sql`(id = app_tenant_id())`,
+      withCheck: sql`(id = app_tenant_id())`,
+    }),
+  ],
+);
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: uuid().primaryKey().notNull(),
+    tenantId: uuid('tenant_id').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'string' }).notNull(),
+  },
+  (table) => [
+    index('sessions_tenant_id').using('btree', table.tenantId.asc().nullsLast().op('uuid_ops')),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: 'sessions_tenant_id_fkey',
+    }),
+    unique('sessions_token_hash_key').on(table.tokenHash),
+    unique('sessions_tenant_id_id_key').on(table.tenantId, table.id),
+    pgPolicy('tenant_isolation', {
+      as: 'permissive',
+      for: 'all',
+      to: ['public'],
+      using: sql`(tenant_id = app_tenant_id())`,
+      withCheck: sql`(tenant_id = app_tenant_id())`,
+    }),
+    check('sessions_token_hash_check', sql`token_hash ~ '^[0-9a-f]{64}$'::text`),
   ],
 );

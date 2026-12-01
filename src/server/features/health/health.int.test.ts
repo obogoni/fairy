@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { describe, expect, inject, it } from 'vitest';
 import { createTestApp, UNREACHABLE_DATABASE_URL } from '../../test-support/test-app.js';
@@ -9,7 +8,6 @@ describe('health', () => {
   it('GET /health/live is ok without the database', async () => {
     const down = await createTestApp({
       DATABASE_URL: UNREACHABLE_DATABASE_URL,
-      DEMO_TENANT_ID: randomUUID(),
     });
     try {
       const response = await request(down.app.getHttpServer()).get('/health/live');
@@ -21,7 +19,7 @@ describe('health', () => {
   });
 
   it('GET /health/ready is ok when select 1 succeeds', async () => {
-    const up = await createTestApp({ DATABASE_URL: db.appUrl, DEMO_TENANT_ID: randomUUID() });
+    const up = await createTestApp({ DATABASE_URL: db.appUrl });
     try {
       const response = await request(up.app.getHttpServer()).get('/health/ready');
       expect(response.status).toBe(200);
@@ -34,7 +32,6 @@ describe('health', () => {
   it('GET /health/ready is 503 unavailable when the database is down', async () => {
     const down = await createTestApp({
       DATABASE_URL: UNREACHABLE_DATABASE_URL,
-      DEMO_TENANT_ID: randomUUID(),
     });
     try {
       const response = await request(down.app.getHttpServer()).get('/health/ready');

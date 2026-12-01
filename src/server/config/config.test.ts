@@ -3,7 +3,10 @@ import { ConfigError, loadConfig } from './config.js';
 
 const valid = {
   DATABASE_URL: 'postgres://fairy_app:pw@localhost:5432/fairy',
-  DEMO_TENANT_ID: '01937b2e-0000-7000-8000-000000000001',
+  PUBLIC_URL: 'https://fairy.example',
+  GOOGLE_ISSUER: 'https://accounts.example',
+  GOOGLE_CLIENT_ID: 'client-id-value',
+  GOOGLE_CLIENT_SECRET: 'client-secret-value',
 };
 
 function errorOf(env: Record<string, string | undefined>): ConfigError {
@@ -24,15 +27,27 @@ describe('config', () => {
   });
 
   it('loadConfig names a missing DATABASE_URL', () => {
-    const error = errorOf({ DEMO_TENANT_ID: valid.DEMO_TENANT_ID });
+    const error = errorOf({ ...valid, DATABASE_URL: undefined });
     expect(error.message).toContain('DATABASE_URL');
-    expect(error.message).not.toContain('DEMO_TENANT_ID');
+    expect(error.message).not.toContain('GOOGLE');
   });
 
-  it('loadConfig names a malformed DEMO_TENANT_ID without its value', () => {
-    const error = errorOf({ ...valid, DEMO_TENANT_ID: 'nao-e-uuid-xyz' });
-    expect(error.message).toContain('DEMO_TENANT_ID');
-    expect(error.message).not.toContain('nao-e-uuid-xyz');
+  it('loadConfig names missing sign-in settings without their values', () => {
+    for (const name of [
+      'GOOGLE_ISSUER',
+      'GOOGLE_CLIENT_ID',
+      'GOOGLE_CLIENT_SECRET',
+      'PUBLIC_URL',
+    ] as const) {
+      const error = errorOf({ ...valid, [name]: undefined });
+      expect(error.message, name).toBe(`Missing or invalid environment variables: ${name}`);
+    }
+    const malformed = errorOf({ ...valid, GOOGLE_ISSUER: 'nao-e-url-segredo' });
+    expect(malformed.message).toContain('GOOGLE_ISSUER');
+    expect(malformed.message).not.toContain('segredo');
+    for (const value of Object.values(valid)) {
+      expect(malformed.message).not.toContain(value);
+    }
   });
 
   it('loadConfig never prints a malformed DATABASE_URL', () => {

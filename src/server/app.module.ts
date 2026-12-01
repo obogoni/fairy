@@ -8,8 +8,8 @@ import { ProblemFilter } from './common/problem.filter.js';
 import type { AppConfig } from './config/config.js';
 import { DbModule } from './db/db.module.js';
 import { HealthModule } from './features/health/health.module.js';
-import { HelloModule } from './features/hello/hello.module.js';
 import { SpaModule } from './features/spa/spa.module.js';
+import { TenantModule } from './features/tenant/tenant.module.js';
 import { loggingModule } from './logging/logging.module.js';
 import { MetricsModule } from './metrics/metrics.js';
 
@@ -32,7 +32,7 @@ export class AppModule {
         MetricsModule.register(meterProvider),
         DbModule,
         HealthModule,
-        HelloModule,
+        TenantModule,
         // Last: its catch-all GET must not shadow any API route.
         SpaModule,
       ],

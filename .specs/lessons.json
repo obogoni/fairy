@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 6,
+  "next_id": 9,
   "lessons": [
     {
       "id": "L-001",
@@ -94,6 +94,60 @@
       ],
       "created": "2026-11-24T21:08:48Z",
       "last_seen": "2026-11-24T21:08:48Z"
+    },
+    {
+      "id": "L-006",
+      "key": "ac_gap::set search path with pg temp last on every security definer function and revoke temp from app roles so a temporary table cannot shadow a real one",
+      "text": "Set search_path with pg_temp last on every security definer function, and revoke TEMP from app roles, so a temporary table cannot shadow a real one.",
+      "signal": "ac_gap",
+      "scope": "migrations",
+      "status": "candidate",
+      "features": [
+        "tenant"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "db/migrations/0002_tenant_sign_in.sql (Verifier finding 1) (migrations)"
+      ],
+      "created": "2026-12-01T22:20:24Z",
+      "last_seen": "2026-12-01T22:20:24Z"
+    },
+    {
+      "id": "L-007",
+      "key": "weak_test::prove a race by holding one transaction open at the database while the second call runs not by firing http requests in parallel",
+      "text": "Prove a race by holding one transaction open at the database while the second call runs, not by firing HTTP requests in parallel.",
+      "signal": "weak_test",
+      "scope": "concurrency",
+      "status": "candidate",
+      "features": [
+        "tenant"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C6 sign-in.int.test.ts (Verifier finding 2) (concurrency)"
+      ],
+      "created": "2026-12-01T22:20:24Z",
+      "last_seen": "2026-12-01T22:20:24Z"
+    },
+    {
+      "id": "L-008",
+      "key": "weak_test::give every failure case a criterion names its own example in the test even when the library already rejects it",
+      "text": "Give every failure case a criterion names its own example in the test, even when the library already rejects it.",
+      "signal": "weak_test",
+      "scope": "auth",
+      "status": "candidate",
+      "features": [
+        "tenant"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C10 sign-in.int.test.ts (Verifier finding 3) (auth)"
+      ],
+      "created": "2026-12-01T22:20:24Z",
+      "last_seen": "2026-12-01T22:20:24Z"
     }
   ]
 }

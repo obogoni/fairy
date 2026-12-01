@@ -1,13 +1,45 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import '@fontsource/fredoka/600.css';
+import '@fontsource/fredoka/700.css';
+import '@fontsource/nunito/400.css';
+import '@fontsource/nunito/600.css';
+import '@fontsource/nunito/700.css';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HelloPage } from './features/hello/hello-page.js';
+import { createBrowserRouter, RouterProvider } from 'react-router';
+import { ApiError, SESSION_KEY } from './features/tenant/api.js';
+import { AjustesPage } from './features/tenant/ajustes-page.js';
+import { EntrarPage } from './features/tenant/entrar-page.js';
+import { RefusalPage } from './features/tenant/refusal-page.js';
+import { SignedIn } from './features/tenant/signed-in.js';
 import './styles.css';
+
+/** Any API call answering 401 means the session ended: show Entrar (SignedIn reacts to it). */
+function onApiError(error: unknown): void {
+  if (error instanceof ApiError && error.status === 401) {
+    queryClient.setQueryData(SESSION_KEY, { tenantId: null });
+  }
+}
 
 // Server state lives in memory only: no persister, no browser storage for API data (D4).
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: onApiError }),
+  mutationCache: new MutationCache({ onError: onApiError }),
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
+
+const router = createBrowserRouter([
+  { path: '/entrar', element: <EntrarPage /> },
+  { path: '/acesso-recusado', element: <RefusalPage /> },
+  {
+    element: <SignedIn />,
+    children: [
+      { path: '/ajustes', element: <AjustesPage /> },
+      // Until Workplace adds the week, the start page is Ajustes (AD-002).
+      { path: '*', element: <AjustesPage /> },
+    ],
+  },
+]);
 
 const root = document.getElementById('root');
 if (!root) {
@@ -17,7 +49,7 @@ if (!root) {
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <HelloPage />
+      <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>,
 );

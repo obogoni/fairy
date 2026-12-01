@@ -1,9 +1,8 @@
-import { Body, Controller, Inject, Post } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Body, Controller, Headers, Inject, Post } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
-import type { AppConfig } from '../config/config.js';
+import { Public } from '../common/public.decorator.js';
 import { greetings } from '../db/generated/schema.js';
 import { TenantDb } from '../db/tenant-db.js';
 
@@ -17,16 +16,10 @@ export const patientSchema = z.object({
   email: z.email(),
 });
 
+@Public()
 @Controller('test')
 export class CanaryController {
-  constructor(
-    @Inject(TenantDb) private readonly tenantDb: TenantDb,
-    @Inject(ConfigService) private readonly config: ConfigService<AppConfig, true>,
-  ) {}
-
-  private get tenant(): string {
-    return this.config.get('DEMO_TENANT_ID', { infer: true });
-  }
+  constructor(@Inject(TenantDb) private readonly tenantDb: TenantDb) {}
 
   @Post('patients')
   accept(@Body(new ZodValidationPipe(patientSchema)) body: z.infer<typeof patientSchema>) {
@@ -35,21 +28,21 @@ export class CanaryController {
 
   /** Unique violation: the same primary key twice, with patient data in the row. */
   @Post('duplicate')
-  async duplicate(@Body() body: { name: string }) {
+  async duplicate(@Body() body: { name: string }, @Headers('x-test-tenant') tenant: string) {
     const id = uuidv7();
-    await this.tenantDb.withTenant(this.tenant, async (tx) => {
-      await tx.insert(greetings).values({ id, tenantId: this.tenant, message: body.name });
-      await tx.insert(greetings).values({ id, tenantId: this.tenant, message: body.name });
+    await this.tenantDb.withTenant(tenant, async (tx) => {
+      await tx.insert(greetings).values({ id, tenantId: tenant, message: body.name });
+      await tx.insert(greetings).values({ id, tenantId: tenant, message: body.name });
     });
   }
 
   /** Check violation: a message over 200 characters, carrying patient data. */
   @Post('too-long')
-  async tooLong(@Body() body: { name: string }) {
-    await this.tenantDb.withTenant(this.tenant, async (tx) => {
+  async tooLong(@Body() body: { name: string }, @Headers('x-test-tenant') tenant: string) {
+    await this.tenantDb.withTenant(tenant, async (tx) => {
       await tx
         .insert(greetings)
-        .values({ id: uuidv7(), tenantId: this.tenant, message: body.name.repeat(50) });
+        .values({ id: uuidv7(), tenantId: tenant, message: body.name.repeat(50) });
     });
   }
 

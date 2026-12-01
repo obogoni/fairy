@@ -24,6 +24,9 @@ export default defineConfig({
           include: ['src/**/*.int.test.ts'],
           environment: 'node',
           globalSetup: ['src/server/test-support/global-setup.ts'],
+          // One database for the run: files that compare whole tables before and after (sign-in
+          // creates nothing on refusal) can't share it with files writing at the same time.
+          fileParallelism: false,
           testTimeout: 30_000,
           hookTimeout: 60_000,
         },

@@ -42,5 +42,6 @@ jobs:
           ssh fairy sudo fairy-rollback
           echo "Rolled back in $(($(date +%s) - started)) s" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # /health/live exists in every version, so it holds whichever image was rolled back to.
       - name: Smoke check
-        run: curl -fsS --retry 5 --retry-all-errors --max-time 10 https://fairy.obogoni.dev/hello
+        run: curl -fsS --retry 5 --retry-all-errors --max-time 10 https://fairy.obogoni.dev/health/live

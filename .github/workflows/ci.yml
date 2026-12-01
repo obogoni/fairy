@@ -55,6 +55,19 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
+      # The mock OIDC issuer standing in for Google, as in compose.yaml.
+      oidc:
+        image: ghcr.io/navikt/mock-oauth2-server:7.0.2
+        env:
+          SERVER_PORT: '8090'
+          JSON_CONFIG: '{"interactiveLogin":true}'
+        ports:
+          - 8090:8090
+        options: >-
+          --health-cmd "wget -qO- http://localhost:8090/google/.well-known/openid-configuration"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 60
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -63,8 +76,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Random password for fairy_app in this run
-        run: echo "TEST_FAIRY_APP_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - name: Random passwords for fairy_app and fairy_admin in this run
+        run: |
+          echo "TEST_FAIRY_APP_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          echo "TEST_FAIRY_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
       - name: 'Gate 5: unit and integration tests'
         run: pnpm test:unit --reporter=verbose && pnpm test:int --reporter=verbose
       - name: 'Gate 6: generated schema in sync'
@@ -108,6 +123,19 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
+      # The mock OIDC issuer standing in for Google, as in compose.yaml.
+      oidc:
+        image: ghcr.io/navikt/mock-oauth2-server:7.0.2
+        env:
+          SERVER_PORT: '8090'
+          JSON_CONFIG: '{"interactiveLogin":true}'
+        ports:
+          - 8090:8090
+        options: >-
+          --health-cmd "wget -qO- http://localhost:8090/google/.well-known/openid-configuration"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 60
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -121,7 +149,9 @@ jobs:
           name: dist
           path: dist/
       - run: pnpm exec playwright install --with-deps chromium
-      - name: Random password for fairy_app in this run
-        run: echo "TEST_FAIRY_APP_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - name: Random passwords for fairy_app and fairy_admin in this run
+        run: |
+          echo "TEST_FAIRY_APP_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          echo "TEST_FAIRY_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
       - name: 'Gate 8: Playwright at phone and desktop widths'
         run: pnpm exec playwright test --reporter=list

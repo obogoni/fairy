@@ -44,6 +44,24 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: scripts/check-migrations-untouched.sh diff-filter (ci)
 - last seen: 2026-11-24T21:08:48Z
 
+### L-006 - Set search_path with pg_temp last on every security definer function, and revoke TEMP from app roles, so a temporary table cannot shadow a real one.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `migrations` · harmful: 0
+- features: tenant
+- evidence: db/migrations/0002_tenant_sign_in.sql (Verifier finding 1) (migrations)
+- last seen: 2026-12-01T22:20:24Z
+
+### L-007 - Prove a race by holding one transaction open at the database while the second call runs, not by firing HTTP requests in parallel.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `concurrency` · harmful: 0
+- features: tenant
+- evidence: C6 sign-in.int.test.ts (Verifier finding 2) (concurrency)
+- last seen: 2026-12-01T22:20:24Z
+
+### L-008 - Give every failure case a criterion names its own example in the test, even when the library already rejects it.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `auth` · harmful: 0
+- features: tenant
+- evidence: C10 sign-in.int.test.ts (Verifier finding 3) (auth)
+- last seen: 2026-12-01T22:20:24Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
