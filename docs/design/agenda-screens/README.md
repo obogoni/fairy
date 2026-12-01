@@ -9,6 +9,7 @@ The first version's screens, drawn for [#4](https://github.com/obogoni/fairy/iss
 - **Brand:** the screens use the working name **Siso**, picked on 2026-11-30 with the "Fada organizada" identity. Whether Siso replaces Fairy as the product name is not decided here.
 - **Colours:** índigo `#2A1E5C` (text, dark actions), lilás `#7C5CFF` (primary), amarelo estrela `#FFC94A` (the "agora" marker and highlights), lavanda `#F7F4FF` (ground). Errors use `#B42318` on `#FDECEA`.
 - **Type:** Fredoka for titles and the logo, Nunito for everything else.
+- **Loading:** the tooth floats with a light sweep and a twinkling star, in a 1.6 s loop. With "reduce motion" on, it stands still. The text says what is loading, never "free".
 - **Workplaces** carry a colour dot, and their name always appears next to it, so colour is never the only cue.
 
 ## Screens by state
@@ -24,6 +25,7 @@ Every state listed in #4 and in the design document's "Needs design" list, mappe
 | 05 | [Semana](05-semana.png) | [desktop](20-desktop-semana.png) | the week across workplaces, each appointment names its place, no filter | Agenda |
 | 06 | [Dia livre](06-dia-livre.png) | [desktop](24-desktop-dia-livre.png) | empty day: a successful load that says it is free, with the booking action | Agenda |
 | 07 | [Falha ao carregar](07-erro-carregar.png) | [desktop](25-desktop-erro-carregar.png) | failed load: never "free", nothing stale shown | Agenda |
+| 07b | [Carregando](38-carregando.png), [animação](38-carregando.gif) | [desktop](39-desktop-carregando.png) | loading the agenda: the tooth floats and its star twinkles; still when the system asks for reduced motion | Agenda |
 | 08 | [Consulta](08-consulta.png) | [desktop](26-desktop-consulta.png) | tap to call or open WhatsApp with no message; entry to move, correct, cancel; "faltou" refused before the time | Agenda, Appointment changes |
 | 09 | [Agendar](09-agendar.png) | [desktop](27-desktop-agendar.png) | booking in one screen; length prefilled from settings, one tap to change | Appointment |
 | 10 | [Sobreposição](10-sobreposicao.png) | [desktop](29-desktop-sobreposicao.png) | overlap at any workplace, "salvar mesmo assim" | Appointment |
