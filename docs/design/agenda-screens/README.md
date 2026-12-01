@@ -10,7 +10,7 @@ The first version's screens, drawn for [#4](https://github.com/obogoni/fairy/iss
 - **Colours:** índigo `#2A1E5C` (text, dark actions), lilás `#7C5CFF` (primary), amarelo estrela `#FFC94A` (the "agora" marker and highlights), lavanda `#F7F4FF` (ground). Errors use `#B42318` on `#FDECEA`.
 - **Type:** Fredoka for titles and the logo, Nunito for everything else.
 - **Loading:** the tooth floats with a light sweep and a twinkling star, in a 1.6 s loop. With "reduce motion" on, it stands still. The text says what is loading, never "free".
-- **Workplaces** carry a colour dot, and their name always appears next to it, so colour is never the only cue.
+- **Workplaces** always show their full name, next to a colour dot, so colour is never the only cue. The colour is not stored or chosen: the n-th workplace created takes the n-th colour of a fixed palette, archived ones included, so a colour never moves. Palette, in order: lilás `#7C5CFF`, âmbar `#C98A00`, verde-água `#138A82`, rosa `#C2417A`, azul `#2F6FD6`; the sixth starts over.
 
 ## Screens by state
 
@@ -22,7 +22,7 @@ Every state listed in #4 and in the design document's "Needs design" list, mappe
 | 02 | [Acesso recusado](02-recusado.png) | [desktop](22-desktop-recusado.png) | refusal, nothing created, with the next step | Tenant |
 | 03 | [Primeiro uso](03-primeiro-uso.png) | [desktop](23-desktop-primeiro-uso.png) | first use: one field, no tour, lands on the week | Workplace |
 | 04 | [Hoje](04-hoje.png) | [desktop](20-desktop-semana.png) | today: the one in progress first, then next; earlier ones folded; call and WhatsApp | Agenda |
-| 05 | [Semana](05-semana.png) | [desktop](20-desktop-semana.png) | the week across workplaces, each appointment names its place, no filter | Agenda |
+| 05 | [Semana](05-semana.png) | [desktop](20-desktop-semana.png) | the week across workplaces, each appointment names its place, no filter; Monday to Saturday, and Sunday only when it has an appointment | Agenda |
 | 06 | [Dia livre](06-dia-livre.png) | [desktop](24-desktop-dia-livre.png) | empty day: a successful load that says it is free, with the booking action | Agenda |
 | 07 | [Falha ao carregar](07-erro-carregar.png) | [desktop](25-desktop-erro-carregar.png) | failed load: never "free", nothing stale shown | Agenda |
 | 07b | [Carregando](38-carregando.png), [animação](38-carregando.gif) | [desktop](39-desktop-carregando.png) | loading the agenda: the tooth floats and its star twinkles; still when the system asks for reduced motion | Agenda |
@@ -36,12 +36,12 @@ Every state listed in #4 and in the design document's "Needs design" list, mappe
 | 15 | [Cancelada](15-cancelada.png) | [desktop](33-desktop-cancelada.png) | cancel frees the time, leaves the agenda, undo in the message | Appointment changes |
 | 16 | [Cancelados](16-cancelados.png) | [desktop](34-desktop-cancelados.png) | "cancelados" of the day, undo after the message is gone, undo onto a taken time warns | Appointment changes |
 | 17 | [Faltou](17-faltou.png) | [desktop](35-desktop-faltou.png) | "faltou" on a past appointment, says it does not replace the note in the patient record, undo | Appointment changes |
-| 18 | [Ajustes](18-ajustes.png) | [desktop](36-desktop-ajustes.png) | settings: workplaces, default length, time zone, sign out of every device | Workplace, Tenant |
+| 18 | [Ajustes](18-ajustes.png) | [desktop](36-desktop-ajustes.png) | settings: workplaces, default length, time zone, sign out of every device; no e-mail shown, since Tenant keeps only the Google subject | Workplace, Tenant |
 | 19 | [Arquivar](19-arquivar.png) | [desktop](37-desktop-arquivar.png) | archive a workplace, warning with the count of future appointments | Appointment changes |
 
 ## Desktop layout
 
-- **Today and the week** share one page: today on the left, the week across six columns on the right. The header carries the week navigation, "Cancelados", "Agendar" and "Ajustes".
+- **Today and the week** share one page: today on the left, the week on the right: Monday to Saturday, plus a Sunday column only when Sunday has an appointment. The header carries the week navigation, "Cancelados", "Agendar" and "Ajustes".
 - **Forms and warnings** (booking, editing, overlap, already saved, not confirmed, expired session, archive) open as a centred dialog over the week, with the same content as the phone.
 - **An appointment, "faltou" and "cancelados"** open as a side panel on the right, so the week stays in view.
 - **Sign-in, first use and settings** use a centred column.

@@ -407,6 +407,7 @@ New record `workplaces`. `tenants` gains the two settings.
 |---|---|
 | `tenants.default_duration_minutes` | one default per dentist, 60 |
 | `tenants.time_zone` | one zone per dentist, `America/Sao_Paulo` |
+| workplace colour | not stored: the n-th workplace created takes the n-th colour of a fixed palette of five, archived ones included, so a colour never moves |
 
 ---
 
@@ -478,7 +479,8 @@ sequenceDiagram
 | Situation | What happens | Response |
 |---|---|---|
 | Open the app | today in the tenant's zone, plus anything still running from yesterday | the one in progress or next comes first; week one swipe or tap away |
-| Week | all workplaces together | each appointment names its place; no filter |
+| Week | all workplaces together, Monday to Saturday | each appointment names its place in full; no filter |
+| Sunday | shown in the week only when it has an appointment | a Sunday booking is never hidden |
 | Empty day | a successful, empty load | says it is free, with the booking action |
 | No connection or failed load | nothing stale is shown | says it could not load, never "free" |
 | Phone present | leaves Fairy only when tapped | call, or open WhatsApp with no message |
