@@ -28,8 +28,8 @@ Why: [ADR 0006](../adr/0006-no-staging-environment.md), [ADR 0007](../adr/0007-s
 | `DATABASE_URL` | app, as `fairy_app` | everywhere |
 | `DATABASE_OWNER_URL` | dbmate | local, test, CI; **never the VM** |
 | `FAIRY_APP_PASSWORD` | `fairy_app`'s login, set by the deploy; the provision workflow builds the VM's `DATABASE_URL` from it | CI; the VM only inside `DATABASE_URL` |
-| `DATABASE_ADMIN_URL` | admin command | the owner's laptop only |
-| `GOOGLE_ISSUER`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | sign-in | everywhere; a mock issuer in `test` |
+| `DATABASE_ADMIN_URL` | admin command, as `fairy_admin` | local; the owner's laptop for production |
+| `GOOGLE_ISSUER`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | sign-in | everywhere; the mock issuer in `local` and `test`; production's client in the `production` secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, written to the VM by provision |
 | `TUNNEL_TOKEN` | `cloudflared` | the VM only |
 | `GRAFANA_CLOUD_TOKEN` and endpoints | Alloy; write-only scopes | CI (provision writes them to the VM), the VM |
 | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | deploy, provision and rollback workflows | CI only |
@@ -47,4 +47,4 @@ Why: [ADR 0006](../adr/0006-no-staging-environment.md), [ADR 0007](../adr/0007-s
 
 ## Sign-in in tests
 
-Tests sign in through a mock OIDC issuer in Docker, set by `GOOGLE_ISSUER`. **No bypass, test flag or fake-login route in the code.**
+Tests and local development sign in through a mock OIDC issuer in Docker (`ghcr.io/navikt/mock-oauth2-server`, compose service `oidc`, a CI service container), set by `GOOGLE_ISSUER`. Its sign-in page takes any subject and claims. **No bypass, test flag or fake-login route in the code.** Tests that hit the sign-in routes many times send their own `CF-Connecting-IP` per client, as Cloudflare would, so the real throttle stays on.

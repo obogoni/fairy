@@ -25,7 +25,7 @@ Why: [ADR 0003](../adr/0003-drizzle-database-first-with-dbmate.md), [ADR 0004](.
 |---|---|---|
 | owner | dbmate, from CI | owns the tables; migrations only |
 | `fairy_app` | the app | not the owner, no `BYPASSRLS`; created in a migration, never in Neon's console (console roles bypass RLS) |
-| `fairy_admin` | the owner's admin command | manages invitations |
+| `fairy_admin` | the owner's admin command (`pnpm admin`) | executes `admin_invite`, `admin_withdraw`, `admin_list` only; no table grants |
 
 ## Tenant context
 
@@ -47,7 +47,8 @@ export class TenantDb {
 
 - Pass the tenant id as an argument from `@TenantId()` to the service. Never use request-scoped providers or CLS for it.
 - **Policies call `app_tenant_id()`**, for example `using (tenant_id = app_tenant_id()) with check (tenant_id = app_tenant_id())`. Never read the setting in a policy directly (after a transaction, a pooled connection reads it as `''`, and `''::uuid` throws). With no tenant set, queries see no rows. A schema test fails on any policy that doesn't use it.
-- Work done before a tenant is known uses narrow `security definer` functions, only for the three operations D2 allows.
+- Work done before a tenant is known uses narrow `security definer` functions, only for the three operations D2 allows: `session_tenant(token_hash)`, `tenant_for_subject(subject)` and `accept_invitation(email, subject, new_tenant_id)`. Only `fairy_app` may execute them. They run as the migration owner, which bypasses RLS (superuser locally and in CI, `BYPASSRLS` on Neon's console-made owner, checked 2026-12-01).
+- Every function is executable by `PUBLIC` by default: revoke that, then grant each one to its single caller.
 
 ## Pool
 

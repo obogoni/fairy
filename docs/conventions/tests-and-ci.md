@@ -7,8 +7,8 @@ Why: D2, D4, D10, [ADR 0002](../adr/0002-nestjs-for-the-api.md).
 | Level | Runner | Touches | Lives in |
 |---|---|---|---|
 | Unit | Vitest | no I/O | `*.test.ts` next to the code |
-| Integration | Vitest | real Postgres in Docker, migrated from scratch; the Nest app via `Test.createTestingModule` and `supertest` | `*.int.test.ts` next to the code |
-| End to end | Playwright | the built app and real Postgres | `tests/e2e/` |
+| Integration | Vitest | real Postgres and the mock OIDC issuer in Docker, migrated from scratch; the Nest app via `Test.createTestingModule` and `supertest`; files one at a time (they share one database and compare whole tables) | `*.int.test.ts` next to the code |
+| End to end | Playwright | the built app, real Postgres and the mock OIDC issuer | `tests/e2e/` |
 
 - Vitest compiles with `unplugin-swc` (esbuild drops the decorator metadata Nest needs), following Nest's SWC recipe.
 - Never mock the database. Override only providers outside our control, such as Google.
