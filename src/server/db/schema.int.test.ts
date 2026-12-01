@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { appendFileSync, cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -33,7 +33,12 @@ describe('schema', () => {
           select 1 from pg_attribute a
           where a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped))
       order by c.relname`);
-    expect(tables.map((table) => table.relname)).toEqual(['greetings', 'tenants']);
+    expect(tables.map((table) => table.relname)).toEqual([
+      'greetings',
+      'invitations',
+      'sessions',
+      'tenants',
+    ]);
     for (const table of tables) {
       expect(table, table.relname).toMatchObject({ rls: true, forced: true });
     }
@@ -43,7 +48,12 @@ describe('schema', () => {
     const policies = await rows<{ table: string; qual: string | null; check: string | null }>(`
       select tablename as table, qual, with_check as check
       from pg_policies where schemaname = 'public' order by tablename`);
-    expect(policies.map((policy) => policy.table)).toEqual(['greetings', 'tenants']);
+    expect(policies.map((policy) => policy.table)).toEqual([
+      'greetings',
+      'invitations',
+      'sessions',
+      'tenants',
+    ]);
     for (const policy of policies) {
       for (const expression of [policy.qual, policy.check]) {
         expect(expression, policy.table).toContain('app_tenant_id()');
@@ -69,6 +79,55 @@ describe('schema', () => {
     expect(role).toEqual([{ rolbypassrls: false, rolsuper: false }]);
   });
 
+  /** Which of the security definer functions a role may execute. */
+  async function definerFunctionsFor(role: string): Promise<string[]> {
+    const result = await rows<{ name: string }>(
+      `select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.prosecdef
+         and has_function_privilege($1, p.oid, 'execute')
+       order by 1`,
+      [role],
+    );
+    return result.map((row) => row.name);
+  }
+
+  /** Every table privilege a role holds in public, table or column level. */
+  async function tablePrivileges(role: string): Promise<string[]> {
+    const result = await rows<{ grant: string }>(
+      `select table_name || ':' || privilege_type as grant
+       from information_schema.role_table_grants
+       where grantee = $1 and table_schema = 'public'
+       union
+       select table_name || '.' || column_name || ':' || privilege_type
+       from information_schema.role_column_grants
+       where grantee = $1 and table_schema = 'public'
+       order by 1`,
+      [role],
+    );
+    return result.map((row) => row.grant);
+  }
+
+  it('schema: fairy_app can only execute the sign-in functions', async () => {
+    expect(await definerFunctionsFor('fairy_app')).toEqual([
+      'accept_invitation',
+      'session_tenant',
+      'tenant_for_subject',
+    ]);
+    const invitations = (await tablePrivileges('fairy_app')).filter((grant) =>
+      grant.startsWith('invitations'),
+    );
+    expect(invitations).toEqual([]);
+  });
+
+  it('schema: fairy_admin can only execute the admin functions', async () => {
+    expect(await definerFunctionsFor('fairy_admin')).toEqual([
+      'admin_invite',
+      'admin_list',
+      'admin_withdraw',
+    ]);
+    expect(await tablePrivileges('fairy_admin')).toEqual([]);
+  });
+
   it('db:migrate applies everything once and is a no-op the second time', async () => {
     const name = `fairy_test_migrate_${randomBytes(4).toString('hex')}`;
     await query(db.adminUrl, `create database ${name}`);
@@ -77,27 +136,13 @@ describe('schema', () => {
       const first = migrate(url);
       expect(first.status).toBe(0);
       expect(first.output).toContain('Applied: 0001_tenants_and_greetings.sql');
+      expect(first.output).toContain('Applied: 0002_tenant_sign_in.sql');
       const second = migrate(url);
       expect(second.status).toBe(0);
       expect(second.output).not.toContain('Applying');
     } finally {
       await query(db.adminUrl, `drop database if exists ${name} with (force)`);
     }
-  });
-
-  it('db:seed is idempotent', async () => {
-    const tenant = randomUUID();
-    const env = { ...process.env, DATABASE_OWNER_URL: db.ownerUrl, DEMO_TENANT_ID: tenant };
-    for (let run = 0; run < 2; run++) {
-      const result = spawnSync('pnpm', ['-s', 'db:seed'], { env, encoding: 'utf8' });
-      expect(result.status, result.stderr).toBe(0);
-    }
-    const counts = await rows<{ tenants: string; greetings: string }>(
-      `select (select count(*) from tenants where id = $1) as tenants,
-              (select count(*) from greetings where tenant_id = $1) as greetings`,
-      [tenant],
-    );
-    expect(counts).toEqual([{ tenants: '1', greetings: '1' }]);
   });
 
   describe('schema sync gate', () => {

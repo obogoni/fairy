@@ -70,7 +70,8 @@ jobs:
         env:
           TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
-          FAIRY_DEMO_TENANT_ID: ${{ vars.FAIRY_DEMO_TENANT_ID }}
+          FAIRY_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          FAIRY_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           # Secrets, though only the token is secret: the repo is public, so
           # its Actions logs are, and secrets are masked there, variables
           # aren't. --diff prints Alloy's config.

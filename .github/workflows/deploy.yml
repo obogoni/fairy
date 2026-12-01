@@ -112,5 +112,10 @@ jobs:
           ssh fairy sudo fairy-deploy "$IMAGE"
 
       # 4. Smoke check the public URL.
+      # Signed out, the public URL answers that nobody is signed in: the app, its routes and the
+      # Tunnel are up, without touching the database.
       - name: Smoke check
-        run: curl -fsS --retry 5 --retry-all-errors --max-time 10 https://fairy.obogoni.dev/hello
+        run: |
+          body=$(curl -fsS --retry 5 --retry-all-errors --max-time 10 https://fairy.obogoni.dev/session)
+          echo "GET /session: $body"
+          test "$body" = '{"tenantId":null}'

@@ -1,20 +1,299 @@
+/* Siso's look (docs/design/agenda-screens/README.md): phone first, desktop at 768px and up. */
 :root {
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  --indigo: #2a1e5c;
+  --lilac: #7c5cff;
+  --lavender: #f7f4ff;
+  --muted: #5b5480;
+  --border: #d9d2f2;
+  --link: #4b36b8;
+  --danger: #b42318;
+  --danger-border: #f3c5be;
+  font-family: Nunito, sans-serif;
+  color: var(--indigo);
+  background: var(--lavender);
 }
 
 body {
   margin: 0;
+  background: var(--lavender);
 }
 
-main {
-  padding: 1.5rem;
-  max-width: 40rem;
-  margin: 0 auto;
+a {
+  color: var(--link);
 }
 
-button {
-  font: inherit;
-  padding: 0.75rem 1.25rem;
-  min-height: 44px;
+a:hover {
+  color: var(--indigo);
+}
+
+p {
+  margin: 0;
+}
+
+/* A full-height phone column: content on top, actions at the bottom. */
+.screen {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 56px 28px 40px;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen--split {
+  justify-content: space-between;
+}
+
+.stack-16 {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.logo {
+  margin: 0;
+  font-family: Fredoka, sans-serif;
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.title {
+  margin: 0;
+  font-family: Fredoka, sans-serif;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.lead {
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.lead strong {
+  color: var(--indigo);
+}
+
+.note {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.note--center {
+  text-align: center;
+}
+
+.card {
+  background: #ffffff;
+  border-radius: 24px;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  border-radius: 28px;
+  font-family: Nunito, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button--google {
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  color: var(--indigo);
+}
+
+.button--google:hover {
+  color: var(--indigo);
+}
+
+.button--primary {
+  background: var(--lilac);
+  border: none;
+  color: #ffffff;
+}
+
+.button--primary:hover {
+  color: #ffffff;
+}
+
+.button--danger {
+  min-height: 48px;
+  border-radius: 24px;
+  background: #ffffff;
+  border: 1.5px solid var(--danger-border);
+  color: var(--danger);
+  font-size: 15px;
+}
+
+.error {
+  font-size: 14px;
+  color: var(--danger);
+}
+
+/* Entrar */
+.entrar__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-top: 120px;
+  text-align: center;
+}
+
+.entrar__tagline {
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--muted);
+  max-width: 280px;
+}
+
+/* Acesso recusado */
+.refusal {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 96px;
+}
+
+.refusal__icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 36px;
+  background: #fff1c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.refusal__next {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.refusal__next-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.refusal__next-body {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Ajustes: the header shows only on the desktop (captures 18 and 36). */
+.page {
+  min-height: 100dvh;
+}
+
+.topbar {
+  display: none;
+}
+
+.settings {
+  box-sizing: border-box;
+  padding: 16px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.title--settings {
+  line-height: 1.1;
+}
+
+.settings__section {
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.settings__text {
+  font-size: 15px;
+}
+
+@media (min-width: 768px) {
+  /* Sign-in and refusal: a centred column (README, Desktop layout). */
+  .screen {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 48px 28px;
+    justify-content: center;
+    gap: 40px;
+  }
+
+  .screen--split {
+    justify-content: center;
+  }
+
+  .page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 20px 32px 32px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .topbar__logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--indigo);
+    text-decoration: none;
+    font-family: Fredoka, sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  .topbar__spacer {
+    flex-grow: 1;
+  }
+
+  .topbar__settings {
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .settings {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 8px 0 32px;
+  }
 }

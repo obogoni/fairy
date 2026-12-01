@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,7 +20,6 @@ describe('static files', () => {
     writeFileSync(join(clientDist, 'assets', 'index-Ab12Cd34.js'), 'console.log(1)');
     testApp = await createTestApp({
       DATABASE_URL: UNREACHABLE_DATABASE_URL,
-      DEMO_TENANT_ID: randomUUID(),
       CLIENT_DIST: clientDist,
     });
   });

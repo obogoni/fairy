@@ -2,6 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { isIP } from 'node:net';
 
 interface RoutedRequest extends IncomingMessage {
+  /** Set by SessionGuard for a request with a live session. */
+  tenantId?: string;
   baseUrl?: string;
   originalUrl?: string;
   route?: { path?: unknown };
@@ -25,6 +27,7 @@ export interface RequestLine {
   route: string;
   status: number;
   ms: number;
+  tenantId?: string;
   ip?: string;
 }
 
@@ -40,6 +43,9 @@ export function requestLine(
     status: res.statusCode,
     ms: Math.round(responseTime),
   };
+  if (typeof req.tenantId === 'string') {
+    line.tenantId = req.tenantId;
+  }
   // Cloudflare sets this header behind the Tunnel, but a client can send anything in it, so
   // only an IP address is logged, never another value (D4).
   const ip = req.headers['cf-connecting-ip'];

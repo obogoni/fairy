@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import { seedDemo } from '../db/demo-seed.js';
 import { CanaryController } from '../test-support/canary.controller.js';
+import { cookiesOf, invite, issuerLogin, newIdentity, signIn } from '../test-support/sign-in.js';
 import { createTestApp, type TestApp } from '../test-support/test-app.js';
 
 const db = inject('db');
@@ -35,10 +36,9 @@ describe('logging', () => {
     mkdirSync(join(clientDist, 'assets'));
     writeFileSync(join(clientDist, 'index.html'), '<!doctype html><title>Fairy</title>');
     writeFileSync(join(clientDist, 'assets', 'index-Ab12Cd34.js'), 'console.log(1)');
-    testApp = await createTestApp(
-      { DATABASE_URL: db.appUrl, DEMO_TENANT_ID: tenant, CLIENT_DIST: clientDist },
-      [CanaryController],
-    );
+    testApp = await createTestApp({ DATABASE_URL: db.appUrl, CLIENT_DIST: clientDist }, [
+      CanaryController,
+    ]);
   });
 
   afterAll(async () => {
@@ -56,7 +56,7 @@ describe('logging', () => {
     const server = testApp.app.getHttpServer();
     // An API route, a hashed asset (served before the Nest routes) and the SPA fallback.
     const cases = [
-      { path: '/hello?nome=Maria', route: '/hello' },
+      { path: '/session?nome=Maria', route: '/session' },
       { path: '/assets/index-Ab12Cd34.js?v=Maria', route: '/assets/*' },
       { path: '/agenda/Maria', route: '/{*path}' },
     ];
@@ -97,6 +97,7 @@ describe('logging', () => {
       request(server)
         .post(`${path}${query}`)
         .set('Cookie', CANARIES.cookie)
+        .set('X-Test-Tenant', tenant)
         .set('X-Paciente', `${CANARIES.name}; ${CANARIES.email}`)
         // The one header the request line reads: it must never carry anything but an IP.
         .set('CF-Connecting-IP', CANARIES.email)
@@ -121,6 +122,7 @@ describe('logging', () => {
   it('logging: database errors keep only code, constraint and table', async () => {
     const response = await request(testApp.app.getHttpServer())
       .post('/test/too-long')
+      .set('X-Test-Tenant', tenant)
       .send({ name: CANARIES.name });
     expect(response.status).toBe(500);
 
@@ -139,5 +141,132 @@ describe('logging', () => {
     expect(Object.keys(error).sort()).toEqual(
       ['causeClass', 'class', 'code', 'constraint', 'stack', 'table'].sort(),
     );
+  });
+
+  it('logging: no sign-in canary reaches the logs', async () => {
+    const server = testApp.app.getHttpServer();
+    const start = testApp.logs().length;
+    const invited = newIdentity({
+      sub: 'sub-canario-convidado',
+      email: 'canario.convidado@gmail.com',
+    });
+    await invite(db.ownerUrl, invited.email);
+    const needles: string[] = [invited.email, invited.sub];
+
+    // A successful sign-in, with every value the browser carries along the way.
+    const begin = await request(server).get('/auth/google').set('CF-Connecting-IP', '10.5.0.1');
+    const authorize = new URL(begin.headers.location as string);
+    const callbackUrl = await issuerLogin(authorize.toString(), invited);
+    const callback = await request(server)
+      .get(`${callbackUrl.pathname}${callbackUrl.search}`)
+      .set('Cookie', cookiesOf(begin));
+    expect(callback.headers.location).toBe('/');
+    needles.push(
+      callbackUrl.searchParams.get('code') ?? 'missing-code',
+      authorize.searchParams.get('state') ?? 'missing-state',
+      authorize.searchParams.get('nonce') ?? 'missing-nonce',
+      ...cookiesOf(begin).map((pair) => pair.slice(pair.indexOf('=') + 1)),
+      ...cookiesOf(callback).map((pair) => pair.slice(pair.indexOf('=') + 1)),
+    );
+    await request(server).get('/session').set('Cookie', cookiesOf(callback));
+
+    // Each refusal, and the refusal cookie read back.
+    const owner = newIdentity({ sub: 'sub-canario-dono', email: 'canario.dono@gmail.com' });
+    await invite(db.ownerUrl, owner.email);
+    await signIn(server, owner);
+    const refused = [
+      newIdentity({ sub: 'sub-canario-sem-convite', email: 'canario.sem@gmail.com' }),
+      newIdentity({
+        sub: 'sub-canario-nao-verificado',
+        email: 'canario.nv@gmail.com',
+        emailVerified: false,
+      }),
+      { ...owner, sub: 'sub-canario-intruso' },
+    ];
+    for (const identity of refused) {
+      const run = await signIn(server, identity);
+      expect(run.location).toBe('/acesso-recusado');
+      needles.push(
+        identity.email,
+        identity.sub,
+        ...run.cookies.map((p) => p.slice(p.indexOf('=') + 1)),
+      );
+      await request(server).get('/auth/refusal').set('Cookie', run.cookies);
+    }
+
+    // A failed callback: the issuer's error, with a canary in its description.
+    await request(server)
+      .get('/auth/google/callback')
+      .query({ error: 'access_denied', error_description: CANARIES.email, state: 'x' })
+      .set('Cookie', cookiesOf(await request(server).get('/auth/google')));
+
+    const lines = testApp.logs().slice(start);
+    const logged = JSON.stringify(lines);
+    for (const needle of [...needles, CANARIES.email]) {
+      expect(needle.length, 'needle').toBeGreaterThan(5);
+      expect(logged, `log contains ${needle}`).not.toContain(needle);
+    }
+    // No JWT (the ID token) and no query string from the callback.
+    expect(logged).not.toMatch(/eyJ[A-Za-z0-9_-]{10,}/);
+    expect(logged).not.toContain('code=');
+    const callbackLines = lines.filter(
+      (line) => line.msg === 'request.completed' && line.route === '/auth/google/callback',
+    );
+    expect(callbackLines.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('logging: signed-in request lines carry tenantId', async () => {
+    const server = testApp.app.getHttpServer();
+    const identity = newIdentity();
+    await invite(db.ownerUrl, identity.email);
+    const run = await signIn(server, identity);
+    const session = await request(server).get('/session').set('Cookie', run.cookies);
+    const { tenantId } = session.body as { tenantId: string };
+    const signedOut = await request(server).get('/session');
+    expect(signedOut.body).toEqual({ tenantId: null });
+
+    const lines = newLogs().filter(
+      (line) => line.msg === 'request.completed' && line.route === '/session',
+    );
+    expect(lines).toHaveLength(2);
+    expect(lines[0]?.tenantId).toBe(tenantId);
+    expect(lines[1]).not.toHaveProperty('tenantId');
+  });
+
+  it('logging: each sign-in logs auth.signin with its outcome', async () => {
+    const server = testApp.app.getHttpServer();
+    const invited = newIdentity();
+    await invite(db.ownerUrl, invited.email);
+    const signedIn = await signIn(server, invited);
+    const session = await request(server).get('/session').set('Cookie', signedIn.cookies);
+    const { tenantId } = session.body as { tenantId: string };
+    const identities = [
+      invited,
+      newIdentity(),
+      newIdentity({ emailVerified: false }),
+      { ...invited, sub: `${invited.sub}-outro` },
+    ];
+    for (const identity of identities.slice(1)) {
+      await signIn(server, identity);
+    }
+    await request(server).get('/auth/google/callback');
+
+    const signins = newLogs().filter((line) => line.msg === 'auth.signin');
+    expect(signins.map((line) => line.outcome)).toEqual([
+      'signed_in',
+      'not_invited',
+      'unverified_address',
+      'invitation_taken',
+      'failed',
+    ]);
+    expect(signins[0]?.tenantId).toBe(tenantId);
+    for (const line of signins) {
+      expect(line.level).toBe(30);
+      const text = JSON.stringify(line);
+      for (const identity of identities) {
+        expect(text).not.toContain(identity.email);
+        expect(text).not.toContain(identity.sub);
+      }
+    }
   });
 });

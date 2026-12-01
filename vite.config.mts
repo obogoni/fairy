@@ -13,7 +13,9 @@ export default defineConfig({
     port: Number(process.env.VITE_PORT ?? 5173),
     strictPort: true,
     proxy: {
-      '/hello': `http://localhost:${process.env.PORT ?? '3000'}`,
+      // The API paths (framework.md); '/session' also covers '/sessions'.
+      '/auth': `http://localhost:${process.env.PORT ?? '3000'}`,
+      '/session': `http://localhost:${process.env.PORT ?? '3000'}`,
       '/health': `http://localhost:${process.env.PORT ?? '3000'}`,
     },
   },

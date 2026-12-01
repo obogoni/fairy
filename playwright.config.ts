@@ -8,7 +8,7 @@ export default defineConfig({
   testMatch: 'e2e/**/*.spec.ts',
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
-  use: { baseURL: `http://127.0.0.1:${String(PORT)}` },
+  use: { baseURL: `http://localhost:${String(PORT)}` },
   // Every e2e test runs at a phone and a desktop width (D10). Both are Chromium.
   projects: [
     { name: 'phone', use: { ...devices['Pixel 7'] } },
@@ -16,7 +16,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `node scripts/e2e-server.mjs ${String(PORT)}`,
-    url: `http://127.0.0.1:${String(PORT)}/health/live`,
+    url: `http://localhost:${String(PORT)}/health/live`,
     reuseExistingServer: false,
     timeout: 120_000,
     stdout: 'ignore',

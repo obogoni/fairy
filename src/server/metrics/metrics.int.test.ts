@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import {
   DataPointType,
   MeterProvider,
@@ -7,7 +6,6 @@ import {
 } from '@opentelemetry/sdk-metrics';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import { seedDemo } from '../db/demo-seed.js';
 import { createTestApp, type TestApp } from '../test-support/test-app.js';
 
 const db = inject('db');
@@ -25,14 +23,12 @@ class TestReader extends MetricReader {
 const CANARY = 'Paciente Canário Zé';
 
 describe('metrics', () => {
-  const tenant = randomUUID();
   const reader = new TestReader();
   let testApp: TestApp;
 
   beforeAll(async () => {
-    await seedDemo(db.ownerUrl, tenant);
     testApp = await createTestApp(
-      { DATABASE_URL: db.appUrl, DEMO_TENANT_ID: tenant, APP_COLOR: 'green' },
+      { DATABASE_URL: db.appUrl, APP_COLOR: 'green' },
       [],
       new MeterProvider({ readers: [reader] }),
     );
@@ -55,9 +51,9 @@ describe('metrics', () => {
   it('metrics: one duration per request, with bounded attributes only', async () => {
     const server = testApp.app.getHttpServer();
     const name = encodeURIComponent(CANARY);
-    await request(server).get(`/hello?nome=${name}`).set('X-Paciente', CANARY);
+    await request(server).get(`/session?nome=${name}`).set('X-Paciente', CANARY);
     await request(server).get(`/health/live?nome=${name}`);
-    await request(server).post(`/hello/${name}`).send({ name: CANARY });
+    await request(server).post(`/session/${name}`).send({ name: CANARY });
 
     const points = await durations();
     const byRoute = Object.fromEntries(
@@ -67,20 +63,20 @@ describe('metrics', () => {
       ]),
     );
 
-    expect(byRoute['GET /hello']?.attributes).toEqual({
+    expect(byRoute['GET /session']?.attributes).toEqual({
       'http.request.method': 'GET',
-      'http.route': '/hello',
+      'http.route': '/session',
       'http.response.status_code': 200,
       'url.scheme': 'http',
       color: 'green',
     });
-    expect(byRoute['GET /hello']?.value.count).toBe(1);
+    expect(byRoute['GET /session']?.value.count).toBe(1);
     expect(byRoute['GET /health/live']?.value.count).toBe(1);
     // No route of ours matched: Nest's catch-all 404 answers, and its pattern is recorded, never
     // the path a person typed.
     expect(byRoute['POST /{*splat}']?.attributes['http.response.status_code']).toBe(404);
     expect(Object.keys(byRoute).sort()).toEqual(
-      ['GET /health/live', 'GET /hello', 'POST /{*splat}'].sort(),
+      ['GET /health/live', 'GET /session', 'POST /{*splat}'].sort(),
     );
 
     for (const point of points) {

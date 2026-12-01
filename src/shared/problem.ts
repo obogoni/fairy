@@ -3,12 +3,15 @@ import { z } from 'zod';
 /**
  * Stable problem codes (RFC 9457 `type`). Clients branch on these, never on `title`.
  * `validation_error` is a 400: the request's content is invalid. `bad_request` is any other 4xx
- * Fairy doesn't handle on purpose, such as a body over the size limit (413).
+ * Fairy doesn't handle on purpose, such as a body over the size limit (413). `unauthorized` is a
+ * request with no live session (401); `too_many_requests` is over a route's rate limit (429).
  */
 export const problemTypes = [
   'validation_error',
   'bad_request',
+  'unauthorized',
   'not_found',
+  'too_many_requests',
   'service_unavailable',
   'internal_error',
 ] as const;

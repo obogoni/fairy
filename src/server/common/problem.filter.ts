@@ -35,8 +35,14 @@ export function toProblem(exception: unknown): Problem {
   }
   if (exception instanceof HttpException) {
     const status = exception.getStatus();
+    if (status === 401) {
+      return { type: 'unauthorized', title: 'Unauthorized', status };
+    }
     if (status === 404) {
       return { type: 'not_found', title: 'Not found', status };
+    }
+    if (status === 429) {
+      return { type: 'too_many_requests', title: 'Too many requests', status };
     }
     // Nest turns body-parser failures into HttpExceptions too: malformed JSON is a 400, an
     // oversized body a 413.

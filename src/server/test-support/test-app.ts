@@ -8,6 +8,11 @@ import { configureApp } from '../configure-app.js';
 
 export const UNREACHABLE_DATABASE_URL = 'postgres://fairy_app:x@127.0.0.1:1/none?sslmode=disable';
 
+/** The mock issuer from compose.yaml (service `oidc`); CI runs it as a service container. */
+export const TEST_ISSUER = process.env.TEST_OIDC_ISSUER ?? 'http://localhost:8090/google';
+export const TEST_PUBLIC_URL = 'http://localhost:3000';
+export const TEST_CLIENT_ID = 'fairy-test';
+
 export interface TestApp {
   app: NestExpressApplication;
   /** Every log line the app wrote, parsed. */
@@ -19,7 +24,7 @@ export interface TestApp {
 
 /** The same assembly as main.ts (AppModule.register + configureApp), with logs captured. */
 export async function createTestApp(
-  overrides: Partial<AppConfig> & Pick<AppConfig, 'DATABASE_URL' | 'DEMO_TENANT_ID'>,
+  overrides: Partial<AppConfig> & Pick<AppConfig, 'DATABASE_URL'>,
   extraControllers: Type[] = [],
   meterProvider = new MeterProvider(),
 ): Promise<TestApp> {
@@ -30,6 +35,10 @@ export async function createTestApp(
       PORT: 0,
       CLIENT_DIST: 'dist/client',
       LOG_LEVEL: 'info',
+      PUBLIC_URL: TEST_PUBLIC_URL,
+      GOOGLE_ISSUER: TEST_ISSUER,
+      GOOGLE_CLIENT_ID: TEST_CLIENT_ID,
+      GOOGLE_CLIENT_SECRET: 'fairy-test-secret',
       ...overrides,
     } satisfies AppConfig,
     logDestination: { write: (line: string) => void lines.push(line) },

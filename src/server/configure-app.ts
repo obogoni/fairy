@@ -1,7 +1,9 @@
 import { join, resolve } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
 import { Logger } from 'nestjs-pino';
 import type { AppOptions } from './app.module.js';
+import { jsonOnly } from './common/json-only.middleware.js';
 import { httpLogger } from './logging/logging.module.js';
 import { httpMetrics } from './metrics/http-metrics.js';
 
@@ -17,7 +19,10 @@ export function configureApp(
   app.useLogger(app.get(Logger));
   app.disable('x-powered-by');
   // JSON only: mutations accept application/json and nothing else (framework.md).
+  app.use(jsonOnly);
   app.useBodyParser('json', { limit: '100kb' });
+  // Unsigned: the session cookie is a random token, checked against its hash in the database.
+  app.use(cookieParser());
   // Vite's hashed files never change, so they cache for a year. Registered before the routes.
   app.useStaticAssets(join(resolve(config.CLIENT_DIST), 'assets'), {
     prefix: '/assets/',

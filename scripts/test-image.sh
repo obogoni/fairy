@@ -8,7 +8,10 @@ docker build --quiet --tag "$image" . >/dev/null
 # Values that make the config valid; the database isn't needed for these checks.
 env_args=(
   -e DATABASE_URL="postgres://fairy_app:x@127.0.0.1:1/none"
-  -e DEMO_TENANT_ID="01937b2e-0000-7000-8000-000000000001"
+  -e PUBLIC_URL="https://fairy.example"
+  -e GOOGLE_ISSUER="https://accounts.example"
+  -e GOOGLE_CLIENT_ID="client-id"
+  -e GOOGLE_CLIENT_SECRET="client-secret"
 )
 
 case "$mode" in
@@ -40,17 +43,23 @@ case "$mode" in
     ;;
   bad-config)
     set +e
+    # A malformed issuer and no client secret: both named, neither value printed.
     output="$(docker run --rm -e DATABASE_URL="postgres://fairy_app:x@127.0.0.1:1/none" \
-      -e DEMO_TENANT_ID="nao-e-uuid-xyz" "$image" 2>&1)"
+      -e PUBLIC_URL="https://fairy.example" -e GOOGLE_ISSUER="nao-e-url-xyz" \
+      -e GOOGLE_CLIENT_ID="client-id-xyz" "$image" 2>&1)"
     status=$?
     set -e
-    [[ $status -ne 0 ]] || { echo "App started with a malformed DEMO_TENANT_ID" >&2; exit 1; }
-    grep -q DEMO_TENANT_ID <<< "$output" || { echo "Error does not name DEMO_TENANT_ID: $output" >&2; exit 1; }
-    if grep -q nao-e-uuid-xyz <<< "$output"; then
-      echo "Error prints the malformed value" >&2
-      exit 1
-    fi
-    echo "App exits $status naming DEMO_TENANT_ID without its value."
+    [[ $status -ne 0 ]] || { echo "App started with a malformed GOOGLE_ISSUER" >&2; exit 1; }
+    for name in GOOGLE_ISSUER GOOGLE_CLIENT_SECRET; do
+      grep -q "$name" <<< "$output" || { echo "Error does not name $name: $output" >&2; exit 1; }
+    done
+    for value in nao-e-url-xyz client-id-xyz; do
+      if grep -q "$value" <<< "$output"; then
+        echo "Error prints a value: $value" >&2
+        exit 1
+      fi
+    done
+    echo "App exits $status naming GOOGLE_ISSUER and GOOGLE_CLIENT_SECRET without their values."
     ;;
   *)
     echo "unknown mode: $mode" >&2

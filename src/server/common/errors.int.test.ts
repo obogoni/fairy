@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { CanaryController } from '../test-support/canary.controller.js';
@@ -10,9 +9,7 @@ describe('errors', () => {
   let testApp: TestApp;
 
   beforeAll(async () => {
-    testApp = await createTestApp({ DATABASE_URL: db.appUrl, DEMO_TENANT_ID: randomUUID() }, [
-      CanaryController,
-    ]);
+    testApp = await createTestApp({ DATABASE_URL: db.appUrl }, [CanaryController]);
   });
 
   afterAll(async () => {

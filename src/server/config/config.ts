@@ -4,7 +4,12 @@ const configSchema = z.object({
   APP_ENV: z.enum(['local', 'test', 'production']).default('local'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  DEMO_TENANT_ID: z.uuid(),
+  /** Where the browser reaches Fairy; Google's redirect URL is built from it. */
+  PUBLIC_URL: z.url({ protocol: /^https?$/ }),
+  /** https://accounts.google.com in production; the mock issuer in local and test. */
+  GOOGLE_ISSUER: z.url({ protocol: /^https?$/ }),
+  GOOGLE_CLIENT_ID: z.string().min(1),
+  GOOGLE_CLIENT_SECRET: z.string().min(1),
   CLIENT_DIST: z.string().min(1).default('dist/client'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** Which blue-green color this container is, set by its systemd unit on the VM. */
