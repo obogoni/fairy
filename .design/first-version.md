@@ -277,7 +277,7 @@ Hard to reverse. Slices cite them by code.
 | Item | Where it stands | Blocks | Where |
 |---|---|---|---|
 | Conventions | spike, two days; obogoni | spec of Tenant, Workplace, Appointment, Agenda and Appointment changes | [Tenant](#tenant) |
-| Agenda screens | needs design; obogoni with Claude Design | spec of Workplace, Appointment, Agenda and Appointment changes | [Agenda](#agenda) |
+| Agenda screens | drawn in [Agenda screens](../docs/design/agenda-screens/README.md), for review; obogoni with Claude Design | spec of Workplace, Appointment, Agenda and Appointment changes | [Agenda](#agenda) |
 | Cold start and database provider | spike, one day; obogoni | go-live of all slices | [Agenda](#agenda) |
 | Written terms between dentist (LGPD controller) and Fairy (LGPD operator): legal basis, subprocessors, owner access, erasure, leaving, lost Google account | not written; obogoni | go-live of all slices | [D8](#d8--agenda-is-not-the-patient-record) |
 | International transfer: mechanism and the public notice in Portuguese | Cloudflare, Google and the database vendors are foreign; no Brazilian standard clauses were found in what was read; obogoni | go-live of all slices | [D3](#d3--portable-postgres-in-são-paulo) |
@@ -309,7 +309,7 @@ Hard to reverse. Slices cite them by code.
 ### Tenant
 
 > **Delivers:** a deployed app where an invited dentist signs in and can reach only their own tenant.
-> **Status:** blocked by Conventions · **Applies:** D1 (One dentist per tenant), D2 (Postgres isolates tenants), D3 (Portable Postgres in São Paulo), D4 (Patient data stays in the database), D9 (One fixed-price server in São Paulo, behind Cloudflare), D10 (A web app, phone first, desktop considered) · **Depends on:** nothing · **Screens:** sign-in and refusal, plain until designed
+> **Status:** blocked by Conventions · **Applies:** D1 (One dentist per tenant), D2 (Postgres isolates tenants), D3 (Portable Postgres in São Paulo), D4 (Patient data stays in the database), D9 (One fixed-price server in São Paulo, behind Cloudflare), D10 (A web app, phone first, desktop considered) · **Depends on:** nothing · **Screens:** sign-in and refusal, [drawn](../docs/design/agenda-screens/README.md#screens-by-state)
 
 **Behaviour**
 
@@ -383,7 +383,7 @@ sequenceDiagram
 ### Workplace
 
 > **Delivers:** a first workplace in one step, and two settings.
-> **Status:** blocked by Conventions, Agenda screens · **Applies:** D1 (One dentist per tenant), D2 (Postgres isolates tenants), D5 (Clock time as agreed), D10 (A web app, phone first, desktop considered) · **Depends on:** Tenant · **Screens:** first use, settings
+> **Status:** blocked by Conventions, Agenda screens · **Applies:** D1 (One dentist per tenant), D2 (Postgres isolates tenants), D5 (Clock time as agreed), D10 (A web app, phone first, desktop considered) · **Depends on:** Tenant · **Screens:** first use, settings, [drawn](../docs/design/agenda-screens/README.md#screens-by-state)
 
 **Behaviour**
 
@@ -413,7 +413,7 @@ New record `workplaces`. `tenants` gains the two settings.
 ### Appointment
 
 > **Delivers:** booking while talking to the patient.
-> **Status:** blocked by Conventions, Agenda screens · **Applies:** D2 (Postgres isolates tenants), D4 (Patient data stays in the database), D5 (Clock time as agreed), D6 (One submission, one appointment), D7 (Overlaps are allowed), D10 (A web app, phone first, desktop considered) · **Depends on:** Workplace · **Screens:** booking, overlap warning, plain day list
+> **Status:** blocked by Conventions, Agenda screens · **Applies:** D2 (Postgres isolates tenants), D4 (Patient data stays in the database), D5 (Clock time as agreed), D6 (One submission, one appointment), D7 (Overlaps are allowed), D10 (A web app, phone first, desktop considered) · **Depends on:** Workplace · **Screens:** booking, overlap warning, plain day list, [drawn](../docs/design/agenda-screens/README.md#screens-by-state)
 
 **Behaviour**
 
@@ -471,7 +471,7 @@ sequenceDiagram
 ### Agenda
 
 > **Delivers:** where to be next, and the whole week.
-> **Status:** blocked by Conventions, Agenda screens · **Applies:** D2 (Postgres isolates tenants), D3 (Portable Postgres in São Paulo), D4 (Patient data stays in the database), D5 (Clock time as agreed), D9 (One fixed-price server in São Paulo, behind Cloudflare), D10 (A web app, phone first, desktop considered) · **Depends on:** Appointment · **Screens:** today, week
+> **Status:** blocked by Conventions, Agenda screens · **Applies:** D2 (Postgres isolates tenants), D3 (Portable Postgres in São Paulo), D4 (Patient data stays in the database), D5 (Clock time as agreed), D9 (One fixed-price server in São Paulo, behind Cloudflare), D10 (A web app, phone first, desktop considered) · **Depends on:** Appointment · **Screens:** today, week, [drawn](../docs/design/agenda-screens/README.md#screens-by-state)
 
 **Behaviour**
 
@@ -493,14 +493,14 @@ Uses the date-range read from Appointment and adds no endpoint.
 
 **Needs design**
 
-- Agenda screens: sign-in and refusal, first use, settings, today, week, empty and failed loads, booking, overlap, already saved, expired session, failed save, move, correct, cancel and undo, cancelados, faltou with its disclaimer, archive with its warning. Each at phone and desktop widths, plus the installed home-screen app (D10). The bar is booking as quick as writing a line in the notebook. Drawings are linked from this document.
+- Agenda screens: sign-in and refusal, first use, settings, today, week, empty and failed loads, booking, overlap, already saved, expired session, failed save, move, correct, cancel and undo, cancelados, faltou with its disclaimer, archive with its warning. Each at phone and desktop widths, plus the installed home-screen app (D10). The bar is booking as quick as writing a line in the notebook. **Drawn:** [Agenda screens](../docs/design/agenda-screens/README.md), every state at phone width plus today and the week at desktop width; the other desktop layouts and the installed app are listed there as not drawn.
 
 ---
 
 ### Appointment changes
 
 > **Delivers:** everything needed to stop using the notebook for appointments.
-> **Status:** blocked by Conventions, Agenda screens · **Applies:** D2 (Postgres isolates tenants), D4 (Patient data stays in the database), D5 (Clock time as agreed), D7 (Overlaps are allowed), D8 (Agenda is not the patient record), D10 (A web app, phone first, desktop considered) · **Depends on:** Agenda · **Screens:** move, cancel, faltou, archive
+> **Status:** blocked by Conventions, Agenda screens · **Applies:** D2 (Postgres isolates tenants), D4 (Patient data stays in the database), D5 (Clock time as agreed), D7 (Overlaps are allowed), D8 (Agenda is not the patient record), D10 (A web app, phone first, desktop considered) · **Depends on:** Agenda · **Screens:** move, cancel, faltou, archive, [drawn](../docs/design/agenda-screens/README.md#screens-by-state)
 
 **Behaviour**
 

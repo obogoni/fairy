@@ -1,0 +1,48 @@
+# Agenda screens
+
+The first version's screens, drawn for [#4](https://github.com/obogoni/fairy/issues/4) from the [design document](../../../.design/first-version.md#agenda). Phone first at 390 × 844, plus today and the week at desktop width (D10). UI text is PT-BR.
+
+**Live canvas:** [Claude Design canvas, page "Telas do app"](https://claude.ai/artifact/3tPLBYNWH1CV7PPsgTk3qF#page-telas). It is a clickable prototype: Play on any phone screen follows the links between screens. The canvas is private to obogoni until shared. The PNGs below are exports of it, and `source/` holds each screen's canvas file.
+
+## Look
+
+- **Brand:** the screens use the working name **Siso**, picked on 2026-11-30 with the "Fada organizada" identity. Whether Siso replaces Fairy as the product name is not decided here.
+- **Colours:** índigo `#2A1E5C` (text, dark actions), lilás `#7C5CFF` (primary), amarelo estrela `#FFC94A` (the "agora" marker and highlights), lavanda `#F7F4FF` (ground). Errors use `#B42318` on `#FDECEA`.
+- **Type:** Fredoka for titles and the logo, Nunito for everything else.
+- **Workplaces** carry a colour dot, and their name always appears next to it, so colour is never the only cue.
+
+## Screens by state
+
+Every state listed in #4 and in the design document's "Needs design" list, mapped to the screens that answer it.
+
+| # | Screen | State it answers | Slice |
+|---|---|---|---|
+| 01 | [Entrar](01-entrar.png) | sign-in, invitation only | Tenant |
+| 02 | [Acesso recusado](02-recusado.png) | refusal, nothing created, with the next step | Tenant |
+| 03 | [Primeiro uso](03-primeiro-uso.png) | first use: one field, no tour, lands on the week | Workplace |
+| 04 | [Hoje](04-hoje.png) | today: the one in progress first, then next; earlier ones folded; call and WhatsApp | Agenda |
+| 05 | [Semana](05-semana.png) | the week across workplaces, each appointment names its place, no filter | Agenda |
+| 06 | [Dia livre](06-dia-livre.png) | empty day: a successful load that says it is free, with the booking action | Agenda |
+| 07 | [Falha ao carregar](07-erro-carregar.png) | failed load: never "free", nothing stale shown | Agenda |
+| 08 | [Consulta](08-consulta.png) | tap to call or open WhatsApp with no message; entry to move, correct, cancel; "faltou" refused before the time | Agenda, Appointment changes |
+| 09 | [Agendar](09-agendar.png) | booking in one screen; length prefilled from settings, one tap to change | Appointment |
+| 10 | [Sobreposição](10-sobreposicao.png) | overlap at any workplace, "salvar mesmo assim" | Appointment |
+| 11 | [Já salvo](11-ja-salvo.png) | the same form sent again: already saved, shows it as it is now | Appointment |
+| 12 | [Não confirmado](12-nao-confirmado.png) | no answer to a save: never shown as saved, keeps what was typed, safe retry | Appointment |
+| 13 | [Sessão expirada](13-sessao-expirada.png) | session expired during save: sign in, the form returns | Appointment |
+| 14 | [Editar](14-editar.png) | move and correct: the same form, same appointment, same overlap warning | Appointment changes |
+| 15 | [Cancelada](15-cancelada.png) | cancel frees the time, leaves the agenda, undo in the message | Appointment changes |
+| 16 | [Cancelados](16-cancelados.png) | "cancelados" of the day, undo after the message is gone, undo onto a taken time warns | Appointment changes |
+| 17 | [Faltou](17-faltou.png) | "faltou" on a past appointment, says it does not replace the note in the patient record, undo | Appointment changes |
+| 18 | [Ajustes](18-ajustes.png) | settings: workplaces, default length, time zone, sign out of every device | Workplace, Tenant |
+| 19 | [Arquivar](19-arquivar.png) | archive a workplace, warning with the count of future appointments | Appointment changes |
+| 20 | [Desktop](20-desktop-semana.png) | today and the week at desktop width; the week uses the extra width | Agenda |
+
+## Not drawn
+
+- Desktop widths of the screens other than today and the week. The proposal is to reuse the phone layouts in a centred column.
+- The installed home-screen app (D10). It shows the same screens with no browser bar, and the icon is the tooth on lilás from the identity.
+
+## Sample data
+
+All names, phones and the e-mail on the screens are invented (D4).
