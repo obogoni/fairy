@@ -1,13 +1,13 @@
 # tenant proofs
 
-**HEAD**: 9ed36b6
+**HEAD**: 807c2e0
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 64 pass, 3 fail
+**Result**: 70 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
-| C1 | `browser - open / signed out at 390 × 844 and 1440 × 900, save captures/01-entrar.running.png and captures/21-d` | **not judged** (screens.md) |
+| C1 | `browser - open / signed out at 390 × 844 and 1440 × 900, save captures/01-entrar.running.png and captures/21-d` | pass |
 | C1 | `run e2e / ✓ [phone] › e2e/sign-in.spec.ts › signed out, any path shows Entrar` | pass |
 | C1 | `run e2e / ✓ [desktop] › e2e/sign-in.spec.ts › signed out, any path shows Entrar` | pass |
 | C2 | `run int / ✓ GET /auth/google redirects to the issuer with prompt, state, nonce and PKCE` | pass |
@@ -18,14 +18,14 @@
 | C7 | `run int / ✓ the session cookie has the __Host- attributes and only its hash is stored` | pass |
 | C8 | `run unit / ✓ safeReturnTo` | pass |
 | C8 | `run int / ✓ sign-in returns to a safe returnTo and to / otherwise` | pass |
-| C9 | `browser - sign in through the mock issuer, save captures/18-ajustes.running.png and captures/36-desktop-ajuste` | **not judged** (screens.md) |
+| C9 | `browser - sign in through the mock issuer, save captures/18-ajustes.running.png and captures/36-desktop-ajuste` | pass |
 | C9 | `run e2e / ✓ [phone] › e2e/sign-in.spec.ts › an invited dentist signs in and lands on Ajustes` | pass |
 | C9 | `run e2e / ✓ [desktop] › e2e/sign-in.spec.ts › an invited dentist signs in and lands on Ajustes` | pass |
 | C10 | `run int / ✓ a failed callback creates nothing and returns to /entrar` | pass |
 | C11 | `run int / ✓ an address with no invitation is refused with not_invited and nothing is created` | pass |
 | C12 | `run int / ✓ a non-authoritative address is refused with unverified_address even when invited` | pass |
 | C13 | `run int / ✓ an invitation accepted by another subject is refused with invitation_taken` | pass |
-| C14 | `browser - sign in through the mock issuer as an uninvited address, save captures/02-recusado.running.png and c` | **not judged** (screens.md) |
+| C14 | `browser - sign in through the mock issuer as an uninvited address, save captures/02-recusado.running.png and c` | pass |
 | C14 | `run e2e / ✓ [phone] › e2e/refusal.spec.ts › not_invited shows the refusal with the address` | pass |
 | C14 | `run e2e / ✓ [desktop] › e2e/refusal.spec.ts › not_invited shows the refusal with the address` | pass |
 | C15 | `run e2e / ✓ [phone] › e2e/refusal.spec.ts › unverified_address shows its own text` | pass |
@@ -69,6 +69,9 @@
 | C42 | `run unit / ✓ loadConfig names missing sign-in settings without their values` | pass |
 | C42 | `scripts/test-image.sh bad-config` | pass |
 | C43 | `run int / ✓ DELETE /sessions with a form body is refused and ends nothing` | pass |
+| C45 | `run int / ✓ accept_invitation serializes two first sign-ins of the same subject` | pass |
+| C46 | `run int / ✓ schema: security definer functions search temporary tables last, and app roles cannot create them` | pass |
+| C46 | `run int / ✓ isolation: a temporary invitations table cannot stand in for the real one` | pass |
 | C44 | `run unit / ✓ the hello-world and DEMO_TENANT_ID are gone` | pass |
 | Build | `pnpm format:check` | pass |
 | Build | `pnpm lint` | pass |
@@ -80,17 +83,17 @@
 `Run e2e` - exit 0
 
 ```
-  ✓  16 [desktop] › tests/e2e/sessions.spec.ts:56:1 › signing in again returns to the path that was open (2.0s)
-  ✓  17 [desktop] › tests/e2e/refusal.spec.ts:66:1 › Entrar com outra conta starts sign-in again (1.6s)
-  ✓  18 [phone] › tests/e2e/refusal.spec.ts:66:1 › Entrar com outra conta starts sign-in again (1.6s)
-  ✓  20 [phone] › tests/e2e/refusal.spec.ts:78:1 › reloading the refusal shows Entrar (682ms)
-  ✓  19 [desktop] › tests/e2e/refusal.spec.ts:78:1 › reloading the refusal shows Entrar (709ms)
+  ✓  16 [phone] › tests/e2e/sessions.spec.ts:56:1 › signing in again returns to the path that was open (1.9s)
+  ✓  17 [phone] › tests/e2e/refusal.spec.ts:66:1 › Entrar com outra conta starts sign-in again (1.5s)
+  ✓  18 [desktop] › tests/e2e/refusal.spec.ts:66:1 › Entrar com outra conta starts sign-in again (1.5s)
+  ✓  19 [phone] › tests/e2e/refusal.spec.ts:78:1 › reloading the refusal shows Entrar (782ms)
+  ✓  20 [desktop] › tests/e2e/refusal.spec.ts:78:1 › reloading the refusal shows Entrar (658ms)
 
-  20 passed (12.9s)
+  20 passed (11.4s)
  Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
- Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
+ Container fairy-db-1 Waiting 
  Container fairy-db-1 Healthy 
  Container fairy-oidc-1 Healthy 
 $ nest build && vite build --config vite.config.mts
@@ -100,19 +103,19 @@ $ nest build && vite build --config vite.config.mts
 `Run int` - exit 0
 
 ```
- ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: validation errors list paths and codes without values 7ms
  ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: other client errors answer bad_request, malformed JSON validation_error 9ms
  ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: unknown routes answer 404 not_found 3ms
+ ✓ |integration| src/server/metrics/metrics.int.test.ts > metrics > metrics: one duration per request, with bounded attributes only 52ms
 
  Test Files  11 passed (11)
-      Tests  59 passed (59)
-   Start at  19:08:33
-   Duration  21.38s (tests 59%, import 40%, transform 1%)
+      Tests  62 passed (62)
+   Start at  19:15:56
+   Duration  21.31s (tests 58%, import 41%, transform 1%)
 
- Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
- Container fairy-db-1 Waiting 
+ Container fairy-db-1 Running 
  Container fairy-oidc-1 Waiting 
+ Container fairy-db-1 Waiting 
  Container fairy-db-1 Healthy 
  Container fairy-oidc-1 Healthy
 ```
@@ -121,20 +124,20 @@ $ nest build && vite build --config vite.config.mts
 
 ```
  ✓ |unit| src/server/config/config.test.ts > config > loadConfig accepts a valid environment 20ms
- ✓ |unit| src/server/config/config.test.ts > config > loadConfig names a missing DATABASE_URL 3ms
+ ✓ |unit| src/server/config/config.test.ts > config > loadConfig names a missing DATABASE_URL 4ms
  ✓ |unit| src/server/config/config.test.ts > config > loadConfig names missing sign-in settings without their values 3ms
  ✓ |unit| src/server/config/config.test.ts > config > loadConfig never prints a malformed DATABASE_URL 1ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration is deleted 127ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration becomes a symlink 102ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when a new migration is not numbered above the base 125ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate passes when a migration is added 89ms
- ✓ |unit| tests/repo/tenant-slice.test.ts > deploy smoke check expects a signed-out session 60ms
- ✓ |unit| tests/repo/tenant-slice.test.ts > the hello-world and DEMO_TENANT_ID are gone 368ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration is deleted 81ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration becomes a symlink 73ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when a new migration is not numbered above the base 98ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate passes when a migration is added 63ms
+ ✓ |unit| tests/repo/tenant-slice.test.ts > deploy smoke check expects a signed-out session 35ms
+ ✓ |unit| tests/repo/tenant-slice.test.ts > the hello-world and DEMO_TENANT_ID are gone 318ms
 
  Test Files  8 passed (8)
       Tests  18 passed (18)
-   Start at  19:08:55
-   Duration  1.15s (tests 45%, import 43%, worker 7%, transform 6%)
+   Start at  19:16:18
+   Duration  776ms (tests 51%, import 36%, worker 7%, transform 6%)
 ```
 
 `scripts/test-image.sh bad-config` - exit 0
