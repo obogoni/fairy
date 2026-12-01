@@ -154,6 +154,27 @@ describe('schema', () => {
     expect(await tablePrivileges('fairy_admin')).toEqual([]);
   });
 
+  it('db:migrate refuses an owner without BYPASSRLS of its own', async () => {
+    const suffix = randomBytes(4).toString('hex');
+    const role = `fairy_test_owner_${suffix}`;
+    const name = `fairy_test_nobypass_${suffix}`;
+    await query(db.adminUrl, `create role ${role} login password 'x'`);
+    await query(db.adminUrl, `create database ${name} owner ${role}`);
+    try {
+      const url = withDatabase(db.adminUrl, name);
+      const asRole = new URL(url);
+      asRole.username = role;
+      asRole.password = 'x';
+      const result = migrate(asRole.toString());
+      expect(result.status).not.toBe(0);
+      expect(result.output).toContain(`migration owner ${role} must have BYPASSRLS`);
+      expect(result.output).not.toContain('Applied: 0002_tenant_sign_in.sql');
+    } finally {
+      await query(db.adminUrl, `drop database if exists ${name} with (force)`);
+      await query(db.adminUrl, `drop role if exists ${role}`);
+    }
+  });
+
   it('db:migrate applies everything once and is a no-op the second time', async () => {
     const name = `fairy_test_migrate_${randomBytes(4).toString('hex')}`;
     await query(db.adminUrl, `create database ${name}`);

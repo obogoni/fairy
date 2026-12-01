@@ -48,6 +48,7 @@ export class TenantDb {
 - Pass the tenant id as an argument from `@TenantId()` to the service. Never use request-scoped providers or CLS for it.
 - **Policies call `app_tenant_id()`**, for example `using (tenant_id = app_tenant_id()) with check (tenant_id = app_tenant_id())`. Never read the setting in a policy directly (after a transaction, a pooled connection reads it as `''`, and `''::uuid` throws). With no tenant set, queries see no rows. A schema test fails on any policy that doesn't use it.
 - Work done before a tenant is known uses narrow `security definer` functions, only for the three operations D2 allows: `session_tenant(token_hash)`, `tenant_for_subject(subject)` and `accept_invitation(email, subject, new_tenant_id)`. Only `fairy_app` may execute them. They run as the migration owner, which bypasses RLS (superuser locally and in CI, `BYPASSRLS` on Neon's console-made owner, checked 2026-12-01).
+- The migration that creates them stops unless its owner has `rolsuper` or `rolbypassrls` on its own role: BYPASSRLS inherited through membership (Neon's `neon_superuser`) doesn't apply.
 - Every function is executable by `PUBLIC` by default: revoke that, then grant each one to its single caller.
 - Every `security definer` function sets `search_path = pg_catalog, public, pg_temp`, with `pg_temp` last. Left out, Postgres searches the caller's temporary tables first, so a temporary table could stand in for a real one. As a second guard, `temporary` on the database is revoked from `public`. A schema test checks both.
 

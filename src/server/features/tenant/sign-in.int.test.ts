@@ -17,6 +17,7 @@ import {
   TEST_CLIENT_ID,
   TEST_ISSUER,
   type TestApp,
+  UNREACHABLE_DATABASE_URL,
 } from '../../test-support/test-app.js';
 
 const db = inject('db');
@@ -306,6 +307,21 @@ describe('sign-in', () => {
       expect(setCookieLine(response, '__Host-fairy_session'), name).toBeUndefined();
     }
     expect(await snapshot(db.ownerUrl)).toEqual(before);
+  });
+
+  it('a database failure during the callback returns to /entrar', async () => {
+    const down = await createTestApp({ DATABASE_URL: UNREACHABLE_DATABASE_URL });
+    try {
+      const run = await signIn(down.app.getHttpServer(), newIdentity());
+      expect(run.callback.status).toBe(302);
+      expect(run.location).toBe('/entrar');
+      expect(setCookieLine(run.callback, '__Host-fairy_session')).toBeUndefined();
+      const failed = down.logs().filter((line) => line.msg === 'auth.signin');
+      expect(failed).toHaveLength(1);
+      expect(failed[0]).toMatchObject({ outcome: 'failed', step: 'database', level: 50 });
+    } finally {
+      await down.close();
+    }
   });
 
   it('an address with no invitation is refused with not_invited and nothing is created', async () => {

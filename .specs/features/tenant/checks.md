@@ -6,7 +6,7 @@ Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integ
 Run e2e: `docker compose up -d --wait db oidc && pnpm build && pnpm exec playwright test --reporter=list`
 Plan: `.specs/features/tenant/plan.md`
 
-46 checks in 5 slices · 5 one-way doors · 0 open, of which 0 block
+49 checks in 5 slices · 5 one-way doors · 0 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` (`mise exec node@26 -- python3 …/check_proofs.py tenant`) and Docker available. The mock issuer is `ghcr.io/navikt/mock-oauth2-server:7.0.2` from `compose.yaml` (service `oidc`).
 
@@ -86,7 +86,7 @@ Proof: run int | ✓ refusals store nothing about the refused address
 
 ### S3 - Sessions last 30 days from last use, and end everywhere on request
 
-**C20** - A live session's request is that tenant's (`GET /session` returns its id), `expires_at` moves to now + 30 days (± 5 s), and the response re-sends the cookie with `Max-Age=2592000` (AC 20)
+**C20** - A live session's request is that tenant's (`GET /session` returns its id); with fewer than 29 days left `expires_at` moves to now + 30 days (± 5 s), and the response re-sends the cookie with `Max-Age=2592000` (AC 20)
 Proof: run int | ✓ a live session renews expires_at and the cookie
 
 **C21** - A session last used 29 days 23 hours ago answers `GET /session` with its tenant id; one last used 30 days and 1 second ago answers `401 unauthorized` and its row is deleted (AC 21)
@@ -179,6 +179,15 @@ Proof: run int | ✓ accept_invitation serializes two first sign-ins of the same
 Proof: run int | ✓ schema: security definer functions search temporary tables last, and app roles cannot create them
 Proof: run int | ✓ isolation: a temporary invitations table cannot stand in for the real one
 
+**C47** - A session with 29.5 days left is not written by a request (`expires_at` unchanged); with 28 days 23 h 59 min left it is renewed to now + 30 days (± 5 s) (AC 20, PR #31 review)
+Proof: run int | ✓ a session renewed within the last day is not written again
+
+**C48** - When the database fails during the callback, the browser gets `302 /entrar` with no session cookie, and `auth.signin` logs `outcome: failed`, `step: database` at `error` (Surface: callback; PR #31 review)
+Proof: run int | ✓ a database failure during the callback returns to /entrar
+
+**C49** - Migrating as an owner without `rolsuper` or `rolbypassrls` of its own fails with `migration owner <role> must have BYPASSRLS` and applies nothing of 0002 (door 3; PR #31 review)
+Proof: run int | ✓ db:migrate refuses an owner without BYPASSRLS of its own
+
 **C44** - The hello-world is gone: `GET /hello` falls back to `index.html` (no API route), and the repo has no `DEMO_TENANT_ID` outside `.specs/` and migrations (Shape: Changes underneath)
 Proof: run unit | ✓ the hello-world and DEMO_TENANT_ID are gone
 
@@ -209,19 +218,19 @@ Proof: run unit | ✓ the hello-world and DEMO_TENANT_ID are gone
 ## Swept
 
 - validation: C5, C8, C29, C43
-- failure modes: C10, C21
+- failure modes: C10, C21, C48, C49
 - idempotency: C6; C18 (refusal read once)
 - authorization: C22, C24, C27, C33, C34, C35, C36, C46
 - concurrency: C6, C45
-- data lifecycle: C4, C21, C30
+- data lifecycle: C4, C21, C30, C47
 - dependency failure: C10 (issuer refuses); n/a for the issuer being down - a discovery or token failure takes the same `failed` path, proven by C10's bad-PKCE case
 - state transitions: C3, C13, C30, C31
 - observability: C38, C40
 
 ## Handoff
 
-- **Settled mid-build:** 2026-12-01 - session token hash stored as text, 64 lowercase hex chars, not bytea (drizzle-kit pull cannot read bytea); user chose "text, 64 hex chars (Recommended)"; 2026-12-01 - desktop Ajustes header keeps the logo and the Ajustes button, without Cancelados and Agendar (AD-005); user chose "Logo + Ajustes button (Recommended)"
+- **Settled mid-build:** 2026-12-01 - session token hash stored as text, 64 lowercase hex chars, not bytea (drizzle-kit pull cannot read bytea); user chose "text, 64 hex chars (Recommended)"; 2026-12-01 - desktop Ajustes header keeps the logo and the Ajustes button, without Cancelados and Agendar (AD-005); user chose "Logo + Ajustes button (Recommended)"; 2026-12-01 - PR #31 review notes all fixed: owner BYPASSRLS guard in 0002, database failure in the callback redirects to /entrar, session renewal at most once a day (changes AC 20), single throttle limit, one cookie reader; user: "fix them all"
 - **Dispatched:** Verifier round 1 at 9ed36b6 - returned FAIL with 3 findings, all closed in 0aa1679; screens round 1 at 9ed36b6 - returned, all 6 match; Verifier resumed for C45-C46 rows; screens round 2 at ccaefb8
-- **Boundary:** C1-C46 closed at 0aa1679
+- **Boundary:** C1-C49 closed; PR #31 review fixes after the Verifier's round
 - **Abandoned:** `token_hash bytea` (drizzle-kit pull can't read it; settled as hex text); one shared client address in e2e (the app's own throttle answered 429 after 10 sign-ins; each test now sends its own `CF-Connecting-IP`); parallel integration files (whole-table comparisons need the database to themselves)
 - **Walked:** built app on :3200 against the mock issuer (`scripts/e2e-server.mjs`), Chromium at 390 × 844 and 1440 × 900, scale 2. Signed out, `/` showed Entrar → `01-entrar.running.png`, `21-desktop-entrar.running.png`. "Entrar com Google" went to the issuer with `prompt=select_account`; signing in as uninvited `dra.exemplo@gmail.com` showed the refusal with that address → `02-recusado.running.png`, `22-desktop-recusado.running.png`. "Entrar com outra conta" went back to the issuer; signing in as an invited address landed on Ajustes, CONTA only, desktop header with logo and Ajustes button → `18-ajustes.running.png`, `36-desktop-ajustes.running.png`. "Sair de todos os aparelhos" returned to Entrar (also proven by C24's e2e test). Capture 01 is a 390 × 844 frame on a 390 × 1204 export canvas (white below the frame); the picture is the 390 × 844 window the frame draws. How the user reaches each state: open the app signed out (Entrar); sign in with an address that has no invitation (refusal); sign in with an invited address (Ajustes).

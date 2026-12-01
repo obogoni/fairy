@@ -1,5 +1,18 @@
 -- migrate:up
 
+-- The sign-in functions below run as this owner and must bypass row-level security. Only the
+-- role's own rolsuper or rolbypassrls counts: BYPASSRLS inherited through membership (such as
+-- Neon's neon_superuser) does not. Stop here rather than ship functions that see no rows.
+do $$
+begin
+  if not exists (
+    select 1 from pg_roles where rolname = current_user and (rolsuper or rolbypassrls)
+  ) then
+    raise exception 'migration owner % must have BYPASSRLS on its own role', current_user;
+  end if;
+end
+$$;
+
 -- Identity (Tenant plan, door 1). Nullable so existing tenants (the hello-world's demo tenant)
 -- stay valid; they can never sign in. The tenant is found only by google_subject, never by e-mail.
 -- email is the current Google address, refreshed at each sign-in, for contact only (AD-001).
@@ -52,7 +65,8 @@ grant select, insert, update, delete on sessions to fairy_app;
 -- searches the caller's temporary tables first, and a temporary `invitations` would stand in for
 -- the real one. The app roles can't create temporary tables at all (below).
 
--- Find a session: the tenant of a live session, or null. An expired session is deleted.
+-- Find a session: the tenant of a live session, or null. An expired session is deleted. A live
+-- one is renewed to 30 days at most once a day, so most requests write nothing.
 create function session_tenant(p_token_hash text) returns uuid
   language plpgsql
   security definer
@@ -70,6 +84,9 @@ begin
   if v_expires <= now() then
     delete from sessions where token_hash = p_token_hash;
     return null;
+  end if;
+  if v_expires < now() + interval '29 days' then
+    update sessions set expires_at = now() + interval '30 days' where token_hash = p_token_hash;
   end if;
   return v_tenant;
 end

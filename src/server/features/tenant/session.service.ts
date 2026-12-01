@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import type { Db } from '../../db/drizzle.js';
 import { sessions } from '../../db/generated/schema.js';
@@ -40,9 +40,9 @@ export class SessionService {
   }
 
   /**
-   * The tenant of a live session, renewed for another 30 days; undefined for a missing, malformed,
-   * unknown or expired token. Finding the session is one of the three operations allowed before a
-   * tenant is known (D2); the renewal runs as that tenant.
+   * The tenant of a live session; undefined for a missing, malformed, unknown or expired token.
+   * Finding the session is one of the three operations allowed before a tenant is known (D2);
+   * the same function renews it to 30 days, at most once a day.
    */
   async resolve(token: unknown): Promise<string | undefined> {
     if (typeof token !== 'string' || !TOKEN_FORMAT.test(token)) {
@@ -52,17 +52,7 @@ export class SessionService {
     const found = await this.db.execute<{ tenant_id: string | null }>(
       sql`select session_tenant(${tokenHash}) as tenant_id`,
     );
-    const tenantId = found.rows[0]?.tenant_id ?? undefined;
-    if (tenantId === undefined) {
-      return undefined;
-    }
-    await this.tenantDb.withTenant(tenantId, async (tx) => {
-      await tx
-        .update(sessions)
-        .set({ expiresAt: expiresInThirtyDays })
-        .where(eq(sessions.tokenHash, tokenHash));
-    });
-    return tenantId;
+    return found.rows[0]?.tenant_id ?? undefined;
   }
 
   /** Ends every session of the tenant. Row-level security limits the delete to its rows. */

@@ -1,5 +1,5 @@
 import { Controller, Get, NotFoundException, Query, Req, Res, UseGuards } from '@nestjs/common';
-import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { PinoLogger } from 'nestjs-pino';
 import { z } from 'zod';
@@ -8,11 +8,13 @@ import {
   refusalReasons,
   type RefusalResponse,
 } from '../../../shared/session.js';
+import { serializeError } from '../../common/errors.js';
 import { Public } from '../../common/public.decorator.js';
 import { safeReturnTo } from './authority.js';
 import {
   clearedCookieOptions,
   cookieOptions,
+  readCookie,
   REFUSAL_COOKIE,
   REFUSAL_MAX_AGE_MS,
   SESSION_COOKIE,
@@ -54,10 +56,6 @@ function decode<T>(schema: z.ZodType<T>, raw: unknown): T | undefined {
   }
 }
 
-function cookie(req: Request, name: string): unknown {
-  return (req.cookies as Record<string, unknown> | undefined)?.[name];
-}
-
 /** The query string as received, without the leading `?`; never logged (D4). */
 function rawQuery(req: Request): string {
   const at = req.originalUrl.indexOf('?');
@@ -65,13 +63,13 @@ function rawQuery(req: Request): string {
 }
 
 /**
- * Google sign-in. Throttled per client address and route (door 5): 10 requests a minute.
+ * Google sign-in. Throttled per client address and route (door 5), with the `signin` limit
+ * TenantModule sets: 10 requests a minute.
  * Every outcome is a redirect; refusals create nothing.
  */
 @Controller('auth')
 @Public()
 @UseGuards(ThrottlerGuard)
-@Throttle({ signin: { limit: 10, ttl: 60_000 } })
 export class AuthController {
   constructor(
     private readonly oidc: OidcClient,
@@ -96,7 +94,10 @@ export class AuthController {
 
   @Get('google/callback')
   async callback(@Req() req: Request, @Res() res: Response): Promise<void> {
-    const checks: SignInChecks | undefined = decode(signInChecksSchema, cookie(req, SIGNIN_COOKIE));
+    const checks: SignInChecks | undefined = decode(
+      signInChecksSchema,
+      readCookie(req, SIGNIN_COOKIE),
+    );
     res.clearCookie(SIGNIN_COOKIE, clearedCookieOptions());
     if (checks === undefined) {
       this.logger.info({ outcome: 'failed', step: 'state_cookie' }, 'auth.signin');
@@ -113,14 +114,29 @@ export class AuthController {
       res.redirect(302, '/entrar');
       return;
     }
-    const result = await this.signIns.signIn(identity);
-    if (result.outcome === 'signed_in') {
-      const token = await this.sessions.create(result.tenantId);
-      res.cookie(SESSION_COOKIE, token, cookieOptions(SESSION_MAX_AGE_MS));
+    let outcome: { token: string } | { refusal: RefusalReason };
+    try {
+      const result = await this.signIns.signIn(identity);
+      outcome =
+        result.outcome === 'signed_in'
+          ? { token: await this.sessions.create(result.tenantId) }
+          : { refusal: result.outcome };
+    } catch (error) {
+      // The database failed: nothing is half-signed-in, and the dentist gets Entrar back
+      // instead of a JSON error page. Logged through the serializer only (logging.md).
+      this.logger.error(
+        { outcome: 'failed', step: 'database', error: serializeError(error) },
+        'auth.signin',
+      );
+      res.redirect(302, '/entrar');
+      return;
+    }
+    if ('token' in outcome) {
+      res.cookie(SESSION_COOKIE, outcome.token, cookieOptions(SESSION_MAX_AGE_MS));
       res.redirect(302, safeReturnTo(checks.returnTo));
       return;
     }
-    const refusal = { reason: result.outcome satisfies RefusalReason, email: identity.email };
+    const refusal = { reason: outcome.refusal, email: identity.email };
     res.cookie(
       REFUSAL_COOKIE,
       encode({ ...refusal, at: Date.now() }),
@@ -133,7 +149,7 @@ export class AuthController {
   @SkipThrottle({ signin: true })
   @Get('refusal')
   refusal(@Req() req: Request, @Res({ passthrough: true }) res: Response): RefusalResponse {
-    const raw = cookie(req, REFUSAL_COOKIE);
+    const raw = readCookie(req, REFUSAL_COOKIE);
     if (raw !== undefined) {
       res.clearCookie(REFUSAL_COOKIE, clearedCookieOptions());
     }

@@ -11,6 +11,7 @@ import { SESSION_OPTIONAL, type SessionRequest } from '../../common/session.deco
 import {
   clearedCookieOptions,
   cookieOptions,
+  readCookie,
   SESSION_COOKIE,
   SESSION_MAX_AGE_MS,
 } from './cookies.js';
@@ -36,7 +37,7 @@ export class SessionGuard implements CanActivate {
     const http = context.switchToHttp();
     const req = http.getRequest<SessionRequest>();
     const res = http.getResponse<Response>();
-    const token: unknown = (req.cookies as Record<string, unknown> | undefined)?.[SESSION_COOKIE];
+    const token = readCookie(req, SESSION_COOKIE);
     const tenantId = await this.sessions.resolve(token);
     if (tenantId !== undefined && typeof token === 'string') {
       req.tenantId = tenantId;

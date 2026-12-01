@@ -1,4 +1,4 @@
-import type { CookieOptions } from 'express';
+import type { CookieOptions, Request } from 'express';
 
 /**
  * Every cookie Fairy sets has the `__Host-` prefix: the browser refuses it unless it is Secure,
@@ -22,4 +22,9 @@ export function cookieOptions(maxAgeMs: number): CookieOptions {
 
 export function clearedCookieOptions(): CookieOptions {
   return { httpOnly: true, secure: true, sameSite: 'lax', path: '/' };
+}
+
+/** A cookie's raw value as cookie-parser read it; unknown, since the browser sends anything. */
+export function readCookie(req: Request, name: string): unknown {
+  return (req.cookies as Record<string, unknown> | undefined)?.[name];
 }

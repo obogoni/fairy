@@ -63,6 +63,26 @@ describe('sessions', () => {
     expect(line.split(';')[0]).toBe(cookies.find((c) => c.startsWith('__Host-fairy_session=')));
   });
 
+  it('a session renewed within the last day is not written again', async () => {
+    const { cookies, tenantId } = await signedIn();
+    // Renewed 12 hours ago: 29.5 days left, above the 29-day threshold.
+    await setExpiry(tenantId, '29 days 12 hours');
+    const [before] = await sessionRows(tenantId);
+
+    const response = await request(server).get('/session').set('Cookie', cookies);
+
+    expect(response.body).toEqual({ tenantId });
+    const [after] = await sessionRows(tenantId);
+    expect(after?.expires_at.getTime()).toBe(before?.expires_at.getTime());
+    // Renewed a day and a minute ago: renewed again.
+    await setExpiry(tenantId, '28 days 23 hours 59 minutes');
+    await request(server).get('/session').set('Cookie', cookies);
+    const [renewed] = await sessionRows(tenantId);
+    expect(
+      Math.abs((renewed?.expires_at.getTime() ?? 0) - (Date.now() + 30 * DAY_MS)),
+    ).toBeLessThan(5_000);
+  });
+
   it('a session expires 30 days after last use and is deleted', async () => {
     const recent = await signedIn();
     // Last used 29 days and 23 hours ago: one hour left.
