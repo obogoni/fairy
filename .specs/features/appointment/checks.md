@@ -6,7 +6,7 @@ Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integ
 Run e2e: `docker compose up -d --wait db oidc && pnpm build && pnpm exec playwright test --reporter=list`
 Plan: `.specs/features/appointment/plan.md`
 
-49 checks in 6 slices · 5 one-way doors · 0 open, of which 0 block
+50 checks in 6 slices · 5 one-way doors · 0 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` and Docker available. In this cloud session Playwright's 1255 browser directory points at the preinstalled Chromium, which does not change the repo. Proofs at `68a8901` ran against a mock issuer built locally from the same 7.0.2 release on Maven Central (GitHub's container host was blocked then); from `3a2beb2` on they run against the pulled `ghcr.io/navikt/mock-oauth2-server:7.0.2`.
 
@@ -198,6 +198,9 @@ Proof: run e2e | ✓ [phone] › e2e/appointment.spec.ts › a double tap on Sal
 Proof: run e2e | ✓ [phone] › e2e/appointment.spec.ts › a double tap on Salvar sends once
 Proof: run e2e | ✓ [desktop] › e2e/appointment.spec.ts › a double tap on Salvar sends once
 
+**C50** - While a booking holds the tenant lock, a sign-in's session insert for that tenant does not wait: with the lock held and `lock_timeout` 1 s it succeeds (Landing, door 2; review F2 on #33)
+Proof: run int | ✓ a booking in progress does not hold up a sign-in
+
 ## Coverage
 
 | Set (size) | Member -> proof | Unproven |
@@ -229,7 +232,7 @@ Proof: run e2e | ✓ [desktop] › e2e/appointment.spec.ts › a double tap on S
 - failure modes: C22, C23 (no answer, aborted, 5xx), C4
 - idempotency: C32, C33, C21, C26
 - authorization: C36, C39; throttling n/a - every route needs a session and one dentist writes
-- concurrency: C33, C43, C16, C48, C49
+- concurrency: C33, C43, C16, C48, C49, C50
 - data lifecycle: C29 (what is entered comes back normalised), C24, C27, C28 (the draft's life in the tab); deletion n/a - appointments are never deleted (D8), update waits for #9
 - dependency failure: existing - `ProblemFilter` maps an unreachable database to `503 service_unavailable` (errors.int.test.ts); the client's answer to it is C22
 - state transitions: C13, C18-C26 (the booking form's states in the plan's state diagram)

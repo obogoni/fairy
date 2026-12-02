@@ -84,6 +84,24 @@ describe('appointments', () => {
     });
   }
 
+  /** Waits until some connection to the test database is waiting on a lock: the API's call. */
+  async function blockedOnLock(): Promise<void> {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const waiting = await asOwner(db.ownerUrl, async (client) => {
+        const result = await client.query<{ count: string }>(
+          `select count(*) from pg_stat_activity
+           where datname = current_database() and wait_event_type = 'Lock'`,
+        );
+        return Number(result.rows[0]?.count);
+      });
+      if (waiting > 0) {
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    throw new Error('The API call never waited on the lock');
+  }
+
   it('POST /appointments stores a new booking with its name normalised', async () => {
     const who = await dentist();
     const body = booking(who, {
@@ -220,7 +238,7 @@ describe('appointments', () => {
       );
 
       const racing = book(who, body).then((response) => response);
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await blockedOnLock();
       await holder.query('commit');
 
       const response = await racing;
@@ -249,7 +267,7 @@ describe('appointments', () => {
     try {
       await holder.query('begin');
       await holder.query("select set_config('app.tenant_id', $1, true)", [who.tenantId]);
-      await holder.query('select 1 from tenants where id = app_tenant_id() for update');
+      await holder.query('select 1 from tenants where id = app_tenant_id() for no key update');
       await holder.query(
         `insert into appointments (id, tenant_id, submission_id, workplace_id, patient_name,
            local_date, local_start, duration_minutes)
@@ -258,7 +276,7 @@ describe('appointments', () => {
       );
 
       const racing = book(who, booking(who, { localStart: '14:30' })).then((r) => r);
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await blockedOnLock();
       await holder.query('commit');
 
       const response = await racing;
@@ -268,6 +286,33 @@ describe('appointments', () => {
       await holder.end();
     }
     expect(await storedCount(who.tenantId)).toBe(1);
+  });
+
+  it('a booking in progress does not hold up a sign-in', async () => {
+    const who = await dentist();
+    // A booking's transaction holds the tenant lock, as the API takes it.
+    const holder = new pg.Client({ connectionString: db.appUrl });
+    await holder.connect();
+    try {
+      await holder.query('begin');
+      await holder.query("select set_config('app.tenant_id', $1, true)", [who.tenantId]);
+      await holder.query('select 1 from tenants where id = app_tenant_id() for no key update');
+
+      // A sign-in inserts a session that references the tenant: it must not wait.
+      await asOwner(db.ownerUrl, async (client) => {
+        await client.query('begin');
+        await client.query("set local lock_timeout = '1s'");
+        await client.query(
+          `insert into sessions (id, tenant_id, token_hash, expires_at)
+           values ($1, $2, $3, now() + interval '30 days')`,
+          [uuidv7(), who.tenantId, 'a'.repeat(64)],
+        );
+        await client.query('rollback');
+      });
+    } finally {
+      await holder.query('rollback');
+      await holder.end();
+    }
   });
 
   it('POST /appointments warns of overlaps at any workplace and across midnight', async () => {

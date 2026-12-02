@@ -4,6 +4,7 @@ import { addDays, parseDay, todayIn } from '../../../shared/local-date.js';
 import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
 import { ChevronMark, PlusMark } from '../../common/brand.js';
 import { Topbar } from '../../common/topbar.js';
+import './appointment.css';
 import { fetchSettings, fetchWorkplaces, SETTINGS_KEY, WORKPLACES_KEY } from '../workplace/api.js';
 import { LoadState } from '../workplace/load-state.js';
 import { APPOINTMENTS_KEY, fetchDay } from './api.js';

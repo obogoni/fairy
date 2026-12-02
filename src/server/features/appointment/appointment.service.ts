@@ -8,6 +8,7 @@ import { serializeError } from '../../common/errors.js';
 import { ProblemException } from '../../common/problem.exception.js';
 import type { Tx } from '../../db/drizzle.js';
 import { TenantDb } from '../../db/tenant-db.js';
+import { OverlapException } from './overlap.exception.js';
 
 /** One submission, one appointment (door 2, D6). */
 const SUBMISSION_CONSTRAINT = 'appointments_tenant_submission';
@@ -105,8 +106,9 @@ export class AppointmentService {
     try {
       return await this.tenantDb.withTenant(tenantId, async (tx) => {
         // Bookings of one tenant take turns: a resend waits for the first send and finds it, and
-        // of two bookings at the same time the second sees the first.
-        await tx.execute(sql`select 1 from tenants where id = app_tenant_id() for update`);
+        // of two bookings at the same time the second sees the first. `no key update` conflicts
+        // with itself but not with inserts that reference the tenant, such as a sign-in's session.
+        await tx.execute(sql`select 1 from tenants where id = app_tenant_id() for no key update`);
 
         const stored = await bySubmission(tx, booking.submissionId);
         if (stored !== undefined) {
@@ -125,13 +127,7 @@ export class AppointmentService {
         if (!booking.overlapConfirmed) {
           const found = await collisions(tx, booking);
           if (found.length > 0) {
-            throw new ProblemException(
-              409,
-              'overlap',
-              'Overlaps other appointments',
-              undefined,
-              found,
-            );
+            throw new OverlapException(found);
           }
         }
 

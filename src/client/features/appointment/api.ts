@@ -3,8 +3,8 @@ import {
   appointmentResponseSchema,
   appointmentsResponseSchema,
   type CreateAppointmentRequest,
+  overlapProblemSchema,
 } from '../../../shared/appointment.js';
-import { problemSchema } from '../../../shared/problem.js';
 import { ApiError, call } from '../../common/api.js';
 
 export const APPOINTMENTS_KEY = ['appointments'] as const;
@@ -51,7 +51,7 @@ export async function saveBooking(body: CreateAppointmentRequest): Promise<SaveO
       return { kind: 'signed-out' };
     }
     if (error.type === 'overlap') {
-      const problem = problemSchema.safeParse(error.problem);
+      const problem = overlapProblemSchema.safeParse(error.problem);
       return { kind: 'overlap', collisions: problem.data?.collisions ?? [] };
     }
     return error.status >= 500 ? { kind: 'not-confirmed' } : { kind: 'refused' };

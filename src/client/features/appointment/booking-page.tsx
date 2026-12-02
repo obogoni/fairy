@@ -10,7 +10,7 @@ import {
 } from '../../../shared/appointment.js';
 import { addDays, parseDay } from '../../../shared/local-date.js';
 import { normaliseTypedName } from '../../../shared/text.js';
-import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
+import { type Workplace, WORKPLACE_PALETTE, workplaceColor } from '../../../shared/workplace.js';
 import { CloseMark } from '../../common/brand.js';
 import { fetchSession, SESSION_KEY } from '../tenant/api.js';
 import { fetchSettings, fetchWorkplaces, SETTINGS_KEY, WORKPLACES_KEY } from '../workplace/api.js';
@@ -498,7 +498,7 @@ function BookingForm({
 
 /** The lilás dot reads poorly on a pressed (índigo) chip; the capture lightens it. */
 function onDark(color: string): string {
-  return color === '#7C5CFF' ? '#B9A8FF' : color;
+  return color === WORKPLACE_PALETTE[0] ? '#B9A8FF' : color;
 }
 
 function FieldError({ message }: { message: string | undefined }) {

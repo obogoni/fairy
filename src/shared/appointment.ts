@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { daysBetween, parseDay } from './local-date.js';
+import { problemSchema } from './problem.js';
 import { normaliseTypedName } from './text.js';
 
 /** The longest patient name, after normalising. */
@@ -72,6 +73,14 @@ export const appointmentSchema = z.object({
 });
 
 export type Appointment = z.infer<typeof appointmentSchema>;
+
+/** `409 overlap`: nothing was saved; `collisions` are the appointments it intersects, in order. */
+export const overlapProblemSchema = problemSchema.extend({
+  type: z.literal('overlap'),
+  collisions: z.array(appointmentSchema),
+});
+
+export type OverlapProblem = z.infer<typeof overlapProblemSchema>;
 
 /** `201` for a new booking, `200` for a repeated submission. */
 export const appointmentResponseSchema = z.object({ appointment: appointmentSchema });
