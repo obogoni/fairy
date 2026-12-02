@@ -8,7 +8,7 @@ Plan: `.specs/features/appointment/plan.md`
 
 48 checks in 6 slices · 5 one-way doors · 0 open, of which 0 block
 
-Proofs run with Node 26 on `PATH` and Docker available. In this cloud session the mock issuer image is built locally from the same 7.0.2 release on Maven Central under the compose tag (GitHub's container blob host is not reachable here), and Playwright's 1255 browser directory points at the preinstalled Chromium; neither changes the repo.
+Proofs run with Node 26 on `PATH` and Docker available. In this cloud session Playwright's 1255 browser directory points at the preinstalled Chromium, which does not change the repo. Proofs at `68a8901` ran against a mock issuer built locally from the same 7.0.2 release on Maven Central (GitHub's container host was blocked then); from `3a2beb2` on they run against the pulled `ghcr.io/navikt/mock-oauth2-server:7.0.2`.
 
 ## Checks
 
