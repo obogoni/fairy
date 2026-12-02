@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 9,
+  "next_id": 16,
   "lessons": [
     {
       "id": "L-001",
@@ -148,6 +148,132 @@
       ],
       "created": "2026-12-01T22:20:24Z",
       "last_seen": "2026-12-01T22:20:24Z"
+    },
+    {
+      "id": "L-009",
+      "key": "ac_gap::normalise user typed names to unicode nfc and strip format characters before comparing or storing them",
+      "text": "Normalise user-typed names to Unicode NFC and strip format characters before comparing or storing them.",
+      "signal": "ac_gap",
+      "scope": "validation",
+      "status": "candidate",
+      "features": [
+        "workplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Verifier finding 1, workplace.int.test.ts C36 (validation)"
+      ],
+      "created": "2026-12-02T00:24:53Z",
+      "last_seen": "2026-12-02T00:24:53Z"
+    },
+    {
+      "id": "L-010",
+      "key": "weak_test::pin the collation of a case insensitive index and assert it in a schema test the test database s locale can hide a missing one",
+      "text": "Pin the collation of a case-insensitive index and assert it in a schema test; the test database's locale can hide a missing one.",
+      "signal": "weak_test",
+      "scope": "migrations",
+      "status": "candidate",
+      "features": [
+        "workplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Verifier finding 7, schema.int.test.ts C38 (migrations)"
+      ],
+      "created": "2026-12-02T00:24:53Z",
+      "last_seen": "2026-12-02T00:24:53Z"
+    },
+    {
+      "id": "L-011",
+      "key": "weak_test::scope an error message assertion to the field it belongs to not the whole page",
+      "text": "Scope an error-message assertion to the field it belongs to, not the whole page.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "workplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Verifier finding 3, workplace.spec.ts C20 (e2e)"
+      ],
+      "created": "2026-12-02T00:24:53Z",
+      "last_seen": "2026-12-02T00:24:53Z"
+    },
+    {
+      "id": "L-012",
+      "key": "weak_test::prove an api claim through the api not by reading the table behind it",
+      "text": "Prove an API claim through the API, not by reading the table behind it.",
+      "signal": "weak_test",
+      "scope": "api",
+      "status": "candidate",
+      "features": [
+        "workplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Verifier finding 4, workplace.int.test.ts C28 (api)"
+      ],
+      "created": "2026-12-02T00:24:53Z",
+      "last_seen": "2026-12-02T00:24:53Z"
+    },
+    {
+      "id": "L-013",
+      "key": "weak_test::test a save failure both as an error response and as a request that never answers",
+      "text": "Test a save failure both as an error response and as a request that never answers.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "workplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Verifier finding 6, workplace.spec.ts C15 (e2e)"
+      ],
+      "created": "2026-12-02T00:24:53Z",
+      "last_seen": "2026-12-02T00:24:53Z"
+    },
+    {
+      "id": "L-014",
+      "key": "ac_gap::treat a name made only of invisible characters as blank",
+      "text": "Treat a name made only of invisible characters as blank.",
+      "signal": "ac_gap",
+      "scope": "validation",
+      "status": "candidate",
+      "features": [
+        "workplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Verifier finding 2, workplace.int.test.ts C37 (validation)"
+      ],
+      "created": "2026-12-02T00:24:53Z",
+      "last_seen": "2026-12-02T00:24:53Z"
+    },
+    {
+      "id": "L-015",
+      "key": "weak_test::name in each check every test its claim needs including existing ones",
+      "text": "Name in each check every test its claim needs, including existing ones.",
+      "signal": "weak_test",
+      "scope": "checks",
+      "status": "candidate",
+      "features": [
+        "workplace"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Verifier finding 5, checks.md C30 (checks)"
+      ],
+      "created": "2026-12-02T00:24:53Z",
+      "last_seen": "2026-12-02T00:24:53Z"
     }
   ]
 }

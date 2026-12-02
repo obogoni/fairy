@@ -10,6 +10,7 @@ import { DbModule } from './db/db.module.js';
 import { HealthModule } from './features/health/health.module.js';
 import { SpaModule } from './features/spa/spa.module.js';
 import { TenantModule } from './features/tenant/tenant.module.js';
+import { WorkplaceModule } from './features/workplace/workplace.module.js';
 import { loggingModule } from './logging/logging.module.js';
 import { MetricsModule } from './metrics/metrics.js';
 
@@ -33,6 +34,7 @@ export class AppModule {
         DbModule,
         HealthModule,
         TenantModule,
+        WorkplaceModule,
         // Last: its catch-all GET must not shadow any API route.
         SpaModule,
       ],

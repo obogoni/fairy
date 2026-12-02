@@ -2,6 +2,7 @@ import {
   asOwner,
   expect,
   invite,
+  nameFirstWorkplace,
   newContext,
   newIdentity,
   signIn,
@@ -13,11 +14,13 @@ test('Sair de todos os aparelhos signs out every device', async ({ page, browser
   const identity = newIdentity();
   await invite(identity.email);
   await signIn(page, identity);
+  await nameFirstWorkplace(page, 'Clínica Bela Vista');
+  await page.goto('/ajustes');
   await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
   const other = await newContext(browser);
   const otherPage = await other.newPage();
   await signIn(otherPage, identity);
-  await expect(otherPage.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
+  await expect(otherPage.getByRole('heading', { name: 'Sua semana' })).toBeVisible();
 
   let dialogs = 0;
   page.on('dialog', (dialog) => {
@@ -41,7 +44,7 @@ test('an expired session shows Entrar', async ({ page }) => {
   const identity = newIdentity();
   await invite(identity.email);
   await signIn(page, identity);
-  await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Onde você atende?' })).toBeVisible();
   await asOwner((client) =>
     client.query(
       `update sessions set expires_at = now() - interval '1 second'
@@ -57,7 +60,7 @@ test('signing in again returns to the path that was open', async ({ page }) => {
   const identity = newIdentity();
   await invite(identity.email);
   await signIn(page, identity);
-  await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
+  await nameFirstWorkplace(page, 'Clínica Bela Vista');
   await page.goto('/ajustes?aba=conta');
   await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
 

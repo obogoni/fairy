@@ -1,30 +1,19 @@
+import type { QueryClient } from '@tanstack/react-query';
 import {
   type RefusalResponse,
   refusalResponseSchema,
   type SessionResponse,
   sessionResponseSchema,
 } from '../../../shared/session.js';
-
-/** A failed API call; `status` lets the app react to 401 (signed out) and 404. */
-export class ApiError extends Error {
-  constructor(readonly status: number) {
-    super(`API answered ${String(status)}`);
-  }
-}
-
-async function call(path: string, method = 'GET'): Promise<Response> {
-  const response = await fetch(path, {
-    method,
-    headers: { Accept: 'application/json' },
-    credentials: 'same-origin',
-  });
-  if (!response.ok) {
-    throw new ApiError(response.status);
-  }
-  return response;
-}
+import { call } from '../../common/api.js';
 
 export const SESSION_KEY = ['session'] as const;
+
+/** Signed out: the session reads null and nothing of the last tenant stays in memory. */
+export function signedOut(queryClient: QueryClient): void {
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+  queryClient.setQueryData(SESSION_KEY, { tenantId: null });
+}
 
 export async function fetchSession(): Promise<SessionResponse> {
   return sessionResponseSchema.parse(await (await call('/session')).json());

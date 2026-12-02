@@ -235,6 +235,182 @@ p {
   font-size: 15px;
 }
 
+/* Primeiro uso (captures 03 and 23). */
+.primeiro-uso__body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 72px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.field--small {
+  gap: 4px;
+  padding-top: 0;
+}
+
+.field__label {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.input,
+.select {
+  box-sizing: border-box;
+  min-height: 48px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border);
+  background: var(--lavender);
+  font-family: Nunito, sans-serif;
+  font-size: 16px;
+  color: var(--indigo);
+}
+
+.input {
+  padding: 0 14px;
+}
+
+.select {
+  padding: 0 12px;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--lilac);
+}
+
+.input--large {
+  min-height: 56px;
+  padding: 0 18px;
+  border-radius: 20px;
+  border: 2px solid var(--lilac);
+  background: #ffffff;
+  font-size: 17px;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Ajustes: the way back to the week, LOCAIS and AGENDA (captures 18 and 36). */
+.back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.settings__section--locais {
+  gap: 4px;
+}
+
+.settings__section--agenda {
+  gap: 12px;
+}
+
+.locais {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.locais__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* The drawn rows are 48px high, set by the Arquivar link this slice leaves out (AD-007). */
+  min-height: 48px;
+}
+
+.locais__dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+}
+
+.locais__name {
+  flex-grow: 1;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.locais__add {
+  display: flex;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.locais__add .input {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.button-small {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: none;
+  background: var(--lilac);
+  color: #ffffff;
+  font-family: Nunito, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The week shows its header on the phone too. */
+.topbar--always {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px 0;
+}
+
+.topbar--always .topbar__logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--indigo);
+  text-decoration: none;
+  font-family: Fredoka, sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.topbar--always .topbar__spacer {
+  flex-grow: 1;
+}
+
+.topbar--always .topbar__settings {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 @media (min-width: 768px) {
   /* Sign-in and refusal: a centred column (README, Desktop layout). */
   .screen {
@@ -295,5 +471,9 @@ p {
     max-width: 640px;
     margin: 0 auto;
     padding: 8px 0 32px;
+  }
+
+  .topbar--always {
+    padding: 0;
   }
 }

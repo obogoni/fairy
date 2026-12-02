@@ -7,17 +7,21 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@ta
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { ApiError, SESSION_KEY } from './features/tenant/api.js';
+import { ApiError } from './common/api.js';
+import { signedOut } from './features/tenant/api.js';
 import { AjustesPage } from './features/tenant/ajustes-page.js';
 import { EntrarPage } from './features/tenant/entrar-page.js';
 import { RefusalPage } from './features/tenant/refusal-page.js';
 import { SignedIn } from './features/tenant/signed-in.js';
+import { HasWorkplace } from './features/workplace/has-workplace.js';
+import { PrimeiroUsoPage } from './features/workplace/primeiro-uso-page.js';
+import { SemanaPage } from './features/workplace/semana-page.js';
 import './styles.css';
 
 /** Any API call answering 401 means the session ended: show Entrar (SignedIn reacts to it). */
 function onApiError(error: unknown): void {
   if (error instanceof ApiError && error.status === 401) {
-    queryClient.setQueryData(SESSION_KEY, { tenantId: null });
+    signedOut(queryClient);
   }
 }
 
@@ -34,9 +38,15 @@ const router = createBrowserRouter([
   {
     element: <SignedIn />,
     children: [
-      { path: '/ajustes', element: <AjustesPage /> },
-      // Until Workplace adds the week, the start page is Ajustes (AD-002).
-      { path: '*', element: <AjustesPage /> },
+      { path: '/primeiro-uso', element: <PrimeiroUsoPage /> },
+      {
+        element: <HasWorkplace />,
+        children: [
+          { path: '/ajustes', element: <AjustesPage /> },
+          // The week, a placeholder until Agenda (AD-006).
+          { path: '*', element: <SemanaPage /> },
+        ],
+      },
     ],
   },
 ]);

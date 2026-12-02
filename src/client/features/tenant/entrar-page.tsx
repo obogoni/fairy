@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router';
 import { signInUrl } from './api.js';
-import { GoogleMark, ToothMark } from './brand.js';
+import { GoogleMark, ToothMark } from '../../common/brand.js';
 
 /** Where to return after signing in: the path the dentist had open, kept in history state. */
 export function returnToFrom(state: unknown): string {

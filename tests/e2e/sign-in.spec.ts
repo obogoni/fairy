@@ -15,7 +15,7 @@ test('signed out, any path shows Entrar', async ({ page }) => {
   }
 });
 
-test('an invited dentist signs in and lands on Ajustes', async ({ page }) => {
+test('an invited dentist signs in and lands on Primeiro uso', async ({ page }) => {
   const identity = newIdentity();
   await invite(identity.email);
 
@@ -25,13 +25,10 @@ test('an invited dentist signs in and lands on Ajustes', async ({ page }) => {
   await expect(page).toHaveURL(/prompt=select_account/);
   await signInAtIssuer(page, identity);
 
-  await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Conta' })).toBeVisible();
-  await expect(page.getByText('Você entra com sua conta Google.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Sair de todos os aparelhos' })).toBeVisible();
-  // CONTA only, until Workplace (AD-002); no e-mail shown (AD-001).
-  await expect(page.getByText('Locais')).toHaveCount(0);
-  await expect(page.getByText('Duração padrão')).toHaveCount(0);
+  // A first sign-in has no workplace yet, so it opens Primeiro uso (AD-006 supersedes AD-002).
+  await expect(page).toHaveURL(/\/primeiro-uso$/);
+  await expect(page.getByRole('heading', { name: 'Onde você atende?' })).toBeVisible();
+  // No e-mail shown (AD-001).
   await expect(page.getByText(identity.email)).toHaveCount(0);
   const cookies = await page.context().cookies();
   const session = cookies.find((cookie) => cookie.name === '__Host-fairy_session');

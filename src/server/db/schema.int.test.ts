@@ -38,6 +38,7 @@ describe('schema', () => {
       'invitations',
       'sessions',
       'tenants',
+      'workplaces',
     ]);
     for (const table of tables) {
       expect(table, table.relname).toMatchObject({ rls: true, forced: true });
@@ -53,6 +54,7 @@ describe('schema', () => {
       'invitations',
       'sessions',
       'tenants',
+      'workplaces',
     ]);
     for (const policy of policies) {
       for (const expression of [policy.qual, policy.check]) {
@@ -117,6 +119,39 @@ describe('schema', () => {
       grant.startsWith('invitations'),
     );
     expect(invitations).toEqual([]);
+  });
+
+  it('schema: fairy_app holds only the workplace and settings grants it needs', async () => {
+    const all = (await tablePrivileges('fairy_app')).filter(
+      (grant) => grant.startsWith('workplaces') || grant.startsWith('tenants'),
+    );
+    // A table-level grant also lists every column; keep only column grants beyond it.
+    const grants = all.filter((grant) => {
+      const match = /^(\w+)\.\w+:(\w+)$/.exec(grant);
+      return match === null || !all.includes(`${match[1] ?? ''}:${match[2] ?? ''}`);
+    });
+    expect(grants).toEqual([
+      'tenants.default_duration_minutes:UPDATE',
+      'tenants.email:UPDATE',
+      'tenants.time_zone:UPDATE',
+      'tenants:SELECT',
+      'workplaces:INSERT',
+      'workplaces:SELECT',
+    ]);
+  });
+
+  it('schema: workplace names collide case-insensitively under a Unicode collation', async () => {
+    const index = await rows<{ indexdef: string }>(
+      "select indexdef from pg_indexes where indexname = 'workplaces_tenant_name'",
+    );
+    expect(index).toHaveLength(1);
+    expect(index[0]?.indexdef).toContain('UNIQUE INDEX');
+    expect(index[0]?.indexdef).toContain('lower((name COLLATE pg_unicode_fast))');
+    // Under "C", lower() changes ASCII only; the pinned collation lowers accents everywhere.
+    const lowered = await rows<{ c: string; unicode: string }>(
+      `select lower('CLÍNICA' collate "C") as c, lower('CLÍNICA' collate pg_unicode_fast) as unicode`,
+    );
+    expect(lowered).toEqual([{ c: 'clÍnica', unicode: 'clínica' }]);
   });
 
   it('schema: security definer functions search temporary tables last, and app roles cannot create them', async () => {
@@ -184,6 +219,7 @@ describe('schema', () => {
       expect(first.status).toBe(0);
       expect(first.output).toContain('Applied: 0001_tenants_and_greetings.sql');
       expect(first.output).toContain('Applied: 0002_tenant_sign_in.sql');
+      expect(first.output).toContain('Applied: 0003_workplaces_and_settings.sql');
       const second = migrate(url);
       expect(second.status).toBe(0);
       expect(second.output).not.toContain('Applying');
