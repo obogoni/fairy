@@ -280,6 +280,11 @@ p {
   padding: 0 12px;
 }
 
+.input:focus {
+  outline: none;
+  border-color: var(--lilac);
+}
+
 .input--large {
   min-height: 56px;
   padding: 0 18px;
@@ -332,7 +337,8 @@ p {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
+  /* The drawn rows are 48px high, set by the Arquivar link this slice leaves out (AD-007). */
+  min-height: 48px;
 }
 
 .locais__dot {
@@ -469,9 +475,5 @@ p {
 
   .topbar--always {
     padding: 0;
-  }
-
-  .primeiro-uso__body {
-    padding-top: 0;
   }
 }
