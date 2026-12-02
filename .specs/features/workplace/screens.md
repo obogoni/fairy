@@ -1,8 +1,8 @@
 # Workplace screens
 
 **Verifier**: independent sub-agent (author != verifier)
-**Round**: 1
-**HEAD**: e81735b
+**Round**: 2
+**HEAD**: 1266c2c
 
 | Screen | Compared with | Verdict | Finding |
 | --- | --- | --- | --- |
@@ -10,6 +10,9 @@
 | `captures/23-desktop-primeiro-uso.running.png` | `captures/23-desktop-primeiro-uso.png` | matches | 0 rows differ |
 | `captures/18-ajustes.running.png` | `captures/18-ajustes.png` | matches | 0 rows differ |
 | `captures/36-desktop-ajustes.running.png` | `captures/36-desktop-ajustes.png` | matches | 0 rows differ |
+
+Round 2: every row re-checked against the pictures re-saved at `1266c2c`; no `same` row is broken,
+no regression.
 
 Applied from `## Differences from the source`: no `Arquivar` on LOCAIS rows (AD-007); desktop Ajustes
 header with the logo and the Ajustes button only, no `Cancelados` or `+ Agendar` (AD-005).
