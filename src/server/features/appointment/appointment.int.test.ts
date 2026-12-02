@@ -334,8 +334,22 @@ describe('appointments', () => {
       book(who, booking(who, { localDate, localStart, patientName, overlapConfirmed: true }));
     await add('2026-12-03', '08:00', 'Tiago Nunes');
     await add('2026-12-02', '15:30', 'Beatriz Alves');
-    await add('2026-12-02', '08:30', 'Ana Souza');
-    await add('2026-12-02', '08:30', 'Carlos Lima');
+    // Two at the same date and start: the one created first comes first, whatever the ids say.
+    // Ana's id is older but she was created an hour after Carlos.
+    const [anaId, carlosId] = [uuidv7(), uuidv7()];
+    await asOwner(db.ownerUrl, async (client) => {
+      for (const [id, name, created] of [
+        [anaId, 'Ana Souza', "now() + interval '1 hour'"],
+        [carlosId, 'Carlos Lima', 'now()'],
+      ] as const) {
+        await client.query(
+          `insert into appointments (id, tenant_id, submission_id, workplace_id, patient_name,
+             local_date, local_start, duration_minutes, created_at)
+           values ($1, $2, $3, $4, $5, '2026-12-02', '08:30', 60, ${created})`,
+          [id, who.tenantId, uuidv7(), who.workplaces[0], name],
+        );
+      }
+    });
     await add('2026-12-01', '10:00', 'Paulo Mendes');
     await book(other, booking(other, { localDate: '2026-12-02', patientName: 'Igor Matos' }));
 
@@ -344,7 +358,7 @@ describe('appointments', () => {
     const names = (day.body as { appointments: { patientName: string }[] }).appointments.map(
       (a) => a.patientName,
     );
-    expect(names).toEqual(['Ana Souza', 'Carlos Lima', 'Beatriz Alves']);
+    expect(names).toEqual(['Carlos Lima', 'Ana Souza', 'Beatriz Alves']);
 
     const span = await range(who, { from: '2026-12-01', to: '2026-12-03' });
     const spanNames = (span.body as { appointments: { patientName: string }[] }).appointments.map(
@@ -352,8 +366,8 @@ describe('appointments', () => {
     );
     expect(spanNames).toEqual([
       'Paulo Mendes',
-      'Ana Souza',
       'Carlos Lima',
+      'Ana Souza',
       'Beatriz Alves',
       'Tiago Nunes',
     ]);
@@ -390,6 +404,29 @@ describe('appointments', () => {
     for (const response of signedIn) {
       expect(response.headers['cache-control']).toBe('no-store');
     }
+  });
+
+  it('names with control characters are stored without them', async () => {
+    const who = await dentist();
+
+    const withNul = await book(who, booking(who, { patientName: 'Ana\u0000 Souza' }));
+    expect(withNul.status).toBe(201);
+    expect(withNul.body).toMatchObject({ appointment: { patientName: 'Ana Souza' } });
+
+    const onlyControls = await book(
+      who,
+      booking(who, { patientName: '\u0000\u0007', localDate: '2026-12-05' }),
+    );
+    expect(onlyControls.status).toBe(400);
+    expect(onlyControls.body).toMatchObject({ type: 'validation_error' });
+
+    const workplace = await request(server)
+      .post('/workplaces')
+      .set('Cookie', who.cookies)
+      .send({ name: 'Odonto\u0000 Norte' });
+    expect(workplace.status).toBe(201);
+    expect(workplace.body).toMatchObject({ name: 'Odonto Norte' });
+    expect(await storedCount(who.tenantId)).toBe(1);
   });
 
   it('POST /appointments refuses a form body', async () => {

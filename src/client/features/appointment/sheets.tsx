@@ -61,11 +61,13 @@ function Row({
 export function OverlapSheet({
   collisions,
   workplaces,
+  busy,
   onConfirm,
   onBack,
 }: {
   collisions: Appointment[];
   workplaces: Map<string, Workplace>;
+  busy: boolean;
   onConfirm: () => void;
   onBack: () => void;
 }) {
@@ -83,7 +85,12 @@ export function OverlapSheet({
         Nada foi salvo ainda. Você pode manter as duas consultas ou ajustar o horário.
       </p>
       <div className="sheet__actions">
-        <button type="button" className="button button--primary" onClick={onConfirm}>
+        <button
+          type="button"
+          className="button button--primary"
+          disabled={busy}
+          onClick={onConfirm}
+        >
           Salvar mesmo assim
         </button>
         <button type="button" className="button button--outline" onClick={onBack}>
@@ -126,9 +133,11 @@ export function AlreadySavedSheet({
 }
 
 export function NotConfirmedSheet({
+  busy,
   onRetry,
   onBack,
 }: {
+  busy: boolean;
   onRetry: () => void;
   onBack: () => void;
 }) {
@@ -141,7 +150,7 @@ export function NotConfirmedSheet({
         O que você digitou continua aqui. Tentar de novo é seguro: nunca cria a consulta duas vezes.
       </p>
       <div className="sheet__actions">
-        <button type="button" className="button button--dark" onClick={onRetry}>
+        <button type="button" className="button button--dark" disabled={busy} onClick={onRetry}>
           Tentar de novo
         </button>
         <button type="button" className="button button--outline" onClick={onBack}>

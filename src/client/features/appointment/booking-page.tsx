@@ -2,8 +2,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type SubmitEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { v7 as uuidv7 } from 'uuid';
-import { type Appointment, bookingDurations, normalisePhone } from '../../../shared/appointment.js';
+import {
+  type Appointment,
+  bookingDurations,
+  normalisePhone,
+  PATIENT_NAME_MAX,
+} from '../../../shared/appointment.js';
 import { addDays, parseDay } from '../../../shared/local-date.js';
+import { normaliseTypedName } from '../../../shared/text.js';
 import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
 import { CloseMark } from '../../common/brand.js';
 import { fetchSession, SESSION_KEY } from '../tenant/api.js';
@@ -64,7 +70,8 @@ export function BookingPage() {
 
 type Phase =
   | { name: 'editing' }
-  | { name: 'saving' }
+  /** A send in flight; the screen it was sent from stays up, its buttons disabled. */
+  | { name: 'saving'; over: Phase }
   | { name: 'overlap'; collisions: Appointment[] }
   | { name: 'saved'; appointment: Appointment }
   | { name: 'not-confirmed'; overlapConfirmed: boolean }
@@ -149,7 +156,10 @@ function BookingForm({
     }
     sending.current = true;
     setRefused(false);
-    setPhase({ name: 'saving' });
+    setPhase((current) => ({
+      name: 'saving',
+      over: current.name === 'saving' ? current.over : current,
+    }));
     const outcome = await saveBooking({
       submissionId: form.submissionId,
       patientName: form.patientName,
@@ -194,7 +204,7 @@ function BookingForm({
       return;
     }
     const found: Errors = {};
-    if (form.patientName.trim() === '') {
+    if (normaliseTypedName(form.patientName) === '') {
       found.patientName = 'Digite o nome do paciente.';
     }
     if (normalisePhone(form.patientPhone) === undefined) {
@@ -213,6 +223,7 @@ function BookingForm({
   }
 
   const saving = phase.name === 'saving';
+  const shown = phase.name === 'saving' ? phase.over : phase;
   const summary = summaryLine({
     day: form.day,
     today,
@@ -222,37 +233,39 @@ function BookingForm({
   });
 
   let sheet = null;
-  if (phase.name === 'overlap') {
+  if (shown.name === 'overlap') {
     sheet = (
       <OverlapSheet
-        collisions={phase.collisions}
+        collisions={shown.collisions}
         workplaces={byId}
+        busy={saving}
         onConfirm={() => void send(true)}
         onBack={() => {
           setPhase({ name: 'editing' });
         }}
       />
     );
-  } else if (phase.name === 'saved') {
+  } else if (shown.name === 'saved') {
     sheet = (
       <AlreadySavedSheet
-        appointment={phase.appointment}
-        workplace={byId.get(phase.appointment.workplaceId)}
+        appointment={shown.appointment}
+        workplace={byId.get(shown.appointment.workplaceId)}
         today={today}
-        onShow={() => void navigate(dayHref(phase.appointment.localDate, today))}
+        onShow={() => void navigate(dayHref(shown.appointment.localDate, today))}
       />
     );
-  } else if (phase.name === 'not-confirmed') {
-    const again = phase.overlapConfirmed;
+  } else if (shown.name === 'not-confirmed') {
+    const again = shown.overlapConfirmed;
     sheet = (
       <NotConfirmedSheet
+        busy={saving}
         onRetry={() => void send(again)}
         onBack={() => {
           setPhase({ name: 'editing' });
         }}
       />
     );
-  } else if (phase.name === 'signed-out') {
+  } else if (shown.name === 'signed-out') {
     sheet = <SessionEndedSheet />;
   }
 
@@ -292,6 +305,7 @@ function BookingForm({
                 </label>
                 <input
                   id="paciente"
+                  maxLength={PATIENT_NAME_MAX}
                   className="booking__input"
                   type="text"
                   autoFocus

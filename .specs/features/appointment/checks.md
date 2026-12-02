@@ -6,7 +6,7 @@ Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integ
 Run e2e: `docker compose up -d --wait db oidc && pnpm build && pnpm exec playwright test --reporter=list`
 Plan: `.specs/features/appointment/plan.md`
 
-44 checks in 6 slices · 5 one-way doors · 0 open, of which 0 block
+48 checks in 6 slices · 5 one-way doors · 0 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` and Docker available. In this cloud session the mock issuer image is built locally from the same 7.0.2 release on Maven Central under the compose tag (GitHub's container blob host is not reachable here), and Playwright's 1255 browser directory points at the preinstalled Chromium; neither changes the repo.
 
@@ -181,6 +181,19 @@ Proof: run int | ✓ two different bookings at once: the second sees the first
 Proof: run e2e | ✓ [phone] › e2e/sessions.spec.ts › Sair de todos os aparelhos signs out every device
 Proof: run e2e | ✓ [desktop] › e2e/sessions.spec.ts › Sair de todos os aparelhos signs out every device
 
+**C45** - `fairy_app` owns no table, `appointments` included, and has neither `rolbypassrls` nor `rolsuper` (AC 37; Verifier finding 8)
+Proof: run int | ✓ schema: fairy_app owns nothing and cannot bypass RLS
+
+**C46** - Control characters in a typed name are removed like format characters: patient `"Ana\u0000 Souza"` is stored `"Ana Souza"` (`201`), `"\u0000\u0007"` answers `400 validation_error`, a workplace `"Odonto\u0000 Norte"` is stored `"Odonto Norte"`; tabs and line breaks still collapse to one space (AC 29, AC 30; Verifier finding 2)
+Proof: run int | ✓ names with control characters are stored without them
+Proof: run unit | ✓ normaliseTypedName drops control characters and keeps tabs as spaces
+
+**C47** - "Salvar" with a name of invisible characters only sends nothing and shows "Digite o nome do paciente."; "Paciente" takes at most 80 characters (AC 13; Verifier finding 7)
+Proof: run e2e | ✓ [phone] › e2e/appointment.spec.ts › Salvar with missing fields sends nothing and says what is missing
+
+**C48** - While "Salvar mesmo assim" or "Tentar de novo" is in flight its sheet stays up with that button disabled, and a double click sends once (AC 15; Verifier finding 6)
+Proof: run e2e | ✓ [phone] › e2e/appointment.spec.ts › a double tap on Salvar sends once
+
 ## Coverage
 
 | Set (size) | Member -> proof | Unproven |
@@ -208,11 +221,11 @@ Proof: run e2e | ✓ [desktop] › e2e/sessions.spec.ts › Sair de todos os apa
 
 ## Swept
 
-- validation: C30, C31, C15, C41
+- validation: C30, C31, C15, C41, C46, C47
 - failure modes: C22, C23 (no answer, aborted, 5xx), C4
 - idempotency: C32, C33, C21, C26
 - authorization: C36, C39; throttling n/a - every route needs a session and one dentist writes
-- concurrency: C33, C43, C16
+- concurrency: C33, C43, C16, C48
 - data lifecycle: C29 (what is entered comes back normalised), C24, C27, C28 (the draft's life in the tab); deletion n/a - appointments are never deleted (D8), update waits for #9
 - dependency failure: existing - `ProblemFilter` maps an unreachable database to `503 service_unavailable` (errors.int.test.ts); the client's answer to it is C22
 - state transitions: C13, C18-C26 (the booking form's states in the plan's state diagram)
@@ -221,7 +234,7 @@ Proof: run e2e | ✓ [desktop] › e2e/sessions.spec.ts › Sair de todos os apa
 ## Handoff
 
 - **Settled mid-build:** none
-- **Dispatched:** Verifier at `68a8901`; screens round 1 at `68a8901` (returned: 10 match)
+- **Dispatched:** Verifier at `68a8901` (returned: FAIL, 8 findings); screens round 1 at `68a8901` (returned: 10 match)
 - **Boundary:** none closed yet
 - **Abandoned:** none
 - **Walked:** built app on :3200 against the mock issuer (`scripts/e2e-server.mjs`), Chromium launched with `--lang=pt-BR` (the time field takes its 24-hour format from the browser's language, as on a Brazilian phone), locale `pt-BR`, zone `America/Sao_Paulo`, at 390 × 844 and 1440 × 900, scale 2. Signed in as a new invited dentist, named "Clínica Bela Vista" on Primeiro uso → the day list at `/` titled "Hoje" with "Nenhuma consulta neste dia."; added "Odonto Centro" and "Consultório Jardins". "+ Agendar" (floating on the phone, in the header on the desktop) → Nova consulta, "Paciente" focused; typed "Fernanda Dias" and 14:30 → `09-agendar.running.png`, `27-desktop-agendar.running.png` (the summary line reads "Hoje, 14:30 – 15:30 · Clínica Bela Vista"). With Marcos Pereira booked 14:00-15:00 at "Consultório Jardins", "Salvar" → the overlap sheet → `10-sobreposicao.running.png`, `29-desktop-sobreposicao.running.png`. With the draft's submission id stored beforehand, "Salvar" → Já salvo, "Ver na agenda" only → `11-ja-salvo.running.png`, `30-desktop-ja-salvo.running.png`. With the save's request aborted → Não confirmado → `12-nao-confirmado.running.png`, `31-desktop-nao-confirmado.running.png`. With the session deleted in the database → Sua sessão terminou → `13-sessao-expirada.running.png`, `32-desktop-sessao-expirada.running.png`. The first pictures, taken in an English browser, showed "02:30 PM"; retaken in pt-BR. How the user reaches each state: "+ Agendar" (form); "Salvar" over a taken time (overlap); "Salvar" after a resend whose first send landed (Já salvo); "Salvar" with no connection (Não confirmado); "Salvar" after the session ended (Sessão expirada). The day list states with no capture are proven by C1-C7's e2e tests.

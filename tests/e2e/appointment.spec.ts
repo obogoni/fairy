@@ -141,18 +141,44 @@ async function endSession(who: Dentist): Promise<void> {
 
 const sheet = (page: Page) => page.getByRole('dialog');
 
+/** The browser's clock at 2 December 2026, 12:00 in São Paulo, so dated labels never drift. */
+async function pinToday(page: Page): Promise<void> {
+  await page.clock.setFixedTime(new Date('2026-12-02T15:00:00Z'));
+}
+
 // S1 - the day list
 
 test("the day list shows today's appointments in start order", async ({ page }) => {
+  // 01:30 UTC on the 3rd is still the 2nd in São Paulo: the browser's own date would be wrong.
+  await page.clock.setFixedTime(new Date('2026-12-03T01:30:00Z'));
   const who = await dentist(page);
-  await seed(page, who, { patientName: 'Beatriz Alves', localStart: '15:30', workplace: 2 });
-  await seed(page, who, { patientName: 'Ana Souza', localStart: '08:30', workplace: 0 });
-  await seed(page, who, { patientName: 'Juliana Rocha', localStart: '11:30', workplace: 1 });
-  await seed(page, who, { patientName: 'Tiago Nunes', localStart: '08:00', localDate: dayIn(1) });
+  await seed(page, who, {
+    patientName: 'Beatriz Alves',
+    localStart: '15:30',
+    workplace: 2,
+    localDate: '2026-12-02',
+  });
+  await seed(page, who, {
+    patientName: 'Ana Souza',
+    localStart: '08:30',
+    workplace: 0,
+    localDate: '2026-12-02',
+  });
+  await seed(page, who, {
+    patientName: 'Juliana Rocha',
+    localStart: '11:30',
+    workplace: 1,
+    localDate: '2026-12-02',
+  });
+  await seed(page, who, {
+    patientName: 'Tiago Nunes',
+    localStart: '08:00',
+    localDate: '2026-12-03',
+  });
 
   await page.goto('/');
 
-  await expect(page.getByText(longDate(dayIn()))).toBeVisible();
+  await expect(page.getByText('Quarta, 2 de dezembro')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
   const rows = page.getByRole('list', { name: 'Consultas do dia' }).getByRole('listitem');
   await expect(rows).toHaveCount(3);
@@ -173,23 +199,28 @@ test("the day list shows today's appointments in start order", async ({ page }) 
 });
 
 test('the arrows step one day and dia opens that day', async ({ page }) => {
+  await pinToday(page);
   const who = await dentist(page, ['Clínica Bela Vista']);
-  await seed(page, who, { patientName: 'Tiago Nunes', localStart: '08:00', localDate: dayIn(1) });
+  await seed(page, who, {
+    patientName: 'Tiago Nunes',
+    localStart: '08:00',
+    localDate: '2026-12-03',
+  });
   await page.goto('/');
 
   await page.getByRole('link', { name: 'Próximo dia' }).click();
-  await expect(page).toHaveURL(new RegExp(`/\\?dia=${dayIn(1)}$`));
+  await expect(page).toHaveURL(new RegExp(`/\\?dia=2026-12-03$`));
   await expect(page.getByRole('heading', { name: 'Amanhã' })).toBeVisible();
-  await expect(page.getByText(longDate(dayIn(1)))).toBeVisible();
+  await expect(page.getByText(longDate('2026-12-03'))).toBeVisible();
   await expect(page.getByText('Tiago Nunes')).toBeVisible();
 
   await page.getByRole('link', { name: 'Próximo dia' }).click();
-  await expect(page).toHaveURL(new RegExp(`/\\?dia=${dayIn(2)}$`));
-  await expect(page.getByRole('heading', { name: longDate(dayIn(2)) })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/\\?dia=2026-12-04$`));
+  await expect(page.getByRole('heading', { name: longDate('2026-12-04') })).toBeVisible();
 
   await page.goto('/');
   await page.getByRole('link', { name: 'Dia anterior' }).click();
-  await expect(page).toHaveURL(new RegExp(`/\\?dia=${dayIn(-1)}$`));
+  await expect(page).toHaveURL(new RegExp(`/\\?dia=2026-12-01$`));
   await expect(page.getByRole('heading', { name: 'Ontem' })).toBeVisible();
   await page.getByRole('link', { name: 'Próximo dia' }).click();
   await expect(page).toHaveURL(/\/$/);
@@ -220,7 +251,7 @@ test('the day list says when it is loading, empty or could not load', async ({ p
   });
 
   await page.goto('/');
-  await expect(page.getByRole('status')).toHaveText('Carregando…');
+  await expect(page.locator('main.day').getByRole('status')).toHaveText('Carregando…');
   release();
   await expect(page.getByText('Nenhuma consulta neste dia.')).toBeVisible();
   await expect(page.locator('.day__empty').getByRole('link', { name: 'Agendar' })).toBeVisible();
@@ -255,13 +286,14 @@ test('the header offers Agendar and never Cancelados', async ({ page }) => {
 });
 
 test('Agendar from a day opens the form on that day', async ({ page }) => {
+  await pinToday(page);
   await dentist(page, ['Clínica Bela Vista']);
 
   await page.goto('/');
   await openForm(page);
   await expect(page.getByRole('button', { name: 'Hoje' })).toHaveAttribute('aria-pressed', 'true');
 
-  await page.goto(`/?dia=${dayIn(1)}`);
+  await page.goto('/?dia=2026-12-03');
   await openForm(page);
   await expect(page.getByRole('button', { name: 'Amanhã' })).toHaveAttribute(
     'aria-pressed',
@@ -364,6 +396,7 @@ test('Local preselects the last workplace saved in this tab, else the first', as
 });
 
 test('Outro dia picks any date and the chip shows it', async ({ page }) => {
+  await pinToday(page);
   await dentist(page, ['Clínica Bela Vista']);
   await openForm(page);
 
@@ -444,6 +477,16 @@ test('Salvar with missing fields sends nothing and says what is missing', async 
   await expect(page.getByText('Escolha o horário.')).toBeVisible();
   await expect(page.getByText('Escolha o local.')).toBeVisible();
   expect(sent()).toEqual([]);
+
+  // A name of invisible characters only is blank too, as the server reads it.
+  await page.getByLabel('Paciente').fill('\u200b\u200b');
+  await page.getByLabel('Início').fill('14:30');
+  await page.getByRole('button', { name: 'Clínica Bela Vista' }).click();
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Digite o nome do paciente.')).toBeVisible();
+  await expect(page.getByText('Escolha o horário.')).toHaveCount(0);
+  expect(sent()).toEqual([]);
+  await expect(page.getByLabel('Paciente')).toHaveAttribute('maxlength', '80');
 });
 
 test('a phone without area code is refused before sending', async ({ page }) => {
@@ -468,27 +511,64 @@ test('a phone without area code is refused before sending', async ({ page }) => 
 test('a double tap on Salvar sends once', async ({ page }) => {
   const who = await dentist(page, ['Clínica Bela Vista']);
   const sent = bookings(page);
+  let mode: 'pass' | 'hold' | 'abort' = 'hold';
   let release = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
   await page.route('**/appointments', async (route) => {
-    if (route.request().method() === 'POST') {
-      await held;
+    if (route.request().method() !== 'POST' || mode === 'pass') {
+      await route.continue();
+    } else if (mode === 'abort') {
+      await route.abort('connectionreset');
+    } else {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await route.continue();
     }
-    await route.continue();
   });
   await openForm(page);
   await fill(page, 'Fernanda Dias', '14:30');
 
-  const salvar = page.getByRole('button', { name: 'Salvar' });
+  // Salvar.
+  const salvar = page.getByRole('button', { name: 'Salvar', exact: true });
   await salvar.dblclick();
   await expect(salvar).toBeDisabled();
   release();
-
-  await expect(page.getByText('Fernanda Dias')).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
   expect(sent()).toHaveLength(1);
-  expect(await stored(who)).toHaveLength(1);
+
+  // Salvar mesmo assim, over Fernanda Dias's time.
+  mode = 'pass';
+  await openForm(page);
+  await fill(page, 'Marcos Pereira', '14:30');
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  const anyway = page.getByRole('button', { name: 'Salvar mesmo assim' });
+  await expect(anyway).toBeVisible();
+  mode = 'hold';
+  await anyway.dblclick();
+  await expect(anyway).toBeDisabled();
+  release();
+  await expect(page).toHaveURL(/\/$/);
+  expect(sent()).toHaveLength(3);
+
+  // Tentar de novo, after a save that got no answer.
+  mode = 'abort';
+  await openForm(page);
+  await fill(page, 'Carlos Lima', '09:00');
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  const retry = page.getByRole('button', { name: 'Tentar de novo' });
+  await expect(retry).toBeVisible();
+  mode = 'hold';
+  await retry.dblclick();
+  await expect(retry).toBeDisabled();
+  release();
+  await expect(page).toHaveURL(/\/$/);
+  expect(sent()).toHaveLength(5);
+
+  expect((await stored(who)).map((row) => row.patient_name)).toEqual([
+    'Fernanda Dias',
+    'Marcos Pereira',
+    'Carlos Lima',
+  ]);
 });
 
 test('Fechar discards the draft and returns to the day', async ({ page }) => {

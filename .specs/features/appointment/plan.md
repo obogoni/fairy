@@ -53,6 +53,7 @@ sequenceDiagram
 | Front | What changes |
 | --- | --- |
 | domain | The start page `/` meant the placeholder week "Sua semana" (AD-006); it now means the day list (AD-009). `Topbar` gains "+ Agendar" (AD-010). Primeiro uso and "‹ Agenda" on Ajustes still lead to `/`, which now shows the day list. |
+| names | Typed names (patients and, through the same normaliser, workplaces) also lose control characters such as NUL, which Postgres refuses in text; a name of only such characters is blank. Settled mid-build from Verifier finding 2; no stored workplace name can hold one, since the insert failed before. |
 | client errors | Every `401` today calls `signedOut` and `SignedIn` redirects to Entrar. A `401` from the booking save instead shows "Sua sessão terminou" over the form, which keeps the draft; other `401`s keep today's behaviour. |
 | stored data | New table `appointments`; no existing row changes, nothing to migrate. |
 | readers | The e2e tests that wait for the "Sua semana" heading (`tests/e2e/support.ts`, `sessions.spec.ts`, `workplace.spec.ts`) move to the day list (criterion 4). Workplace criteria 2, 3, 6 and 10 now land on the day list. The isolation, schema and logging canary tests extend to `appointments` (criteria 34-36). Agenda (#8) will read `GET /appointments`: `Out of scope`. |
