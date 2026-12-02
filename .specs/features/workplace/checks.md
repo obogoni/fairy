@@ -6,7 +6,7 @@ Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integ
 Run e2e: `docker compose up -d --wait db oidc && pnpm build && pnpm exec playwright test --reporter=list`
 Plan: `.specs/features/workplace/plan.md`
 
-37 checks in 4 slices · 3 one-way doors · 0 open, of which 0 block
+38 checks in 4 slices · 3 one-way doors · 0 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` (`mise exec node@26 -- python3 …/check_proofs.py workplace`) and Docker available, as for Tenant.
 
@@ -145,6 +145,9 @@ Proof: run unit | ✓ normaliseWorkplaceName > composes accents and drops invisi
 
 **C37** - A name of invisible format characters only (`"\u200b"`, `"\u200b\u200c\ufeff"`, `" \u200d "`) answers `400 validation_error` and adds no row (AC 21; Verifier finding 2)
 Proof: run int | ✓ POST /workplaces refuses a name of invisible characters only
+
+**C38** - The unique index `workplaces_tenant_name` is defined on `lower((name COLLATE pg_unicode_fast))`, which lowers `CLÍNICA` to `clínica` where the `C` collation gives `clÍnica` (door 3; Verifier finding 7)
+Proof: run int | ✓ schema: workplace names collide case-insensitively under a Unicode collation
 
 ## Coverage
 

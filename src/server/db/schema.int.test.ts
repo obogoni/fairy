@@ -140,6 +140,20 @@ describe('schema', () => {
     ]);
   });
 
+  it('schema: workplace names collide case-insensitively under a Unicode collation', async () => {
+    const index = await rows<{ indexdef: string }>(
+      "select indexdef from pg_indexes where indexname = 'workplaces_tenant_name'",
+    );
+    expect(index).toHaveLength(1);
+    expect(index[0]?.indexdef).toContain('UNIQUE INDEX');
+    expect(index[0]?.indexdef).toContain('lower((name COLLATE pg_unicode_fast))');
+    // Under "C", lower() changes ASCII only; the pinned collation lowers accents everywhere.
+    const lowered = await rows<{ c: string; unicode: string }>(
+      `select lower('CLÍNICA' collate "C") as c, lower('CLÍNICA' collate pg_unicode_fast) as unicode`,
+    );
+    expect(lowered).toEqual([{ c: 'clÍnica', unicode: 'clínica' }]);
+  });
+
   it('schema: security definer functions search temporary tables last, and app roles cannot create them', async () => {
     const functions = await rows<{ name: string; config: string[] | null }>(
       `select p.proname as name, p.proconfig as config
