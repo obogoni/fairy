@@ -6,7 +6,7 @@ Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integ
 Run e2e: `docker compose up -d --wait db oidc && pnpm build && pnpm exec playwright test --reporter=list`
 Plan: `.specs/features/workplace/plan.md`
 
-34 checks in 4 slices · 3 one-way doors · 0 open, of which 0 block
+37 checks in 4 slices · 3 one-way doors · 0 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` (`mise exec node@26 -- python3 …/check_proofs.py workplace`) and Docker available, as for Tenant.
 
@@ -136,6 +136,16 @@ Proof: run int | ✓ workplace and settings mutations refuse a form body
 Proof: run e2e | ✓ [phone] › e2e/sessions.spec.ts › Sair de todos os aparelhos signs out every device
 Proof: run e2e | ✓ [desktop] › e2e/sessions.spec.ts › Sair de todos os aparelhos signs out every device
 
+**C35** - `fairy_app` owns no table, `workplaces` included, and has neither `rolbypassrls` nor `rolsuper` (AC 27; Verifier finding 5)
+Proof: run int | ✓ schema: fairy_app owns nothing and cannot bypass RLS
+
+**C36** - With "Clínica Norte" stored, `"Cli\u0301nica Norte"` (decomposed accent), `"CLÍNICA NORTE"` and `"clínica\u200b norte"` each answer `409 workplace_name_taken` and add no row; the unique index lowers with `pg_unicode_fast`, so accented capitals collide whatever the database locale (AC 22; Verifier finding 1)
+Proof: run int | ✓ POST /workplaces refuses the same name with decomposed or upper-case accents
+Proof: run unit | ✓ normaliseWorkplaceName > composes accents and drops invisible format characters
+
+**C37** - A name of invisible format characters only (`"\u200b"`, `"\u200b\u200c\ufeff"`, `" \u200d "`) answers `400 validation_error` and adds no row (AC 21; Verifier finding 2)
+Proof: run int | ✓ POST /workplaces refuses a name of invisible characters only
+
 ## Coverage
 
 | Set (size) | Member -> proof | Unproven |
@@ -171,7 +181,8 @@ Proof: run e2e | ✓ [desktop] › e2e/sessions.spec.ts › Sair de todos os apa
 ## Handoff
 
 - **Settled mid-build:** none
-- **Dispatched:** Verifier at `e81735b`; screens round 1 at `e81735b`
+- **Dispatched:** Verifier at `e81735b`; screens round 1 at `e81735b` (returned: 4 match)
 - **Boundary:** none closed yet
 - **Abandoned:** none
+- **Landing note:** door 3's index became `lower(name collate pg_unicode_fast)` after the Verifier found accented capitals would not collide under a `C` locale; the plan's Landing gains a bullet, the approved row stays.
 - **Walked:** built app on :3200 against the mock issuer (`scripts/e2e-server.mjs`), Chromium at 390 × 844 and 1440 × 900, scale 2. Signed in as a new invited dentist → `/primeiro-uso`, field focused; typed "Clínica Bela Vista" (the capture's sample) → `03-primeiro-uso.running.png`, `23-desktop-primeiro-uso.running.png`. "Continuar" → `/`, placeholder week with logo and Ajustes button (no capture; C3's e2e). Ajustes button → Ajustes; added "Odonto Centro" and "Consultório Jardins" with "Adicionar" → `18-ajustes.running.png`, `36-desktop-ajustes.running.png`. The first pictures showed the browser's black focus ring on "Nome do local" (capture: lilac border), LOCAIS rows 44px instead of the drawn 48px, and desktop Primeiro uso 36px higher than drawn (top padding dropped on desktop); all three fixed in CSS and re-shot. How the user reaches each state: first sign-in (Primeiro uso); "Continuar" (week); the Ajustes button on the week (Ajustes).

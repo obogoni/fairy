@@ -22,4 +22,10 @@ describe('normaliseWorkplaceName', () => {
     expect(normaliseWorkplaceName('  Odonto \t  Centro \n')).toBe('Odonto Centro');
     expect(normaliseWorkplaceName('   ')).toBe('');
   });
+
+  it('composes accents and drops invisible format characters', () => {
+    expect(normaliseWorkplaceName('Cli\u0301nica')).toBe('Cl\u00ednica');
+    expect(normaliseWorkplaceName('\u200b')).toBe('');
+    expect(normaliseWorkplaceName('Odonto\u200b Centro\ufeff')).toBe('Odonto Centro');
+  });
 });

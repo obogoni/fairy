@@ -22,8 +22,10 @@ create table workplaces (
 );
 
 -- One name per tenant, ignoring case (door 3, AD-008). Appointment changes adds
--- `where archived_at is null`.
-create unique index workplaces_tenant_name on workplaces (tenant_id, lower(name));
+-- `where archived_at is null`. The collation is Postgres's built-in Unicode one, so 'Í' lowers to
+-- 'í' whatever the database's default locale is (under "C", lower() changes ASCII only).
+create unique index workplaces_tenant_name
+  on workplaces (tenant_id, lower(name collate pg_unicode_fast));
 
 alter table workplaces enable row level security;
 alter table workplaces force row level security;

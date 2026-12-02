@@ -149,7 +149,11 @@ export const workplaces = pgTable(
       .notNull(),
   },
   (table) => [
-    uniqueIndex('workplaces_tenant_name').using('btree', sql`tenant_id`, sql`lower(name)`),
+    uniqueIndex('workplaces_tenant_name').using(
+      'btree',
+      sql`tenant_id`,
+      sql`lower((name COLLATE pg_unicode_fast))`,
+    ),
     foreignKey({
       columns: [table.tenantId],
       foreignColumns: [tenants.id],

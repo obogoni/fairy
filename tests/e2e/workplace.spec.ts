@@ -314,18 +314,23 @@ test('Adicionar blank sends nothing and a failed add says so', async ({ page }) 
   await expect(page.locator('.locais__item')).toHaveCount(1);
   expect(posts()).toBe(0);
 
-  await page.route('**/workplaces', async (route) => {
-    if (route.request().method() === 'POST') {
-      await route.fulfill(problem(503, 'service_unavailable'));
-    } else {
-      await route.continue();
-    }
-  });
-  await field.fill('Odonto Centro');
-  await page.getByRole('button', { name: 'Adicionar' }).click();
-  await expect(page.getByText('Não foi possível salvar. Tente de novo.')).toBeVisible();
-  await expect(field).toHaveValue('Odonto Centro');
-  await expect(page.locator('.locais__item')).toHaveCount(1);
+  for (const failure of ['503', 'abort'] as const) {
+    await page.route('**/workplaces', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue();
+      } else if (failure === 'abort') {
+        await route.abort('connectionreset');
+      } else {
+        await route.fulfill(problem(503, 'service_unavailable'));
+      }
+    });
+    await field.fill('Odonto Centro');
+    await page.getByRole('button', { name: 'Adicionar' }).click();
+    await expect(page.getByText('Não foi possível salvar. Tente de novo.')).toBeVisible();
+    await expect(field).toHaveValue('Odonto Centro');
+    await expect(page.locator('.locais__item')).toHaveCount(1);
+    await page.unrouteAll();
+  }
 });
 
 test('Ajustes says when it is loading and when it could not load', async ({ page }) => {
@@ -409,13 +414,19 @@ test('a failed setting goes back and says so', async ({ page }) => {
     }
   });
 
+  const durationField = page.locator('.field', { has: page.getByLabel('Duração padrão') });
+  const zoneField = page.locator('.field', { has: page.getByLabel('Fuso horário') });
+  const failed = 'Não foi possível salvar. Tente de novo.';
+
   await page.getByLabel('Duração padrão').selectOption({ label: '90 min' });
 
-  await expect(page.getByText('Não foi possível salvar. Tente de novo.')).toBeVisible();
+  await expect(durationField.getByRole('alert')).toHaveText(failed);
+  await expect(zoneField.getByRole('alert')).toHaveCount(0);
   await expect(page.getByLabel('Duração padrão').locator('option:checked')).toHaveText('60 min');
 
   await page.getByLabel('Fuso horário').selectOption({ label: 'Manaus (GMT-4)' });
-  await expect(page.getByText('Não foi possível salvar. Tente de novo.')).toBeVisible();
+  await expect(zoneField.getByRole('alert')).toHaveText(failed);
+  await expect(durationField.getByRole('alert')).toHaveCount(0);
   await expect(page.getByLabel('Fuso horário').locator('option:checked')).toHaveText(
     'Brasília (GMT-3)',
   );

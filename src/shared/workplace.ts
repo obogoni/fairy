@@ -3,9 +3,17 @@ import { z } from 'zod';
 /** The longest workplace name, after normalising. */
 export const WORKPLACE_NAME_MAX = 60;
 
-/** Trims and collapses inner whitespace to one space: the form a name is stored and compared in. */
+/**
+ * The form a name is stored and compared in: Unicode NFC (an accent typed as one character or as
+ * two compares equal), invisible format characters such as zero-width spaces removed, trimmed, and
+ * inner whitespace collapsed to one space.
+ */
 export function normaliseWorkplaceName(name: string): string {
-  return name.trim().replace(/\s+/g, ' ');
+  return name
+    .normalize('NFC')
+    .replace(/\p{Cf}/gu, '')
+    .trim()
+    .replace(/\s+/g, ' ');
 }
 
 export const workplaceNameSchema = z

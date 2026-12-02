@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';
@@ -103,6 +103,28 @@ describe('workplaces and settings', () => {
     expect(other.body).toMatchObject({ name: 'Odonto Centro', position: 1 });
   });
 
+  it('POST /workplaces refuses the same name with decomposed or upper-case accents', async () => {
+    const { cookies, tenantId } = await signedIn();
+    expect((await add(cookies, { name: 'Clínica Norte' })).status).toBe(201);
+
+    for (const name of ['Cli\u0301nica Norte', 'CLÍNICA NORTE', 'clínica\u200b norte']) {
+      const response = await add(cookies, { name });
+      expect(response.status, JSON.stringify(name)).toBe(409);
+      expect(response.body, JSON.stringify(name)).toMatchObject({ type: 'workplace_name_taken' });
+    }
+    expect(await storedNames(tenantId)).toEqual(['Clínica Norte']);
+  });
+
+  it('POST /workplaces refuses a name of invisible characters only', async () => {
+    const { cookies, tenantId } = await signedIn();
+    for (const name of ['\u200b', '\u200b\u200c\ufeff', ' \u200d ']) {
+      const response = await add(cookies, { name });
+      expect(response.status, JSON.stringify(name)).toBe(400);
+      expect(response.body, JSON.stringify(name)).toMatchObject({ type: 'validation_error' });
+    }
+    expect(await storedNames(tenantId)).toEqual([]);
+  });
+
   it('two simultaneous adds of one name create one workplace', async () => {
     const { cookies, tenantId } = await signedIn();
     // The first insert is held open in its own transaction while the API adds the same name.
@@ -168,18 +190,25 @@ describe('workplaces and settings', () => {
     expect(fromSignIn.status).toBe(200);
     expect(fromSignIn.body).toEqual({ defaultDurationMinutes: 60, timeZone: 'America/Sao_Paulo' });
 
-    // A tenant row inserted with no settings named takes the column defaults.
+    // A tenant row inserted with no settings named, signed in through a planted session.
     const bare = randomUUID();
-    await asOwner(db.ownerUrl, (client) =>
-      client.query('insert into tenants (id, google_subject) values ($1, $2)', [
+    const token = randomBytes(32).toString('base64url');
+    await asOwner(db.ownerUrl, async (client) => {
+      await client.query('insert into tenants (id, google_subject) values ($1, $2)', [
         bare,
         `sub-${bare}`,
-      ]),
-    );
-    expect(await storedSettings(bare)).toEqual({
-      default_duration_minutes: 60,
-      time_zone: 'America/Sao_Paulo',
+      ]);
+      await client.query(
+        `insert into sessions (id, tenant_id, token_hash, expires_at)
+         values ($1, $2, $3, now() + interval '30 days')`,
+        [randomUUID(), bare, createHash('sha256').update(token).digest('hex')],
+      );
     });
+    const fromBareRow = await request(server)
+      .get('/settings')
+      .set('Cookie', [`__Host-fairy_session=${token}`]);
+    expect(fromBareRow.status).toBe(200);
+    expect(fromBareRow.body).toEqual({ defaultDurationMinutes: 60, timeZone: 'America/Sao_Paulo' });
   });
 
   it('PATCH /settings changes only the field sent', async () => {
