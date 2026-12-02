@@ -546,6 +546,8 @@ test('a double tap on Salvar sends once', async ({ page }) => {
   mode = 'hold';
   await anyway.dblclick();
   await expect(anyway).toBeDisabled();
+  // Going back mid-send would show a form whose save is still in flight.
+  await expect(page.getByRole('button', { name: 'Voltar e ajustar' })).toBeDisabled();
   release();
   await expect(page).toHaveURL(/\/$/);
   expect(sent()).toHaveLength(3);
@@ -560,6 +562,7 @@ test('a double tap on Salvar sends once', async ({ page }) => {
   mode = 'hold';
   await retry.dblclick();
   await expect(retry).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Voltar ao formulário' })).toBeDisabled();
   release();
   await expect(page).toHaveURL(/\/$/);
   expect(sent()).toHaveLength(5);

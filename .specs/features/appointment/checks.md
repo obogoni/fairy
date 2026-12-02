@@ -6,7 +6,7 @@ Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integ
 Run e2e: `docker compose up -d --wait db oidc && pnpm build && pnpm exec playwright test --reporter=list`
 Plan: `.specs/features/appointment/plan.md`
 
-48 checks in 6 slices · 5 one-way doors · 0 open, of which 0 block
+49 checks in 6 slices · 5 one-way doors · 0 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` and Docker available. In this cloud session Playwright's 1255 browser directory points at the preinstalled Chromium, which does not change the repo. Proofs at `68a8901` ran against a mock issuer built locally from the same 7.0.2 release on Maven Central (GitHub's container host was blocked then); from `3a2beb2` on they run against the pulled `ghcr.io/navikt/mock-oauth2-server:7.0.2`.
 
@@ -194,6 +194,10 @@ Proof: run e2e | ✓ [phone] › e2e/appointment.spec.ts › Salvar with missing
 **C48** - While "Salvar mesmo assim" or "Tentar de novo" is in flight its sheet stays up with that button disabled, and a double click sends once (AC 15; Verifier finding 6)
 Proof: run e2e | ✓ [phone] › e2e/appointment.spec.ts › a double tap on Salvar sends once
 
+**C49** - While "Salvar mesmo assim" or "Tentar de novo" is in flight, "Voltar e ajustar" and "Voltar ao formulário" are disabled too, so the form never shows while its save is pending (AC 15; Verifier finding 9)
+Proof: run e2e | ✓ [phone] › e2e/appointment.spec.ts › a double tap on Salvar sends once
+Proof: run e2e | ✓ [desktop] › e2e/appointment.spec.ts › a double tap on Salvar sends once
+
 ## Coverage
 
 | Set (size) | Member -> proof | Unproven |
@@ -225,7 +229,7 @@ Proof: run e2e | ✓ [phone] › e2e/appointment.spec.ts › a double tap on Sal
 - failure modes: C22, C23 (no answer, aborted, 5xx), C4
 - idempotency: C32, C33, C21, C26
 - authorization: C36, C39; throttling n/a - every route needs a session and one dentist writes
-- concurrency: C33, C43, C16, C48
+- concurrency: C33, C43, C16, C48, C49
 - data lifecycle: C29 (what is entered comes back normalised), C24, C27, C28 (the draft's life in the tab); deletion n/a - appointments are never deleted (D8), update waits for #9
 - dependency failure: existing - `ProblemFilter` maps an unreachable database to `503 service_unavailable` (errors.int.test.ts); the client's answer to it is C22
 - state transitions: C13, C18-C26 (the booking form's states in the plan's state diagram)
@@ -234,7 +238,7 @@ Proof: run e2e | ✓ [phone] › e2e/appointment.spec.ts › a double tap on Sal
 ## Handoff
 
 - **Settled mid-build:** screens round 2 flagged 09 and 27 ("02:30 PM", a picture taken without `LANG=pt_BR.UTF-8`); after the retake, the user said "Run a third round then" (2026-12-02)
-- **Dispatched:** Verifier at `68a8901` (returned: FAIL, 8 findings); screens round 1 at `68a8901` (returned: 10 match); screens round 2 at `541c9db` (returned: 8 match, 09 and 27 `differs - regression`: the time field read "02:30 PM"); Verifier resumed for C45-C48 at `541c9db`
+- **Dispatched:** Verifier at `68a8901` (returned: FAIL, 8 findings); screens round 1 at `68a8901` (returned: 10 match); screens round 2 at `541c9db` (returned: 8 match, 09 and 27 `differs - regression`: the time field read "02:30 PM"); Verifier resumed for C45-C48 at `541c9db` (returned: FAIL, 1 new finding); screens round 3 at `fe6e55c` (returned: 09 and 27 match, all ten match)
 - **Boundary:** none closed yet
 - **Abandoned:** none
 - **Walked:** built app on :3200 against the mock issuer (`scripts/e2e-server.mjs`), Chromium launched with `--lang=pt-BR` (the time field takes its 24-hour format from the browser's language, as on a Brazilian phone), locale `pt-BR`, zone `America/Sao_Paulo`, at 390 × 844 and 1440 × 900, scale 2. Signed in as a new invited dentist, named "Clínica Bela Vista" on Primeiro uso → the day list at `/` titled "Hoje" with "Nenhuma consulta neste dia."; added "Odonto Centro" and "Consultório Jardins". "+ Agendar" (floating on the phone, in the header on the desktop) → Nova consulta, "Paciente" focused; typed "Fernanda Dias" and 14:30 → `09-agendar.running.png`, `27-desktop-agendar.running.png` (the summary line reads "Hoje, 14:30 – 15:30 · Clínica Bela Vista"). With Marcos Pereira booked 14:00-15:00 at "Consultório Jardins", "Salvar" → the overlap sheet → `10-sobreposicao.running.png`, `29-desktop-sobreposicao.running.png`. With the draft's submission id stored beforehand, "Salvar" → Já salvo, "Ver na agenda" only → `11-ja-salvo.running.png`, `30-desktop-ja-salvo.running.png`. With the save's request aborted → Não confirmado → `12-nao-confirmado.running.png`, `31-desktop-nao-confirmado.running.png`. With the session deleted in the database → Sua sessão terminou → `13-sessao-expirada.running.png`, `32-desktop-sessao-expirada.running.png`. The first pictures, taken in an English browser, showed "02:30 PM"; retaken in pt-BR. The round-2 retake at `541c9db` ran with `--lang=pt-BR` but without `LANG=pt_BR.UTF-8` in the environment, and Chromium drew "02:30 PM" again in 09 and 27; both were retaken at `541c9db` with `LANG` set and read "14:30" (judged as `differs - regression` in round 2, the last; the retake is unjudged); screens round 3 at `a431204`, by the user's call. How the user reaches each state: "+ Agendar" (form); "Salvar" over a taken time (overlap); "Salvar" after a resend whose first send landed (Já salvo); "Salvar" with no connection (Não confirmado); "Salvar" after the session ended (Sessão expirada). The day list states with no capture are proven by C1-C7's e2e tests.

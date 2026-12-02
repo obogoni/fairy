@@ -93,7 +93,7 @@ export function OverlapSheet({
         >
           Salvar mesmo assim
         </button>
-        <button type="button" className="button button--outline" onClick={onBack}>
+        <button type="button" className="button button--outline" disabled={busy} onClick={onBack}>
           Voltar e ajustar
         </button>
       </div>
@@ -153,7 +153,7 @@ export function NotConfirmedSheet({
         <button type="button" className="button button--dark" disabled={busy} onClick={onRetry}>
           Tentar de novo
         </button>
-        <button type="button" className="button button--outline" onClick={onBack}>
+        <button type="button" className="button button--outline" disabled={busy} onClick={onBack}>
           Voltar ao formulário
         </button>
       </div>
