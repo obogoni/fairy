@@ -84,9 +84,9 @@ export async function signIn(page: Page, identity: Identity, path = '/'): Promis
   await signInAtIssuer(page, identity);
 }
 
-/** Primeiro uso: names the first workplace and waits for the week. */
+/** Primeiro uso: names the first workplace and waits for the day list (AD-009). */
 export async function nameFirstWorkplace(page: Page, name: string): Promise<void> {
   await page.getByLabel('Nome do local').fill(name);
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByRole('heading', { name: 'Sua semana' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
 }

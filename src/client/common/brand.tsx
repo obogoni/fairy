@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 /** The tooth with its star: the Siso mark (agenda-screens README, Look). */
 export function ToothMark({ size }: { size: number }) {
   return (
@@ -69,5 +71,100 @@ export function SettingsMark() {
       <circle cx="16" cy="7" r="2" />
       <circle cx="8" cy="17" r="2" />
     </svg>
+  );
+}
+
+/** A line icon on a 24-unit grid, as the captures draw them. */
+function LineIcon({
+  size,
+  stroke,
+  width = 2,
+  children,
+}: {
+  size: number;
+  stroke: string;
+  width?: number;
+  children: ReactNode;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={stroke}
+      strokeWidth={width}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function PlusMark() {
+  return (
+    <LineIcon size={20} stroke="currentColor" width={2.5}>
+      <path d="M12 5v14M5 12h14" />
+    </LineIcon>
+  );
+}
+
+export function CloseMark() {
+  return (
+    <LineIcon size={20} stroke="currentColor" width={2.5}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </LineIcon>
+  );
+}
+
+export function ChevronMark({ direction }: { direction: 'left' | 'right' }) {
+  return (
+    <LineIcon size={20} stroke="currentColor" width={2.5}>
+      <path d={direction === 'left' ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} />
+    </LineIcon>
+  );
+}
+
+/** Overlap (capture 10). */
+export function WarningMark() {
+  return (
+    <LineIcon size={28} stroke="#6B4A00">
+      <path d="M12 3L2 20h20L12 3Z" />
+      <path d="M12 10v4M12 17.5v.5" />
+    </LineIcon>
+  );
+}
+
+/** Already saved (capture 11). */
+export function SavedMark() {
+  return (
+    <LineIcon size={28} stroke="#0F6B4F">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 12.5l2.5 2.5L16 9.5" />
+    </LineIcon>
+  );
+}
+
+/** No answer (capture 12). */
+export function NoSignalMark() {
+  return (
+    <LineIcon size={28} stroke="#B42318">
+      <path d="M2 8.5a15 15 0 0 1 20 0" />
+      <path d="M5.5 12a10 10 0 0 1 13 0" />
+      <path d="M9 15.5a5 5 0 0 1 6 0" />
+      <path d="M3 3l18 18" />
+    </LineIcon>
+  );
+}
+
+/** Session ended (capture 13). */
+export function SessionMark() {
+  return (
+    <LineIcon size={28} stroke="#4B36B8">
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </LineIcon>
   );
 }
