@@ -1,7 +1,7 @@
 # Appointment verification
 
-**Verdict**: FAIL
-**Proofs**: `proofs.md` at 541c9db
+**Verdict**: PASS
+**Proofs**: `proofs.md` at 7b95da2
 **Verifier**: independent sub-agent (author != verifier)
 
 ## Checks
@@ -23,7 +23,7 @@
 | C13 | `appointment.spec.ts` `Salvar books and shows the day of the booking` | yes |
 | C14 | `appointment.spec.ts` `Salvar with missing fields sends nothing and says what is missing` | yes |
 | C15 | `appointment.test.ts` `normalisePhone keeps 10 or 11 digits with an area code`; `appointment.spec.ts` `a phone without area code is refused before sending` | yes |
-| C16 | `appointment.spec.ts` `a double tap on Salvar sends once` | yes for the double tap on all three buttons, with the send count - but "Salvar" is not always disabled while a save is in flight: see the new finding on "Voltar e ajustar" |
+| C16 | `appointment.spec.ts` `a double tap on Salvar sends once` | yes - double taps on all three buttons, each asserted disabled while held, with the send count; the back buttons are now disabled mid-send too (C49), so "Salvar" never shows enabled during a save |
 | C17 | `appointment.spec.ts` `Fechar discards the draft and returns to the day` | yes |
 | C18 | `appointment.spec.ts` `an overlap shows every collision and saves nothing` | yes |
 | C19 | `appointment.spec.ts` `Salvar mesmo assim keeps both appointments` | yes |
@@ -56,6 +56,7 @@
 | C46 | `appointment.int.test.ts` `names with control characters are stored without them`; `workplace.test.ts` `normaliseTypedName drops control characters and keeps tabs as spaces` | yes - asserts the stored `"Ana Souza"`, the `400` for control-only, the workplace name and one row stored; throwaway names (`\u0085\u0085`, `\u001f`, `\u007f`, 100 NULs + "Ana", 80 chars + NUL) all answered as the rule says |
 | C47 | `appointment.spec.ts` `Salvar with missing fields sends nothing and says what is missing` | yes - zero-width-only name shows "Digite o nome do paciente." with nothing sent; `maxlength` 80 asserted (a throwaway paste of 85 characters sent 80 and saved) |
 | C48 | `appointment.spec.ts` `a double tap on Salvar sends once` | yes - each sheet button is asserted disabled while held and the send count rises by one per double click |
+| C49 | `appointment.spec.ts` `a double tap on Salvar sends once` | yes - with the send held, "Voltar e ajustar" and "Voltar ao formulário" are asserted disabled, which fails without `disabled={busy}`; a throwaway retry that failed again re-enabled both and the next save kept one `submissionId` |
 
 ## Findings
 
