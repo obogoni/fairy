@@ -171,7 +171,7 @@ Proof: run e2e | ✓ [desktop] › e2e/sessions.spec.ts › Sair de todos os apa
 ## Handoff
 
 - **Settled mid-build:** none
-- **Dispatched:** none
+- **Dispatched:** Verifier at `e81735b`; screens round 1 at `e81735b`
 - **Boundary:** none closed yet
 - **Abandoned:** none
 - **Walked:** built app on :3200 against the mock issuer (`scripts/e2e-server.mjs`), Chromium at 390 × 844 and 1440 × 900, scale 2. Signed in as a new invited dentist → `/primeiro-uso`, field focused; typed "Clínica Bela Vista" (the capture's sample) → `03-primeiro-uso.running.png`, `23-desktop-primeiro-uso.running.png`. "Continuar" → `/`, placeholder week with logo and Ajustes button (no capture; C3's e2e). Ajustes button → Ajustes; added "Odonto Centro" and "Consultório Jardins" with "Adicionar" → `18-ajustes.running.png`, `36-desktop-ajustes.running.png`. The first pictures showed the browser's black focus ring on "Nome do local" (capture: lilac border), LOCAIS rows 44px instead of the drawn 48px, and desktop Primeiro uso 36px higher than drawn (top padding dropped on desktop); all three fixed in CSS and re-shot. How the user reaches each state: first sign-in (Primeiro uso); "Continuar" (week); the Ajustes button on the week (Ajustes).
