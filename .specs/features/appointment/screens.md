@@ -1,22 +1,23 @@
 # Appointment screens
 
 **Verifier**: independent sub-agent (author != verifier)
-**Round**: 1
-**HEAD**: 68a8901
+**Round**: 2
+**HEAD**: 541c9db
 
 | Screen | Compared with | Verdict | Finding |
 | --- | --- | --- | --- |
-| `captures/09-agendar.running.png` | `captures/09-agendar.png` | matches | 0 rows differ |
+| `captures/09-agendar.running.png` | `captures/09-agendar.png` | diverges | 1 row differs - regression (`Início` reads `02:30 PM`) |
 | `captures/10-sobreposicao.running.png` | `captures/10-sobreposicao.png` | matches | 0 rows differ |
 | `captures/11-ja-salvo.running.png` | `captures/11-ja-salvo.png` | matches | 0 rows differ ("Corrigir esta consulta" absent by approval, AD-010) |
 | `captures/12-nao-confirmado.running.png` | `captures/12-nao-confirmado.png` | matches | 0 rows differ |
 | `captures/13-sessao-expirada.running.png` | `captures/13-sessao-expirada.png` | matches | 0 rows differ |
-| `captures/27-desktop-agendar.running.png` | `captures/27-desktop-agendar.png` | matches | 0 rows differ (day list behind the dialog and no "Cancelados", by approval, AD-009/AD-010) |
+| `captures/27-desktop-agendar.running.png` | `captures/27-desktop-agendar.png` | diverges | 1 row differs - regression (`Início` reads `02:30 PM`); day list behind the dialog and no "Cancelados" by approval, AD-009/AD-010 |
 | `captures/29-desktop-sobreposicao.running.png` | `captures/29-desktop-sobreposicao.png` | matches | 0 rows differ (day list behind, AD-009/AD-010) |
 | `captures/30-desktop-ja-salvo.running.png` | `captures/30-desktop-ja-salvo.png` | matches | 0 rows differ (day list behind; "Corrigir esta consulta" and "Cancelados" absent, AD-009/AD-010) |
 | `captures/31-desktop-nao-confirmado.running.png` | `captures/31-desktop-nao-confirmado.png` | matches | 0 rows differ (day list behind, AD-009/AD-010) |
 | `captures/32-desktop-sessao-expirada.running.png` | `captures/32-desktop-sessao-expirada.png` | matches | 0 rows differ (day list behind, AD-009/AD-010) |
 
+Round 2 reopened the re-saved pictures at 541c9db for regressions only; no row differed in round 1.
 All pictures are at the capture's size (780x1688 phone, 2880x1800 desktop) and the labels both draw
 read at the same size, so none is a resized wider window.
 
@@ -31,7 +32,7 @@ read at the same size, so none is a resized wider window.
 | phone input: white rounded, thin lilac border, placeholder `(11) 90000-0000` in grey | same | |
 | label `Dia` | same | |
 | day chips on one row: `Hoje` (filled dark, white text, selected), `Amanhã` and `Outro dia…` (white, lilac border) | same | note: chips a few px wider in the picture |
-| two-column row: `Início` with a time input `14:30` and a clock icon on the right; `Duração` with a select `60 min` and a chevron | same | |
+| two-column row: `Início` with a time input `14:30` and a clock icon on the right; `Duração` with a select `60 min` and a chevron | differs - regression | `Início` reads `02:30 PM` (12-hour clock with AM/PM) instead of the capture's 24-hour `14:30`; the summary line still reads `14:30 – 15:30` |
 | label `Local` | same | |
 | workplace chips wrapping onto two rows: `Clínica Bela Vista` (filled dark, selected, light violet dot), `Odonto Centro` (white, amber dot); second row `Consultório Jardins` (white, teal dot) | same | note: first-row chips a few px wider |
 | empty space between the form and the footer | same | |
@@ -110,7 +111,7 @@ read at the same size, so none is a resized wider window.
 | `Paciente` label and focused input (violet border) with `Fernanda Dias` | same | |
 | `Telefone (opcional)` label and input with placeholder `(11) 90000-0000` | same | |
 | `Dia` label and chips `Hoje` (selected, dark), `Amanhã`, `Outro dia…` | same | note: chips a few px wider |
-| `Início` time input `14:30` with clock icon, `Duração` select `60 min` with chevron, side by side | same | |
+| `Início` time input `14:30` with clock icon, `Duração` select `60 min` with chevron, side by side | differs - regression | `Início` reads `02:30 PM` (12-hour clock with AM/PM) instead of the capture's 24-hour `14:30`; the summary line still reads `14:30 – 15:30` |
 | `Local` label and chips `Clínica Bela Vista` (selected, light violet dot), `Odonto Centro` (amber dot) on row one, `Consultório Jardins` (teal dot) on row two | same | |
 | summary line `Hoje, 14:30 – 15:30 · Clínica Bela Vista`, centred | same | |
 | full-width violet pill `Salvar` at the bottom of the dialog | same | |
