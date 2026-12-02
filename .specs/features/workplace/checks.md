@@ -181,7 +181,7 @@ Proof: run int | ✓ POST /workplaces refuses a name of invisible characters onl
 ## Handoff
 
 - **Settled mid-build:** none
-- **Dispatched:** Verifier at `e81735b`; screens round 1 at `e81735b` (returned: 4 match)
+- **Dispatched:** Verifier at `e81735b`; screens round 1 at `e81735b` (returned: 4 match); Verifier returned: 6 findings, closed at `1266c2c`; screens round 2 at `b9ac812`
 - **Boundary:** none closed yet
 - **Abandoned:** none
 - **Landing note:** door 3's index became `lower(name collate pg_unicode_fast)` after the Verifier found accented capitals would not collide under a `C` locale; the plan's Landing gains a bullet, the approved row stays.
