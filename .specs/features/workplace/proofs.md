@@ -1,9 +1,9 @@
 # workplace proofs
 
-**HEAD**: 51067d4
+**HEAD**: 67350b4
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 54 pass, 0 fail
+**Result**: 55 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -57,6 +57,7 @@
 | C36 | `run int / ✓ POST /workplaces refuses the same name with decomposed or upper-case accents` | pass |
 | C36 | `run unit / ✓ normaliseWorkplaceName > composes accents and drops invisible format characters` | pass |
 | C37 | `run int / ✓ POST /workplaces refuses a name of invisible characters only` | pass |
+| C38 | `run int / ✓ schema: workplace names collide case-insensitively under a Unicode collation` | pass |
 | Build | `pnpm format:check` | pass |
 | Build | `pnpm lint` | pass |
 | Build | `pnpm typecheck` | pass |
@@ -67,19 +68,19 @@
 `Run e2e` - exit 0
 
 ```
-  ✓  50 [phone] › tests/e2e/workplace.spec.ts:407:1 › a failed setting goes back and says so (979ms)
-  ✓  51 [desktop] › tests/e2e/workplace.spec.ts:336:1 › Ajustes says when it is loading and when it could not load (1.1s)
-  ✓  52 [desktop] › tests/e2e/workplace.spec.ts:366:1 › Agenda settings offer the four lengths and zones with the defaults (704ms)
-  ✓  53 [desktop] › tests/e2e/workplace.spec.ts:382:1 › picking a setting saves it at once (791ms)
-  ✓  54 [desktop] › tests/e2e/workplace.spec.ts:407:1 › a failed setting goes back and says so (787ms)
+  ✓  50 [phone] › tests/e2e/workplace.spec.ts:407:1 › a failed setting goes back and says so (902ms)
+  ✓  51 [desktop] › tests/e2e/workplace.spec.ts:336:1 › Ajustes says when it is loading and when it could not load (1.2s)
+  ✓  52 [desktop] › tests/e2e/workplace.spec.ts:366:1 › Agenda settings offer the four lengths and zones with the defaults (733ms)
+  ✓  53 [desktop] › tests/e2e/workplace.spec.ts:382:1 › picking a setting saves it at once (843ms)
+  ✓  54 [desktop] › tests/e2e/workplace.spec.ts:407:1 › a failed setting goes back and says so (1.2s)
 
-  54 passed (31.8s)
- Container fairy-db-1 Running 
+  54 passed (31.6s)
  Container fairy-oidc-1 Running 
- Container fairy-oidc-1 Waiting 
+ Container fairy-db-1 Running 
  Container fairy-db-1 Waiting 
- Container fairy-oidc-1 Healthy 
+ Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Healthy 
 $ nest build && vite build --config vite.config.mts
 [WebServer] $ dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schema --wait up --strict
 ```
@@ -87,39 +88,39 @@ $ nest build && vite build --config vite.config.mts
 `Run unit` - exit 0
 
 ```
- ✓ |unit| src/server/config/config.test.ts > config > loadConfig names a missing DATABASE_URL 4ms
- ✓ |unit| src/server/config/config.test.ts > config > loadConfig names missing sign-in settings without their values 5ms
- ✓ |unit| src/server/config/config.test.ts > config > loadConfig never prints a malformed DATABASE_URL 2ms
- ✓ |unit| src/shared/workplace.test.ts > workplaceColor follows the fixed palette by creation position 9ms
- ✓ |unit| src/shared/workplace.test.ts > normaliseWorkplaceName > trims and collapses inner whitespace 8ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration is deleted 114ms
+ ✓ |unit| tests/repo/ci-workflow.test.ts > ci workflow runs the eight gates on pull requests 9ms
+ ✓ |unit| src/shared/workplace.test.ts > workplaceColor follows the fixed palette by creation position 12ms
+ ✓ |unit| src/shared/workplace.test.ts > normaliseWorkplaceName > trims and collapses inner whitespace 2ms
  ✓ |unit| src/shared/workplace.test.ts > normaliseWorkplaceName > composes accents and drops invisible format characters 2ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration becomes a symlink 110ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when a new migration is not numbered above the base 133ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate passes when a migration is added 67ms
- ✓ |unit| tests/repo/tenant-slice.test.ts > the hello-world and DEMO_TENANT_ID are gone 353ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration becomes a symlink 122ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when a new migration is not numbered above the base 134ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate passes when a migration is added 75ms
+ ✓ |unit| tests/repo/tenant-slice.test.ts > deploy smoke check expects a signed-out session 91ms
+ ✓ |unit| tests/repo/tenant-slice.test.ts > the hello-world and DEMO_TENANT_ID are gone 425ms
 
  Test Files  11 passed (11)
       Tests  23 passed (23)
-   Start at  21:20:05
-   Duration  1.17s (import 50%, tests 34%, transform 9%, worker 6%)
+   Start at  21:23:05
+   Duration  1.13s (import 50%, tests 37%, worker 7%, transform 7%)
 ```
 
 `Run int` - exit 0
 
 ```
- ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: validation errors list paths and codes without values 6ms
+ ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: validation errors list paths and codes without values 7ms
  ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: other client errors answer bad_request, malformed JSON validation_error 8ms
  ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: unknown routes answer 404 not_found 3ms
 
  Test Files  12 passed (12)
-      Tests  80 passed (80)
-   Start at  21:20:07
-   Duration  24.21s (tests 59%, import 41%, transform 1%)
+      Tests  81 passed (81)
+   Start at  21:23:07
+   Duration  23.94s (tests 60%, import 39%, transform 1%)
 
  Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
  Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
- Container fairy-db-1 Healthy 
- Container fairy-oidc-1 Healthy
+ Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Healthy
 ```
