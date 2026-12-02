@@ -153,6 +153,60 @@ describe('workplaces and settings', () => {
     expect(await storedNames(tenantId)).toEqual(['Clínica Bela Vista']);
   });
 
+  it('an add that starts first but inserts last takes the last position', async () => {
+    const { cookies, tenantId } = await signedIn();
+    const holder = new pg.Client({ connectionString: db.appUrl });
+    await holder.connect();
+    try {
+      await holder.query('begin');
+      await holder.query("select set_config('app.tenant_id', $1, true)", [tenantId]);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const response = await add(cookies, { name: 'Odonto Centro' });
+      expect(response.status).toBe(201);
+      expect(response.body).toMatchObject({ position: 1 });
+
+      await holder.query('select 1 from tenants where id = app_tenant_id() for update');
+      await holder.query('insert into workplaces (id, tenant_id, name) values ($1, $2, $3)', [
+        uuidv7(),
+        tenantId,
+        'Clínica Norte',
+      ]);
+      await holder.query('commit');
+    } finally {
+      await holder.end();
+    }
+    expect(await storedNames(tenantId)).toEqual(['Odonto Centro', 'Clínica Norte']);
+  });
+
+  it('an add waits for one in flight, so its position never changes after the answer', async () => {
+    const { cookies, tenantId } = await signedIn();
+    const holder = new pg.Client({ connectionString: db.appUrl });
+    await holder.connect();
+    try {
+      await holder.query('begin');
+      await holder.query("select set_config('app.tenant_id', $1, true)", [tenantId]);
+      await holder.query('select 1 from tenants where id = app_tenant_id() for update');
+      await holder.query('insert into workplaces (id, tenant_id, name) values ($1, $2, $3)', [
+        uuidv7(),
+        tenantId,
+        'Clínica Norte',
+      ]);
+
+      const racing = add(cookies, { name: 'Odonto Centro' }).then((response) => response);
+      // The API's add waits on the tenant row the open transaction holds.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await holder.query('commit');
+
+      const response = await racing;
+      expect(response.status).toBe(201);
+      expect(response.body).toMatchObject({ position: 2 });
+    } finally {
+      await holder.end();
+    }
+    expect(await storedNames(tenantId)).toEqual(['Clínica Norte', 'Odonto Centro']);
+  });
+
   it("GET /workplaces lists the tenant's workplaces in creation order with positions", async () => {
     const a = await signedIn();
     const b = await signedIn();

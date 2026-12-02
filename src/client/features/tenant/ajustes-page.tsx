@@ -5,7 +5,7 @@ import { fetchSettings, fetchWorkplaces, SETTINGS_KEY, WORKPLACES_KEY } from '..
 import { LoadState } from '../workplace/load-state.js';
 import { LocaisSection } from '../workplace/locais-section.js';
 import { endAllSessions, signedOut } from './api.js';
-import { Topbar } from './topbar.js';
+import { Topbar } from '../../common/topbar.js';
 
 /**
  * Ajustes (captures 18 and 36): LOCAIS without Arquivar (AD-007), AGENDA and CONTA. On the

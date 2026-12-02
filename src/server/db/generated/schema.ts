@@ -145,7 +145,7 @@ export const workplaces = pgTable(
     tenantId: uuid('tenant_id').notNull(),
     name: text().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
-      .defaultNow()
+      .default(sql`clock_timestamp()`)
       .notNull(),
   },
   (table) => [

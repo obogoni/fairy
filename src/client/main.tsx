@@ -7,7 +7,8 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@ta
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { ApiError, signedOut } from './features/tenant/api.js';
+import { ApiError } from './common/api.js';
+import { signedOut } from './features/tenant/api.js';
 import { AjustesPage } from './features/tenant/ajustes-page.js';
 import { EntrarPage } from './features/tenant/entrar-page.js';
 import { RefusalPage } from './features/tenant/refusal-page.js';

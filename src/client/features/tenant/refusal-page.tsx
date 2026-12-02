@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router';
 import type { RefusalReason } from '../../../shared/session.js';
 import { fetchRefusal } from './api.js';
-import { LockMark } from './brand.js';
+import { LockMark } from '../../common/brand.js';
 
 interface RefusalText {
   title: string;

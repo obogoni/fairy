@@ -11,13 +11,15 @@ alter table tenants
 grant update (default_duration_minutes, time_zone) on tenants to fairy_app;
 
 -- Workplaces (door 1). The name is stored normalised: trimmed, inner whitespace collapsed. The
--- colour is not stored: it follows the creation order (created_at, id).
+-- colour is not stored: it follows the creation order (created_at, id). created_at is the insert's
+-- wall clock, not the transaction start, so with the tenant row locked before each insert a
+-- workplace added later always sorts later and an existing colour never moves.
 create table workplaces (
   id uuid primary key,
   tenant_id uuid not null references tenants (id),
   name text not null
     check (char_length(name) between 1 and 60 and name = btrim(name) and name !~ '\s{2,}'),
-  created_at timestamptz not null default now(),
+  created_at timestamptz not null default clock_timestamp(),
   unique (tenant_id, id)
 );
 

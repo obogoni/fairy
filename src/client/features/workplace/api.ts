@@ -8,7 +8,7 @@ import {
   workplaceSchema,
   workplacesResponseSchema,
 } from '../../../shared/workplace.js';
-import { ApiError, call } from '../tenant/api.js';
+import { ApiError, call } from '../../common/api.js';
 
 export const WORKPLACES_KEY = ['workplaces'] as const;
 export const SETTINGS_KEY = ['settings'] as const;

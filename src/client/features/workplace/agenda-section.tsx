@@ -30,6 +30,10 @@ export function AgendaSection({ settings }: { settings: Settings }) {
         );
       }
     },
+    // Overlapping saves can roll back to a stale snapshot; the server's value settles it.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: SETTINGS_KEY });
+    },
   });
 
   const failure = (

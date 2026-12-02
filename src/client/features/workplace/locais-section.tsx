@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { type SubmitEvent, useState } from 'react';
+import { type SubmitEvent, useRef, useState } from 'react';
 import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
 import { createWorkplace, isNameTaken, isSignedOut, WORKPLACES_KEY } from './api.js';
 
@@ -8,6 +8,8 @@ export function LocaisSection({ workplaces }: { workplaces: Workplace[] }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // A double tap reaches the handler twice before the disabled state renders.
+  const sending = useRef(false);
   const create = useMutation({
     mutationFn: createWorkplace,
     onSuccess: (workplace) => {
@@ -21,14 +23,18 @@ export function LocaisSection({ workplaces }: { workplaces: Workplace[] }) {
         setError('Não foi possível salvar. Tente de novo.');
       }
     },
+    onSettled: () => {
+      sending.current = false;
+    },
   });
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (create.isPending || name.trim() === '') {
+    if (sending.current || name.trim() === '') {
       return;
     }
     setError(null);
+    sending.current = true;
     create.mutate(name);
   }
 

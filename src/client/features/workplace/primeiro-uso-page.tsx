@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type SubmitEvent, useRef, useState } from 'react';
 import { Navigate } from 'react-router';
 import type { Workplace } from '../../../shared/workplace.js';
-import { ToothMark } from '../tenant/brand.js';
+import { ToothMark } from '../../common/brand.js';
 import {
   createWorkplace,
   fetchWorkplaces,

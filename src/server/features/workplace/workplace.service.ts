@@ -33,6 +33,8 @@ export class WorkplaceService {
     const id = uuidv7();
     try {
       return await this.tenantDb.withTenant(tenantId, async (tx) => {
+        // Adds of one tenant take turns, so creation order is commit order and positions hold.
+        await tx.execute(sql`select 1 from tenants where id = app_tenant_id() for update`);
         await tx.insert(workplaces).values({ id, tenantId, name });
         const created = (await listIn(tx)).find((workplace) => workplace.id === id);
         if (created === undefined) {

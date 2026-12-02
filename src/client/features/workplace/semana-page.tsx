@@ -1,4 +1,4 @@
-import { Topbar } from '../tenant/topbar.js';
+import { Topbar } from '../../common/topbar.js';
 
 /** The week, a placeholder until Agenda (#8) builds it (AD-006). */
 export function SemanaPage() {

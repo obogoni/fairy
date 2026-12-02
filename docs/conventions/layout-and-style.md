@@ -20,6 +20,7 @@ src/
     features/<slice>/   <slice>.module.ts, .controller.ts, .service.ts
   client/
     main.tsx
+    common/             API client, brand marks, header: used by more than one slice
     features/<slice>/   screens and hooks of one slice
   shared/               Zod schemas and types used by both sides
 db/migrations/          NNNN_name.sql (migrations-and-ids.md)
@@ -30,6 +31,7 @@ tests/e2e/              Playwright
 
 - Group code by slice (`tenant`, `workplace`, `appointment`, `agenda`), not by layer.
 - `client/` and `server/` never import each other. Both may import `shared/`.
+- A client slice may import `client/common/`; `common/` imports no slice.
 - Unit and integration tests sit next to the code they test.
 
 ## Style
