@@ -119,3 +119,7 @@ jobs:
           body=$(curl -fsS --retry 5 --retry-all-errors --max-time 10 https://fairy.obogoni.dev/session)
           echo "GET /session: $body"
           test "$body" = '{"tenantId":null}'
+          # The workplace routes are registered and need a session.
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --retry 5 --max-time 10 https://fairy.obogoni.dev/workplaces)
+          echo "GET /workplaces: $status"
+          test "$status" = 401

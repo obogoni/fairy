@@ -295,8 +295,8 @@ Hard to reverse. Slices cite them by code.
 | Slice | Delivers | Status |
 |---|---|---|
 | [Tenant](#tenant) | an invited dentist signs in to a deployed, isolated tenant | built in #5 |
-| [Workplace](#workplace) | first use and the dentist's settings | ready to plan after Tenant |
-| [Appointment](#appointment) | booking that replaces writing a line | waits on the slice before it |
+| [Workplace](#workplace) | first use and the dentist's settings | built in #6 |
+| [Appointment](#appointment) | booking that replaces writing a line | ready to plan after Workplace |
 | [Agenda](#agenda) | today and the week across workplaces | waits on the slice before it |
 | [Appointment changes](#appointment-changes) | move, cancel, faltou and archive | waits on the slice before it |
 
@@ -384,7 +384,7 @@ sequenceDiagram
 ### Workplace
 
 > **Delivers:** a first workplace in one step, and two settings.
-> **Status:** blocked by Conventions, Agenda screens · **Applies:** D1 (One dentist per tenant), D2 (Postgres isolates tenants), D5 (Clock time as agreed), D10 (A web app, phone first, desktop considered) · **Depends on:** Tenant · **Screens:** first use, settings, [drawn](../docs/design/agenda-screens/README.md#screens-by-state)
+> **Status:** built in #6 · **Applies:** D1 (One dentist per tenant), D2 (Postgres isolates tenants), D5 (Clock time as agreed), D10 (A web app, phone first, desktop considered) · **Depends on:** Tenant · **Screens:** first use, settings, [drawn](../docs/design/agenda-screens/README.md#screens-by-state)
 
 **Behaviour**
 

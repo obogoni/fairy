@@ -8,6 +8,8 @@ import {
   text,
   timestamp,
   index,
+  smallint,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
@@ -73,28 +75,6 @@ export const greetings = pgTable(
   ],
 );
 
-export const tenants = pgTable(
-  'tenants',
-  {
-    id: uuid().primaryKey().notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
-      .defaultNow()
-      .notNull(),
-    googleSubject: text('google_subject'),
-    email: text(),
-  },
-  (table) => [
-    unique('tenants_google_subject_key').on(table.googleSubject),
-    pgPolicy('tenant_isolation', {
-      as: 'permissive',
-      for: 'all',
-      to: ['public'],
-      using: sql`(id = app_tenant_id())`,
-      withCheck: sql`(id = app_tenant_id())`,
-    }),
-  ],
-);
-
 export const sessions = pgTable(
   'sessions',
   {
@@ -123,5 +103,69 @@ export const sessions = pgTable(
       withCheck: sql`(tenant_id = app_tenant_id())`,
     }),
     check('sessions_token_hash_check', sql`token_hash ~ '^[0-9a-f]{64}$'::text`),
+  ],
+);
+
+export const tenants = pgTable(
+  'tenants',
+  {
+    id: uuid().primaryKey().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+    googleSubject: text('google_subject'),
+    email: text(),
+    defaultDurationMinutes: smallint('default_duration_minutes').default(60).notNull(),
+    timeZone: text('time_zone').default('America/Sao_Paulo').notNull(),
+  },
+  (table) => [
+    unique('tenants_google_subject_key').on(table.googleSubject),
+    pgPolicy('tenant_isolation', {
+      as: 'permissive',
+      for: 'all',
+      to: ['public'],
+      using: sql`(id = app_tenant_id())`,
+      withCheck: sql`(id = app_tenant_id())`,
+    }),
+    check(
+      'tenants_default_duration_minutes_check',
+      sql`default_duration_minutes = ANY (ARRAY[30, 45, 60, 90])`,
+    ),
+    check(
+      'tenants_time_zone_check',
+      sql`time_zone = ANY (ARRAY['America/Sao_Paulo'::text, 'America/Manaus'::text, 'America/Rio_Branco'::text, 'America/Noronha'::text])`,
+    ),
+  ],
+);
+
+export const workplaces = pgTable(
+  'workplaces',
+  {
+    id: uuid().primaryKey().notNull(),
+    tenantId: uuid('tenant_id').notNull(),
+    name: text().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex('workplaces_tenant_name').using('btree', sql`tenant_id`, sql`lower(name)`),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: 'workplaces_tenant_id_fkey',
+    }),
+    unique('workplaces_tenant_id_id_key').on(table.tenantId, table.id),
+    pgPolicy('tenant_isolation', {
+      as: 'permissive',
+      for: 'all',
+      to: ['public'],
+      using: sql`(tenant_id = app_tenant_id())`,
+      withCheck: sql`(tenant_id = app_tenant_id())`,
+    }),
+    check(
+      'workplaces_name_check',
+      sql`((char_length(name) >= 1) AND (char_length(name) <= 60)) AND (name = btrim(name)) AND (name !~ '\s{2,}'::text)`,
+    ),
   ],
 );

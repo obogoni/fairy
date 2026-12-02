@@ -50,7 +50,7 @@ test('invitation_taken shows its own text', async ({ page, browser }) => {
   const first = await newContext(browser);
   const firstPage = await first.newPage();
   await signIn(firstPage, owner);
-  await expect(firstPage.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
+  await expect(firstPage.getByRole('heading', { name: 'Onde você atende?' })).toBeVisible();
   await first.close();
 
   await signIn(page, { ...owner, sub: `${owner.sub}-outra` });
@@ -72,7 +72,7 @@ test('Entrar com outra conta starts sign-in again', async ({ page }) => {
   await page.getByRole('link', { name: 'Entrar com outra conta' }).click();
   await expect(page).toHaveURL(/\/google\/authorize\?.*prompt=select_account/);
   await signInAtIssuer(page, invited);
-  await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Onde você atende?' })).toBeVisible();
 });
 
 test('reloading the refusal shows Entrar', async ({ page }) => {

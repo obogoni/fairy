@@ -244,3 +244,87 @@ describe('tenant isolation of sign-in data as fairy_app', () => {
     });
   });
 });
+
+describe('tenant isolation of workplaces and settings as fairy_app', () => {
+  const tenantA = randomUUID();
+  const tenantB = randomUUID();
+  const workplaceB = randomUUID();
+  let app: pg.Client;
+  let owner: pg.Client;
+
+  beforeAll(async () => {
+    owner = new pg.Client({ connectionString: db.ownerUrl });
+    await owner.connect();
+    for (const [tenant, workplace, name] of [
+      [tenantA, randomUUID(), 'Clínica A'],
+      [tenantB, workplaceB, 'Clínica B'],
+    ] as const) {
+      await owner.query('insert into tenants (id, google_subject) values ($1, $2)', [
+        tenant,
+        `sub-${tenant}`,
+      ]);
+      await owner.query('insert into workplaces (id, tenant_id, name) values ($1, $2, $3)', [
+        workplace,
+        tenant,
+        name,
+      ]);
+    }
+    app = new pg.Client({ connectionString: db.appUrl });
+    await app.connect();
+  });
+
+  afterAll(async () => {
+    await app.end();
+    await owner.end();
+  });
+
+  it('isolation: tenant A reads only its own workplaces', async () => {
+    await asTenant(app, tenantA, async () => {
+      const all = await app.query<{ tenant_id: string; name: string }>(
+        'select tenant_id, name from workplaces',
+      );
+      expect(all.rows).toEqual([{ tenant_id: tenantA, name: 'Clínica A' }]);
+      const ofB = await app.query('select * from workplaces where tenant_id = $1', [tenantB]);
+      expect(ofB.rowCount).toBe(0);
+    });
+    // With no tenant set, rows exist (Clínica B at least) and none are visible.
+    const none = await app.query('select * from workplaces');
+    expect(none.rowCount).toBe(0);
+  });
+
+  it("isolation: tenant A cannot write tenant B's workplaces or settings", async () => {
+    await asTenant(app, tenantA, async () => {
+      await expect(
+        app.query("update workplaces set name = 'hacked' where id = $1", [workplaceB]),
+      ).rejects.toMatchObject({ code: '42501' });
+    });
+    await asTenant(app, tenantA, async () => {
+      await expect(
+        app.query('delete from workplaces where id = $1', [workplaceB]),
+      ).rejects.toMatchObject({ code: '42501' });
+    });
+    await asTenant(app, tenantA, async () => {
+      await expect(
+        app.query('insert into workplaces (id, tenant_id, name) values ($1, $2, $3)', [
+          randomUUID(),
+          tenantB,
+          'Planted',
+        ]),
+      ).rejects.toMatchObject({ code: '42501' });
+    });
+    await asTenant(app, tenantA, async () => {
+      const settings = await app.query(
+        "update tenants set default_duration_minutes = 30, time_zone = 'America/Manaus' where id = $1",
+        [tenantB],
+      );
+      expect(settings.rowCount).toBe(0);
+    });
+    const after = await owner.query<{ names: string[]; duration: number; zone: string }>(
+      `select array(select name from workplaces where tenant_id = t.id) as names,
+              t.default_duration_minutes as duration, t.time_zone as zone
+       from tenants t where t.id = $1`,
+      [tenantB],
+    );
+    expect(after.rows).toEqual([{ names: ['Clínica B'], duration: 60, zone: 'America/Sao_Paulo' }]);
+  });
+});

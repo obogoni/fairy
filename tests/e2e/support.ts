@@ -19,7 +19,9 @@ export const test = base.extend({
   },
 });
 
-export { expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+
+export { expect };
 
 export async function newContext(browser: Browser): Promise<BrowserContext> {
   return browser.newContext({ extraHTTPHeaders: { 'CF-Connecting-IP': randomAddress() } });
@@ -80,4 +82,11 @@ export async function signIn(page: Page, identity: Identity, path = '/'): Promis
   await page.goto(path);
   await page.getByRole('link', { name: 'Entrar com Google' }).click();
   await signInAtIssuer(page, identity);
+}
+
+/** Primeiro uso: names the first workplace and waits for the week. */
+export async function nameFirstWorkplace(page: Page, name: string): Promise<void> {
+  await page.getByLabel('Nome do local').fill(name);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByRole('heading', { name: 'Sua semana' })).toBeVisible();
 }
