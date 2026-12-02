@@ -1,6 +1,6 @@
 # workplace proofs
 
-**HEAD**: b9ac812
+**HEAD**: 51067d4
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 54 pass, 0 fail
@@ -67,19 +67,19 @@
 `Run e2e` - exit 0
 
 ```
-  ✓  50 [phone] › tests/e2e/workplace.spec.ts:407:1 › a failed setting goes back and says so (976ms)
-  ✓  51 [desktop] › tests/e2e/workplace.spec.ts:336:1 › Ajustes says when it is loading and when it could not load (1.2s)
-  ✓  52 [desktop] › tests/e2e/workplace.spec.ts:366:1 › Agenda settings offer the four lengths and zones with the defaults (698ms)
-  ✓  53 [desktop] › tests/e2e/workplace.spec.ts:382:1 › picking a setting saves it at once (935ms)
-  ✓  54 [desktop] › tests/e2e/workplace.spec.ts:407:1 › a failed setting goes back and says so (759ms)
+  ✓  50 [phone] › tests/e2e/workplace.spec.ts:407:1 › a failed setting goes back and says so (979ms)
+  ✓  51 [desktop] › tests/e2e/workplace.spec.ts:336:1 › Ajustes says when it is loading and when it could not load (1.1s)
+  ✓  52 [desktop] › tests/e2e/workplace.spec.ts:366:1 › Agenda settings offer the four lengths and zones with the defaults (704ms)
+  ✓  53 [desktop] › tests/e2e/workplace.spec.ts:382:1 › picking a setting saves it at once (791ms)
+  ✓  54 [desktop] › tests/e2e/workplace.spec.ts:407:1 › a failed setting goes back and says so (787ms)
 
-  54 passed (33.7s)
- Container fairy-oidc-1 Running 
+  54 passed (31.8s)
  Container fairy-db-1 Running 
+ Container fairy-oidc-1 Running 
  Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Waiting 
- Container fairy-db-1 Healthy 
  Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Healthy 
 $ nest build && vite build --config vite.config.mts
 [WebServer] $ dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schema --wait up --strict
 ```
@@ -87,21 +87,21 @@ $ nest build && vite build --config vite.config.mts
 `Run unit` - exit 0
 
 ```
+ ✓ |unit| src/server/config/config.test.ts > config > loadConfig names a missing DATABASE_URL 4ms
+ ✓ |unit| src/server/config/config.test.ts > config > loadConfig names missing sign-in settings without their values 5ms
  ✓ |unit| src/server/config/config.test.ts > config > loadConfig never prints a malformed DATABASE_URL 2ms
- ✓ |unit| src/shared/workplace.test.ts > workplaceColor follows the fixed palette by creation position 10ms
+ ✓ |unit| src/shared/workplace.test.ts > workplaceColor follows the fixed palette by creation position 9ms
  ✓ |unit| src/shared/workplace.test.ts > normaliseWorkplaceName > trims and collapses inner whitespace 8ms
  ✓ |unit| src/shared/workplace.test.ts > normaliseWorkplaceName > composes accents and drops invisible format characters 2ms
- ✓ |unit| src/client/features/workplace/settings-options.test.ts > settings options map each label to its stored value 8ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration becomes a symlink 116ms
- ✓ |unit| tests/repo/tenant-slice.test.ts > deploy smoke check expects a signed-out session 90ms
- ✓ |unit| tests/repo/tenant-slice.test.ts > the hello-world and DEMO_TENANT_ID are gone 424ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when a new migration is not numbered above the base 153ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate passes when a migration is added 71ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when an existing migration becomes a symlink 110ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when a new migration is not numbered above the base 133ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate passes when a migration is added 67ms
+ ✓ |unit| tests/repo/tenant-slice.test.ts > the hello-world and DEMO_TENANT_ID are gone 353ms
 
  Test Files  11 passed (11)
       Tests  23 passed (23)
-   Start at  21:18:15
-   Duration  1.23s (import 51%, tests 32%, worker 10%, transform 7%)
+   Start at  21:20:05
+   Duration  1.17s (import 50%, tests 34%, transform 9%, worker 6%)
 ```
 
 `Run int` - exit 0
@@ -113,13 +113,13 @@ $ nest build && vite build --config vite.config.mts
 
  Test Files  12 passed (12)
       Tests  80 passed (80)
-   Start at  21:18:18
-   Duration  24.37s (tests 59%, import 40%, transform 1%)
+   Start at  21:20:07
+   Duration  24.21s (tests 59%, import 41%, transform 1%)
 
  Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
  Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
- Container fairy-oidc-1 Healthy 
- Container fairy-db-1 Healthy
+ Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Healthy
 ```
