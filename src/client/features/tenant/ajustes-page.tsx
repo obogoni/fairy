@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { forgetBooking } from '../appointment/draft.js';
 import { AgendaSection } from '../workplace/agenda-section.js';
 import { fetchSettings, fetchWorkplaces, SETTINGS_KEY, WORKPLACES_KEY } from '../workplace/api.js';
 import { LoadState } from '../workplace/load-state.js';
@@ -9,7 +10,7 @@ import { Topbar } from '../../common/topbar.js';
 
 /**
  * Ajustes (captures 18 and 36): LOCAIS without Arquivar (AD-007), AGENDA and CONTA. On the
- * desktop, the header keeps the logo and the Ajustes button (AD-005).
+ * desktop, the header shows the logo, "+ Agendar" and the Ajustes button (AD-010).
  */
 export function AjustesPage() {
   const queryClient = useQueryClient();
@@ -18,6 +19,7 @@ export function AjustesPage() {
   const signOut = useMutation({
     mutationFn: endAllSessions,
     onSuccess: () => {
+      forgetBooking();
       signedOut(queryClient);
     },
   });

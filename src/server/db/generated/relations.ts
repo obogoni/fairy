@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm/relations';
-import { tenants, invitations, greetings, sessions, workplaces } from './schema';
+import { tenants, invitations, greetings, sessions, workplaces, appointments } from './schema';
 
 export const invitationsRelations = relations(invitations, ({ one }) => ({
   tenant: one(tenants, {
@@ -13,6 +13,7 @@ export const tenantsRelations = relations(tenants, ({ many }) => ({
   greetings: many(greetings),
   sessions: many(sessions),
   workplaces: many(workplaces),
+  appointments: many(appointments),
 }));
 
 export const greetingsRelations = relations(greetings, ({ one }) => ({
@@ -29,9 +30,21 @@ export const sessionsRelations = relations(sessions, ({ one }) => ({
   }),
 }));
 
-export const workplacesRelations = relations(workplaces, ({ one }) => ({
+export const workplacesRelations = relations(workplaces, ({ one, many }) => ({
   tenant: one(tenants, {
     fields: [workplaces.tenantId],
     references: [tenants.id],
+  }),
+  appointments: many(appointments),
+}));
+
+export const appointmentsRelations = relations(appointments, ({ one }) => ({
+  tenant: one(tenants, {
+    fields: [appointments.tenantId],
+    references: [tenants.id],
+  }),
+  workplace: one(workplaces, {
+    fields: [appointments.tenantId],
+    references: [workplaces.id],
   }),
 }));

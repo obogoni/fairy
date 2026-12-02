@@ -93,13 +93,14 @@ test('Continuar saves the first workplace and opens the week', async ({ page }) 
   await page.getByLabel('Nome do local').fill('Clínica Bela Vista');
   await page.getByRole('button', { name: 'Continuar' }).click();
 
+  // The day list of today (AD-009), with "+ Agendar" and no "Cancelados" (AD-010).
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Sua semana' })).toBeVisible();
-  await expect(page.getByText('Sua agenda aparece aqui em breve.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
+  await expect(page.getByText('Nenhuma consulta neste dia.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Siso, ir para a agenda' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ajustes' })).toBeVisible();
   await expect(page.getByText('Cancelados')).toHaveCount(0);
-  await expect(page.getByText('Agendar')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Agendar', exact: true }).first()).toBeVisible();
   expect(await storedWorkplaces(identity)).toEqual(['Clínica Bela Vista']);
 });
 
@@ -110,7 +111,7 @@ test('with a workplace Primeiro uso redirects to the week', async ({ page }) => 
   await page.goto('/primeiro-uso');
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Sua semana' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
 });
 
 test('Continuar with a blank name sends nothing', async ({ page }) => {
@@ -151,7 +152,7 @@ test('a resent first workplace answered 409 still opens the week', async ({ page
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Sua semana' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
   expect(await storedWorkplaces(identity)).toEqual(['Clínica Bela Vista']);
 });
 
@@ -199,7 +200,7 @@ test('a double tap on Continuar sends once', async ({ page }) => {
   await expect(button).toBeDisabled();
   release();
 
-  await expect(page.getByRole('heading', { name: 'Sua semana' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
   expect(posts()).toBe(1);
   expect(await storedWorkplaces(identity)).toEqual(['Clínica Bela Vista']);
 });
@@ -228,10 +229,15 @@ test('Ajustes shows Locais, Agenda and Conta without Arquivar', async ({ page })
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Conta' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sair de todos os aparelhos' })).toBeVisible();
-  // AD-007 and AD-005.
+  // AD-007 and AD-010: "+ Agendar" in the desktop header, never "Cancelados".
   await expect(page.getByText('Arquivar')).toHaveCount(0);
   await expect(page.getByText('Cancelados')).toHaveCount(0);
-  await expect(page.getByText('Agendar')).toHaveCount(0);
+  const agendar = page.getByRole('link', { name: 'Agendar', exact: true });
+  if (test.info().project.name === 'desktop') {
+    await expect(agendar).toBeVisible();
+  } else {
+    await expect(agendar).toBeHidden();
+  }
 });
 
 test('Agenda on Ajustes opens the week', async ({ page }) => {
@@ -240,7 +246,7 @@ test('Agenda on Ajustes opens the week', async ({ page }) => {
   await page.getByRole('link', { name: 'Agenda', exact: true }).click();
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Sua semana' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
 });
 
 test('Locais lists workplaces in creation order with their colours', async ({ page }) => {

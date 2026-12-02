@@ -29,3 +29,10 @@ describe('normaliseWorkplaceName', () => {
     expect(normaliseWorkplaceName('Odonto\u200b Centro\ufeff')).toBe('Odonto Centro');
   });
 });
+
+it('normaliseTypedName drops control characters and keeps tabs as spaces', () => {
+  expect(normaliseWorkplaceName('Ana\u0000Souza')).toBe('AnaSouza');
+  expect(normaliseWorkplaceName('Ana\u0000 \u0007Souza')).toBe('Ana Souza');
+  expect(normaliseWorkplaceName('Ana\tSouza\r\n')).toBe('Ana Souza');
+  expect(normaliseWorkplaceName('\u0000\u001f\u007f')).toBe('');
+});

@@ -296,7 +296,7 @@ Hard to reverse. Slices cite them by code.
 |---|---|---|
 | [Tenant](#tenant) | an invited dentist signs in to a deployed, isolated tenant | built in #5 |
 | [Workplace](#workplace) | first use and the dentist's settings | built in #6 |
-| [Appointment](#appointment) | booking that replaces writing a line | ready to plan after Workplace |
+| [Appointment](#appointment) | booking that replaces writing a line | built in #7 |
 | [Agenda](#agenda) | today and the week across workplaces | waits on the slice before it |
 | [Appointment changes](#appointment-changes) | move, cancel, faltou and archive | waits on the slice before it |
 
@@ -415,7 +415,7 @@ New record `workplaces`. `tenants` gains the two settings.
 ### Appointment
 
 > **Delivers:** booking while talking to the patient.
-> **Status:** blocked by Conventions, Agenda screens · **Applies:** D2 (Postgres isolates tenants), D4 (Patient data stays in the database), D5 (Clock time as agreed), D6 (One submission, one appointment), D7 (Overlaps are allowed), D10 (A web app, phone first, desktop considered) · **Depends on:** Workplace · **Screens:** booking, overlap warning, plain day list, [drawn](../docs/design/agenda-screens/README.md#screens-by-state)
+> **Status:** built in #7 · **Applies:** D2 (Postgres isolates tenants), D4 (Patient data stays in the database), D5 (Clock time as agreed), D6 (One submission, one appointment), D7 (Overlaps are allowed), D10 (A web app, phone first, desktop considered) · **Depends on:** Workplace · **Screens:** booking, overlap warning, plain day list, [drawn](../docs/design/agenda-screens/README.md#screens-by-state)
 
 **Behaviour**
 

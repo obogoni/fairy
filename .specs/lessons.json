@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 16,
+  "next_id": 25,
   "lessons": [
     {
       "id": "L-001",
@@ -274,6 +274,168 @@
       ],
       "created": "2026-12-02T00:24:53Z",
       "last_seen": "2026-12-02T00:24:53Z"
+    },
+    {
+      "id": "L-016",
+      "key": "weak_test::pin the browser clock in any e2e test that asserts a dated label a literal date turns red when the real calendar reaches it",
+      "text": "Pin the browser clock in any e2e test that asserts a dated label; a literal date turns red when the real calendar reaches it.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "appointment"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C3/C6/C11 tests/e2e/appointment.spec.ts (Verifier finding 1) (e2e)"
+      ],
+      "created": "2026-12-02T03:19:42Z",
+      "last_seen": "2026-12-02T03:19:42Z"
+    },
+    {
+      "id": "L-017",
+      "key": "ac_gap::strip or refuse control characters such as nul in typed text before it reaches postgres which refuses nul with a 500",
+      "text": "Strip or refuse control characters such as NUL in typed text before it reaches Postgres, which refuses NUL with a 500.",
+      "signal": "ac_gap",
+      "scope": "validation",
+      "status": "candidate",
+      "features": [
+        "appointment"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/shared/text.ts normaliseTypedName (Verifier finding 2) (validation)"
+      ],
+      "created": "2026-12-02T03:19:43Z",
+      "last_seen": "2026-12-02T03:19:43Z"
+    },
+    {
+      "id": "L-018",
+      "key": "weak_test::scope a loading state assertion to the region that loads a page wide role query matches any other loader with the same text",
+      "text": "Scope a loading-state assertion to the region that loads; a page-wide role query matches any other loader with the same text.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "appointment"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C4 tests/e2e/appointment.spec.ts loader (Verifier finding 3) (e2e)"
+      ],
+      "created": "2026-12-02T03:19:43Z",
+      "last_seen": "2026-12-02T03:19:43Z"
+    },
+    {
+      "id": "L-019",
+      "key": "weak_test::prove a time zone rule at an instant where the zone s date differs from the browser s utc date",
+      "text": "Prove a time-zone rule at an instant where the zone's date differs from the browser's UTC date.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "appointment"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C1 tests/e2e/appointment.spec.ts (Verifier finding 4) (e2e)"
+      ],
+      "created": "2026-12-02T03:19:43Z",
+      "last_seen": "2026-12-02T03:19:43Z"
+    },
+    {
+      "id": "L-020",
+      "key": "weak_test::prove a tie break order with rows whose insertion and id order are the reverse of the expected order",
+      "text": "Prove a tie-break order with rows whose insertion and id order are the reverse of the expected order.",
+      "signal": "weak_test",
+      "scope": "ordering",
+      "status": "candidate",
+      "features": [
+        "appointment"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C35 appointment.int.test.ts tie-break (Verifier finding 5) (ordering)"
+      ],
+      "created": "2026-12-02T03:19:43Z",
+      "last_seen": "2026-12-02T03:19:43Z"
+    },
+    {
+      "id": "L-021",
+      "key": "weak_test::exercise every control a rule names not the first one a double tap rule over three buttons needs three gestures",
+      "text": "Exercise every control a rule names, not the first one; a double-tap rule over three buttons needs three gestures.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "appointment"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C16 tests/e2e/appointment.spec.ts double tap (Verifier finding 6) (e2e)"
+      ],
+      "created": "2026-12-02T03:19:43Z",
+      "last_seen": "2026-12-02T03:19:43Z"
+    },
+    {
+      "id": "L-022",
+      "key": "ac_gap::validate on the client with the same normaliser the server uses so a value the server reads as blank gets the field s own message",
+      "text": "Validate on the client with the same normaliser the server uses, so a value the server reads as blank gets the field's own message.",
+      "signal": "ac_gap",
+      "scope": "validation",
+      "status": "candidate",
+      "features": [
+        "appointment"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "booking-page.tsx blank-name check (Verifier finding 7) (validation)"
+      ],
+      "created": "2026-12-02T03:19:43Z",
+      "last_seen": "2026-12-02T03:19:43Z"
+    },
+    {
+      "id": "L-023",
+      "key": "weak_test::name a proof for every clause of a check s claim a clause proven elsewhere but not listed goes unchecked",
+      "text": "Name a proof for every clause of a check's claim; a clause proven elsewhere but not listed goes unchecked.",
+      "signal": "weak_test",
+      "scope": "schema",
+      "status": "candidate",
+      "features": [
+        "appointment"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C37 checks.md proofs (Verifier finding 8) (schema)"
+      ],
+      "created": "2026-12-02T03:19:43Z",
+      "last_seen": "2026-12-02T03:19:43Z"
+    },
+    {
+      "id": "L-024",
+      "key": "ac_gap::while a request is in flight disable every control that leaves its screen not only the one that sent it",
+      "text": "While a request is in flight, disable every control that leaves its screen, not only the one that sent it.",
+      "signal": "ac_gap",
+      "scope": "ui-state",
+      "status": "candidate",
+      "features": [
+        "appointment"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "sheets.tsx back buttons while busy (Verifier finding 9) (ui-state)"
+      ],
+      "created": "2026-12-02T03:19:43Z",
+      "last_seen": "2026-12-02T03:19:43Z"
     }
   ]
 }

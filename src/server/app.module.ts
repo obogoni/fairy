@@ -7,6 +7,7 @@ import { NoStoreInterceptor } from './common/no-store.interceptor.js';
 import { ProblemFilter } from './common/problem.filter.js';
 import type { AppConfig } from './config/config.js';
 import { DbModule } from './db/db.module.js';
+import { AppointmentModule } from './features/appointment/appointment.module.js';
 import { HealthModule } from './features/health/health.module.js';
 import { SpaModule } from './features/spa/spa.module.js';
 import { TenantModule } from './features/tenant/tenant.module.js';
@@ -35,6 +36,7 @@ export class AppModule {
         HealthModule,
         TenantModule,
         WorkplaceModule,
+        AppointmentModule,
         // Last: its catch-all GET must not shadow any API route.
         SpaModule,
       ],

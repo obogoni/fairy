@@ -5,7 +5,9 @@ import { z } from 'zod';
  * `validation_error` is a 400: the request's content is invalid. `bad_request` is any other 4xx
  * Fairy doesn't handle on purpose, such as a body over the size limit (413). `unauthorized` is a
  * request with no live session (401); `too_many_requests` is over a route's rate limit (429).
- * `workplace_name_taken` is a workplace name the tenant already has (409, AD-008).
+ * `workplace_name_taken` is a workplace name the tenant already has (409, AD-008). `overlap` is a
+ * booking whose time intersects others at any workplace (409, D7): nothing was saved, and its
+ * `collisions` member lists them (`overlapProblemSchema` in appointment.ts).
  */
 export const problemTypes = [
   'validation_error',
@@ -14,6 +16,7 @@ export const problemTypes = [
   'not_found',
   'too_many_requests',
   'workplace_name_taken',
+  'overlap',
   'service_unavailable',
   'internal_error',
 ] as const;

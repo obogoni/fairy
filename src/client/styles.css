@@ -378,7 +378,7 @@ p {
   cursor: pointer;
 }
 
-/* The week shows its header on the phone too. */
+/* The day list shows its header on the phone too. */
 .topbar--always {
   display: flex;
   align-items: center;
@@ -409,6 +409,28 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.button--dark {
+  background: var(--indigo);
+  border: none;
+  color: #ffffff;
+}
+
+.button--outline {
+  background: transparent;
+  border: 1.5px solid var(--border);
+  color: var(--indigo);
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* "+ Agendar" in the header: the desktop only; the phone has the floating one (AD-010). */
+.topbar__agendar {
+  display: none;
 }
 
 @media (min-width: 768px) {
@@ -475,5 +497,24 @@ p {
 
   .topbar--always {
     padding: 0;
+  }
+
+  /* The header's "+ Agendar"; the floating one is the phone's (AD-010). */
+  .topbar__agendar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 22px;
+    border-radius: 24px;
+    background: var(--indigo);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .topbar__agendar:hover {
+    color: #ffffff;
   }
 }

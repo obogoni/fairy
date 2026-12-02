@@ -104,6 +104,60 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: Verifier finding 5, checks.md C30 (checks)
 - last seen: 2026-12-02T00:24:53Z
 
+### L-016 - Pin the browser clock in any e2e test that asserts a dated label; a literal date turns red when the real calendar reaches it.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: appointment
+- evidence: C3/C6/C11 tests/e2e/appointment.spec.ts (Verifier finding 1) (e2e)
+- last seen: 2026-12-02T03:19:42Z
+
+### L-017 - Strip or refuse control characters such as NUL in typed text before it reaches Postgres, which refuses NUL with a 500.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `validation` · harmful: 0
+- features: appointment
+- evidence: src/shared/text.ts normaliseTypedName (Verifier finding 2) (validation)
+- last seen: 2026-12-02T03:19:43Z
+
+### L-018 - Scope a loading-state assertion to the region that loads; a page-wide role query matches any other loader with the same text.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: appointment
+- evidence: C4 tests/e2e/appointment.spec.ts loader (Verifier finding 3) (e2e)
+- last seen: 2026-12-02T03:19:43Z
+
+### L-019 - Prove a time-zone rule at an instant where the zone's date differs from the browser's UTC date.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: appointment
+- evidence: C1 tests/e2e/appointment.spec.ts (Verifier finding 4) (e2e)
+- last seen: 2026-12-02T03:19:43Z
+
+### L-020 - Prove a tie-break order with rows whose insertion and id order are the reverse of the expected order.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `ordering` · harmful: 0
+- features: appointment
+- evidence: C35 appointment.int.test.ts tie-break (Verifier finding 5) (ordering)
+- last seen: 2026-12-02T03:19:43Z
+
+### L-021 - Exercise every control a rule names, not the first one; a double-tap rule over three buttons needs three gestures.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: appointment
+- evidence: C16 tests/e2e/appointment.spec.ts double tap (Verifier finding 6) (e2e)
+- last seen: 2026-12-02T03:19:43Z
+
+### L-022 - Validate on the client with the same normaliser the server uses, so a value the server reads as blank gets the field's own message.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `validation` · harmful: 0
+- features: appointment
+- evidence: booking-page.tsx blank-name check (Verifier finding 7) (validation)
+- last seen: 2026-12-02T03:19:43Z
+
+### L-023 - Name a proof for every clause of a check's claim; a clause proven elsewhere but not listed goes unchecked.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `schema` · harmful: 0
+- features: appointment
+- evidence: C37 checks.md proofs (Verifier finding 8) (schema)
+- last seen: 2026-12-02T03:19:43Z
+
+### L-024 - While a request is in flight, disable every control that leaves its screen, not only the one that sent it.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `ui-state` · harmful: 0
+- features: appointment
+- evidence: sheets.tsx back buttons while busy (Verifier finding 9) (ui-state)
+- last seen: 2026-12-02T03:19:43Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

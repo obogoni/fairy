@@ -123,3 +123,7 @@ jobs:
           status=$(curl -sS -o /dev/null -w '%{http_code}' --retry 5 --max-time 10 https://fairy.obogoni.dev/workplaces)
           echo "GET /workplaces: $status"
           test "$status" = 401
+          # The appointment routes are registered and need a session.
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --retry 5 --max-time 10 'https://fairy.obogoni.dev/appointments?from=2026-12-02&to=2026-12-02')
+          echo "GET /appointments: $status"
+          test "$status" = 401

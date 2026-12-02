@@ -1,4 +1,5 @@
 import { Body, Controller, Headers, Inject, Post } from '@nestjs/common';
+import { sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
@@ -43,6 +44,29 @@ export class CanaryController {
       await tx
         .insert(greetings)
         .values({ id: uuidv7(), tenantId: tenant, message: body.name.repeat(50) });
+    });
+  }
+
+  /**
+   * Check violation on `appointments`: a phone the column refuses, beside a patient name. The API's
+   * schema refuses it first, so only this route reaches the database's check with it.
+   */
+  @Post('appointment-check')
+  async appointmentCheck(
+    @Body() body: { name: string; phone: string },
+    @Headers('x-test-tenant') tenant: string,
+  ) {
+    await this.tenantDb.withTenant(tenant, async (tx) => {
+      const workplace = uuidv7();
+      await tx.execute(
+        sql`insert into workplaces (id, tenant_id, name) values (${workplace}, ${tenant}, ${uuidv7()})`,
+      );
+      await tx.execute(
+        sql`insert into appointments (id, tenant_id, submission_id, workplace_id, patient_name,
+              patient_phone, local_date, local_start, duration_minutes)
+            values (${uuidv7()}, ${tenant}, ${uuidv7()}, ${workplace}, ${body.name}, ${body.phone},
+              '2026-12-02', '14:00', 60)`,
+      );
     });
   }
 

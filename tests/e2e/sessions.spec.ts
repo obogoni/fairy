@@ -20,7 +20,7 @@ test('Sair de todos os aparelhos signs out every device', async ({ page, browser
   const other = await newContext(browser);
   const otherPage = await other.newPage();
   await signIn(otherPage, identity);
-  await expect(otherPage.getByRole('heading', { name: 'Sua semana' })).toBeVisible();
+  await expect(otherPage.getByRole('heading', { name: 'Hoje' })).toBeVisible();
 
   let dialogs = 0;
   page.on('dialog', (dialog) => {

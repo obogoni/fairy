@@ -10,6 +10,8 @@ import {
   index,
   smallint,
   uniqueIndex,
+  date,
+  time,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
@@ -170,6 +172,61 @@ export const workplaces = pgTable(
     check(
       'workplaces_name_check',
       sql`((char_length(name) >= 1) AND (char_length(name) <= 60)) AND (name = btrim(name)) AND (name !~ '\s{2,}'::text)`,
+    ),
+  ],
+);
+
+export const appointments = pgTable(
+  'appointments',
+  {
+    id: uuid().primaryKey().notNull(),
+    tenantId: uuid('tenant_id').notNull(),
+    submissionId: uuid('submission_id').notNull(),
+    workplaceId: uuid('workplace_id').notNull(),
+    patientName: text('patient_name').notNull(),
+    patientPhone: text('patient_phone'),
+    localDate: date('local_date').notNull(),
+    localStart: time('local_start').notNull(),
+    durationMinutes: smallint('duration_minutes').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`clock_timestamp()`)
+      .notNull(),
+  },
+  (table) => [
+    index('appointments_tenant_date').using(
+      'btree',
+      table.tenantId.asc().nullsLast().op('uuid_ops'),
+      table.localDate.asc().nullsLast().op('uuid_ops'),
+      table.localStart.asc().nullsLast().op('date_ops'),
+    ),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: 'appointments_tenant_id_fkey',
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.workplaceId],
+      foreignColumns: [workplaces.id, workplaces.tenantId],
+      name: 'appointments_tenant_id_workplace_id_fkey',
+    }),
+    unique('appointments_tenant_id_id_key').on(table.tenantId, table.id),
+    unique('appointments_tenant_submission').on(table.tenantId, table.submissionId),
+    pgPolicy('tenant_isolation', {
+      as: 'permissive',
+      for: 'all',
+      to: ['public'],
+      using: sql`(tenant_id = app_tenant_id())`,
+      withCheck: sql`(tenant_id = app_tenant_id())`,
+    }),
+    check(
+      'appointments_patient_name_check',
+      sql`((char_length(patient_name) >= 1) AND (char_length(patient_name) <= 80)) AND (patient_name = btrim(patient_name)) AND (patient_name !~ '\s{2,}'::text)`,
+    ),
+    check('appointments_patient_phone_check', sql`patient_phone ~ '^[1-9]{2}[0-9]{8,9}$'::text`),
+    check('appointments_local_start_check', sql`EXTRACT(second FROM local_start) = (0)::numeric`),
+    check(
+      'appointments_duration_minutes_check',
+      sql`duration_minutes = ANY (ARRAY[30, 45, 60, 90, 120])`,
     ),
   ],
 );

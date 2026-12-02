@@ -3,23 +3,32 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly type?: string,
+    /** The problem details as sent, for members beyond `type` (e.g. `collisions`). */
+    readonly problem?: unknown,
   ) {
     super(`API answered ${String(status)}`);
   }
 }
 
-/** The problem `type` of a failed response, when it carries one. */
-async function problemType(response: Response): Promise<string | undefined> {
+/** The problem details of a failed response, when it carries JSON. */
+async function problemOf(response: Response): Promise<unknown> {
   try {
-    const body = (await response.json()) as { type?: unknown };
-    return typeof body.type === 'string' ? body.type : undefined;
+    return (await response.json()) as unknown;
   } catch {
     return undefined;
   }
 }
 
-/** One API call; a body is sent as JSON, the only type mutations accept. */
-export async function call(path: string, method = 'GET', body?: unknown): Promise<Response> {
+/**
+ * One API call; a body is sent as JSON, the only type mutations accept. `signal` aborts it, and
+ * an aborted or failed connection rejects with the fetch error, never an `ApiError`.
+ */
+export async function call(
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<Response> {
   const response = await fetch(path, {
     method,
     headers:
@@ -28,9 +37,12 @@ export async function call(path: string, method = 'GET', body?: unknown): Promis
         : { Accept: 'application/json', 'Content-Type': 'application/json' },
     credentials: 'same-origin',
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(signal === undefined ? {} : { signal }),
   });
   if (!response.ok) {
-    throw new ApiError(response.status, await problemType(response));
+    const problem = await problemOf(response);
+    const type = (problem as { type?: unknown } | undefined)?.type;
+    throw new ApiError(response.status, typeof type === 'string' ? type : undefined, problem);
   }
   return response;
 }

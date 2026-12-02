@@ -8,6 +8,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { ApiError } from './common/api.js';
+import { BookingPage } from './features/appointment/booking-page.js';
+import { DayPage } from './features/appointment/day-page.js';
 import { signedOut } from './features/tenant/api.js';
 import { AjustesPage } from './features/tenant/ajustes-page.js';
 import { EntrarPage } from './features/tenant/entrar-page.js';
@@ -15,7 +17,6 @@ import { RefusalPage } from './features/tenant/refusal-page.js';
 import { SignedIn } from './features/tenant/signed-in.js';
 import { HasWorkplace } from './features/workplace/has-workplace.js';
 import { PrimeiroUsoPage } from './features/workplace/primeiro-uso-page.js';
-import { SemanaPage } from './features/workplace/semana-page.js';
 import './styles.css';
 
 /** Any API call answering 401 means the session ended: show Entrar (SignedIn reacts to it). */
@@ -43,8 +44,9 @@ const router = createBrowserRouter([
         element: <HasWorkplace />,
         children: [
           { path: '/ajustes', element: <AjustesPage /> },
-          // The week, a placeholder until Agenda (AD-006).
-          { path: '*', element: <SemanaPage /> },
+          { path: '/agendar', element: <BookingPage /> },
+          // One day's appointments, until Agenda builds Hoje and Semana (AD-009).
+          { path: '*', element: <DayPage /> },
         ],
       },
     ],
