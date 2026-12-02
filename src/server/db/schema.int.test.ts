@@ -34,6 +34,7 @@ describe('schema', () => {
           where a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped))
       order by c.relname`);
     expect(tables.map((table) => table.relname)).toEqual([
+      'appointments',
       'greetings',
       'invitations',
       'sessions',
@@ -50,6 +51,7 @@ describe('schema', () => {
       select tablename as table, qual, with_check as check
       from pg_policies where schemaname = 'public' order by tablename`);
     expect(policies.map((policy) => policy.table)).toEqual([
+      'appointments',
       'greetings',
       'invitations',
       'sessions',
@@ -138,6 +140,20 @@ describe('schema', () => {
       'workplaces:INSERT',
       'workplaces:SELECT',
     ]);
+  });
+
+  it('schema: fairy_app holds only the appointment grants it needs', async () => {
+    const grants = (await tablePrivileges('fairy_app')).filter(
+      (grant) => grant.startsWith('appointments:') || grant.startsWith('appointments.'),
+    );
+    // A table-level grant also lists every column; keep the table-level ones.
+    expect(grants.filter((grant) => grant.startsWith('appointments:'))).toEqual([
+      'appointments:INSERT',
+      'appointments:SELECT',
+    ]);
+    expect(
+      grants.filter((grant) => /:(UPDATE|DELETE|TRUNCATE|REFERENCES|TRIGGER)$/.test(grant)),
+    ).toEqual([]);
   });
 
   it('schema: workplace names collide case-insensitively under a Unicode collation', async () => {

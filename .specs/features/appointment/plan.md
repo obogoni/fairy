@@ -1,6 +1,6 @@
 # Appointment
 
-**Approved**: <written when the user approves - YYYY-MM-DD - user: "their words">
+**Approved**: 2026-12-02 - user: "i approve; implement"
 
 > Build this with **tlc-implement**. Every criterion becomes a check with a proof; nothing under
 > the open questions is settled while building.

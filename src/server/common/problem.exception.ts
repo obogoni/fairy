@@ -9,13 +9,18 @@ export class ProblemException extends Error {
     readonly type: ProblemType,
     readonly title: string,
     readonly errors?: Problem['errors'],
+    readonly collisions?: Problem['collisions'],
   ) {
     super(title);
   }
 
   toProblem(): Problem {
-    return this.errors === undefined
-      ? { type: this.type, title: this.title, status: this.status }
-      : { type: this.type, title: this.title, status: this.status, errors: this.errors };
+    return {
+      type: this.type,
+      title: this.title,
+      status: this.status,
+      ...(this.errors === undefined ? {} : { errors: this.errors }),
+      ...(this.collisions === undefined ? {} : { collisions: this.collisions }),
+    };
   }
 }
