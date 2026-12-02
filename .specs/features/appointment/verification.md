@@ -1,29 +1,29 @@
 # Appointment verification
 
 **Verdict**: FAIL
-**Proofs**: `proofs.md` at 68a8901
+**Proofs**: `proofs.md` at 541c9db
 **Verifier**: independent sub-agent (author != verifier)
 
 ## Checks
 
 | Check | Test | Holds |
 | --- | --- | --- |
-| C1 | `appointment.spec.ts` `the day list shows today's appointments in start order` | partly - order, time ranges, names, workplace names and a dot colour are asserted; "today in the tenant's zone" is not: the browser clock is not pinned, so a day list using the browser's date would pass outside 21:00-24:00 in São Paulo (the zone rule itself is held by C2's unit) |
+| C1 | `appointment.spec.ts` `the day list shows today's appointments in start order` | yes - the browser clock is pinned to 2026-12-03 01:30 UTC, when the browser's own (UTC) date is the 3rd; it asserts "Quarta, 2 de dezembro", "Hoje", the 2nd's rows in start order and the 3rd's row absent, so a day list on the browser's date fails |
 | C2 | `local-date.test.ts` `todayIn picks the calendar date in the tenant's zone` | yes |
-| C3 | `appointment.spec.ts` `the arrows step one day and dia opens that day` | yes today - but `/?dia=2026-12-10` expecting the heading "Quinta, 10 de dezembro" fails when today is 9, 10 or 11 December 2026 |
-| C4 | `appointment.spec.ts` `the day list says when it is loading, empty or could not load` | partly - empty and failed hold; `getByRole('status')` is not scoped to the day list, and `SignedIn` and `LoadState` show the same "Carregando…", so the loading assertion can pass before the day list renders |
+| C3 | `appointment.spec.ts` `the arrows step one day and dia opens that day` | yes - clock pinned to 2026-12-02, dates fixed |
+| C4 | `appointment.spec.ts` `the day list says when it is loading, empty or could not load` | yes - the loader is asserted inside `main.day` |
 | C5 | `appointment.spec.ts` `the header offers Agendar and never Cancelados` | yes |
-| C6 | `appointment.spec.ts` `Agendar from a day opens the form on that day` | yes today - but the "Qui, 10/12" chip expectation fails when today is 9 or 10 December 2026 |
+| C6 | `appointment.spec.ts` `Agendar from a day opens the form on that day` | yes - clock pinned to 2026-12-02 |
 | C7 | `local-date.test.ts` `parseDay accepts only real calendar dates`; `appointment.spec.ts` `a dia that is not a real date shows today` | yes |
 | C8 | `appointment.spec.ts` `Agendar opens Nova consulta with Paciente focused and empty` | yes |
 | C9 | `appointment.spec.ts` `Duração offers five lengths with the tenant's default selected` | yes |
 | C10 | `appointment.spec.ts` `Local preselects the last workplace saved in this tab, else the first` | yes |
-| C11 | `appointment.spec.ts` `Outro dia picks any date and the chip shows it`; `format.test.ts` `dayLabel names yesterday, today, tomorrow and other dates` | yes today - but filling `2026-12-10` and expecting the chip "Qui, 10/12" fails when today is 9 or 10 December 2026 |
+| C11 | `appointment.spec.ts` `Outro dia picks any date and the chip shows it`; `format.test.ts` `dayLabel names yesterday, today, tomorrow and other dates` | yes - clock pinned to 2026-12-02; a future and a past date |
 | C12 | `format.test.ts` `summaryLine shows day, time range and place` | yes |
 | C13 | `appointment.spec.ts` `Salvar books and shows the day of the booking` | yes |
 | C14 | `appointment.spec.ts` `Salvar with missing fields sends nothing and says what is missing` | yes |
 | C15 | `appointment.test.ts` `normalisePhone keeps 10 or 11 digits with an area code`; `appointment.spec.ts` `a phone without area code is refused before sending` | yes |
-| C16 | `appointment.spec.ts` `a double tap on Salvar sends once` | partly - proves one of the three buttons the claim names; "Salvar mesmo assim" and "Tentar de novo" are untested (a throwaway double tap on each sent once at HEAD) |
+| C16 | `appointment.spec.ts` `a double tap on Salvar sends once` | yes for the double tap on all three buttons, with the send count - but "Salvar" is not always disabled while a save is in flight: see the new finding on "Voltar e ajustar" |
 | C17 | `appointment.spec.ts` `Fechar discards the draft and returns to the day` | yes |
 | C18 | `appointment.spec.ts` `an overlap shows every collision and saves nothing` | yes |
 | C19 | `appointment.spec.ts` `Salvar mesmo assim keeps both appointments` | yes |
@@ -42,9 +42,9 @@
 | C32 | `appointment.int.test.ts` `POST /appointments answers a repeated submission with the stored appointment` | yes |
 | C33 | `appointment.int.test.ts` `a submission racing itself creates one appointment` | yes |
 | C34 | `appointment.int.test.ts` `POST /appointments warns of overlaps at any workplace and across midnight` | yes |
-| C35 | `appointment.int.test.ts` `GET /appointments returns the tenant's range in date and start order` | partly - date, start, range and refusals hold; "then creation" does not: the two 08:30 rows are inserted in the order expected, and the same query without `created_at` returns that order too |
+| C35 | `appointment.int.test.ts` `GET /appointments returns the tenant's range in date and start order` | yes - the tied rows are created against insertion and id order, so dropping `created_at` or ordering by `id` fails |
 | C36 | `isolation.int.test.ts` `isolation: tenant A reads only its own appointments`; `isolation: tenant A cannot write tenant B's appointments or book at B's workplace` | yes |
-| C37 | `schema.int.test.ts` `schema: every tenant table has RLS enabled and forced`; `schema: every policy reads the tenant through app_tenant_id`; `schema: fairy_app holds only the appointment grants it needs` | partly - "not owned by `fairy_app`" is asserted only by `schema: fairy_app owns nothing and cannot bypass RLS`, which no C37 proof names |
+| C37 | `schema.int.test.ts` `schema: every tenant table has RLS enabled and forced`; `schema: every policy reads the tenant through app_tenant_id`; `schema: fairy_app holds only the appointment grants it needs` | yes - ownership is now proven by C45 |
 | C38 | `logging.int.test.ts` `logging: no patient canary from appointments reaches the logs` | yes |
 | C39 | `appointment.int.test.ts` `appointment routes need a session and answer no-store` | yes |
 | C40 | `appointment-slice.test.ts` `deploy smoke check expects appointments to need a session` | yes |
@@ -52,6 +52,10 @@
 | C42 | `workplace.spec.ts` `Continuar saves the first workplace and opens the week`; `Agenda on Ajustes opens the week` | yes |
 | C43 | `appointment.int.test.ts` `two different bookings at once: the second sees the first` | yes |
 | C44 | `sessions.spec.ts` `Sair de todos os aparelhos signs out every device` | yes |
+| C45 | `schema.int.test.ts` `schema: fairy_app owns nothing and cannot bypass RLS` | yes - `pg_tables` owned by `fairy_app` must be empty, which covers `appointments`, and `rolbypassrls`/`rolsuper` are both false |
+| C46 | `appointment.int.test.ts` `names with control characters are stored without them`; `workplace.test.ts` `normaliseTypedName drops control characters and keeps tabs as spaces` | yes - asserts the stored `"Ana Souza"`, the `400` for control-only, the workplace name and one row stored; throwaway names (`\u0085\u0085`, `\u001f`, `\u007f`, 100 NULs + "Ana", 80 chars + NUL) all answered as the rule says |
+| C47 | `appointment.spec.ts` `Salvar with missing fields sends nothing and says what is missing` | yes - zero-width-only name shows "Digite o nome do paciente." with nothing sent; `maxlength` 80 asserted (a throwaway paste of 85 characters sent 80 and saved) |
+| C48 | `appointment.spec.ts` `a double tap on Salvar sends once` | yes - each sheet button is asserted disabled while held and the send count rises by one per double click |
 
 ## Findings
 
@@ -65,3 +69,4 @@
 | C16 proves the double-tap rule on "Salvar" only | `appointment.spec.ts:468-492`; the claim also names "Salvar mesmo assim" and "Tentar de novo" (throwaway double taps on each sent one request at HEAD) | add held-route double taps on "Salvar mesmo assim" and "Tentar de novo", asserting one request each || `3a2beb2` - C16/C48 double-tap "Salvar mesmo assim" and "Tentar de novo" under a held route |
 | A name that is only format characters gets the generic refusal, not "Digite o nome do paciente." | `booking-page.tsx:197` checks `form.patientName.trim() === ''`; `"​"` passes it, the server normalises it to `""` and answers 400 (throwaway), so the form shows "Não foi possível salvar. Confira os campos." (AC 13: blank name -> the field message) | validate the client name with `normaliseTypedName(...) === ''` (and the 80 bound, which today also falls to the generic message) || `3a2beb2` - C47: the form checks `normaliseTypedName`, "Paciente" maxlength 80 |
 | C37's proofs omit the ownership part of the claim | the claim says "is not owned by `fairy_app`"; only `schema.int.test.ts:77` `schema: fairy_app owns nothing and cannot bypass RLS` asserts it, and it is not a C37 proof | add that test's line as a C37 proof || `3a2beb2` - C45 adds `schema: fairy_app owns nothing and cannot bypass RLS` |
+| "Voltar e ajustar" and "Voltar ao formulário" stay enabled while "Salvar mesmo assim" or "Tentar de novo" is in flight; using one shows the form with "Salvar" enabled during the save, a tap on it is silently dropped, and the form's edits are lost when the first send lands (AC 15) | `src/client/features/appointment/sheets.tsx` passes `busy` only to "Salvar mesmo assim" and "Tentar de novo"; `booking-page.tsx` `onBack` sets `{ name: 'editing' }` while `sending.current` is true, so `saving` is false. Throwaway at 541c9db (both widths): held "Salvar mesmo assim", "Voltar e ajustar" -> "Início" 16:00 -> "Salvar" was enabled, sent nothing; on release the day list opened with 14:30 stored | disable the sheets' back buttons while `busy` (or derive `saving` from the in-flight send, not the phase), and extend C48's test to assert them disabled | |
