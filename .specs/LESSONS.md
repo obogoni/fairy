@@ -62,6 +62,48 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: C10 sign-in.int.test.ts (Verifier finding 3) (auth)
 - last seen: 2026-12-01T22:20:24Z
 
+### L-009 - Normalise user-typed names to Unicode NFC and strip format characters before comparing or storing them.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `validation` · harmful: 0
+- features: workplace
+- evidence: Verifier finding 1, workplace.int.test.ts C36 (validation)
+- last seen: 2026-12-02T00:24:53Z
+
+### L-010 - Pin the collation of a case-insensitive index and assert it in a schema test; the test database's locale can hide a missing one.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `migrations` · harmful: 0
+- features: workplace
+- evidence: Verifier finding 7, schema.int.test.ts C38 (migrations)
+- last seen: 2026-12-02T00:24:53Z
+
+### L-011 - Scope an error-message assertion to the field it belongs to, not the whole page.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: workplace
+- evidence: Verifier finding 3, workplace.spec.ts C20 (e2e)
+- last seen: 2026-12-02T00:24:53Z
+
+### L-012 - Prove an API claim through the API, not by reading the table behind it.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `api` · harmful: 0
+- features: workplace
+- evidence: Verifier finding 4, workplace.int.test.ts C28 (api)
+- last seen: 2026-12-02T00:24:53Z
+
+### L-013 - Test a save failure both as an error response and as a request that never answers.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: workplace
+- evidence: Verifier finding 6, workplace.spec.ts C15 (e2e)
+- last seen: 2026-12-02T00:24:53Z
+
+### L-014 - Treat a name made only of invisible characters as blank.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `validation` · harmful: 0
+- features: workplace
+- evidence: Verifier finding 2, workplace.int.test.ts C37 (validation)
+- last seen: 2026-12-02T00:24:53Z
+
+### L-015 - Name in each check every test its claim needs, including existing ones.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `checks` · harmful: 0
+- features: workplace
+- evidence: Verifier finding 5, checks.md C30 (checks)
+- last seen: 2026-12-02T00:24:53Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
