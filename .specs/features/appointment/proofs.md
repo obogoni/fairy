@@ -1,9 +1,9 @@
 # appointment proofs
 
-**HEAD**: 4717611
+**HEAD**: bcf7622
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 78 pass, 0 fail
+**Result**: 79 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -81,6 +81,7 @@
 | C48 | `run e2e / ✓ [phone] › e2e/appointment.spec.ts › a double tap on Salvar sends once` | pass |
 | C49 | `run e2e / ✓ [phone] › e2e/appointment.spec.ts › a double tap on Salvar sends once` | pass |
 | C49 | `run e2e / ✓ [desktop] › e2e/appointment.spec.ts › a double tap on Salvar sends once` | pass |
+| C50 | `run int / ✓ a booking in progress does not hold up a sign-in` | pass |
 | Build | `pnpm format:check` | pass |
 | Build | `pnpm lint` | pass |
 | Build | `pnpm typecheck` | pass |
@@ -91,59 +92,59 @@
 `Run e2e` - exit 0
 
 ```
-  ✓  102 [desktop] › tests/e2e/workplace.spec.ts:372:1 › Agenda settings offer the four lengths and zones with the defaults (682ms)
-  ✓  104 [desktop] › tests/e2e/workplace.spec.ts:388:1 › picking a setting saves it at once (844ms)
-  ✓  103 [desktop] › tests/e2e/appointment.spec.ts:896:1 › another dentist signing in in the tab gets an empty form (1.8s)
-  ✓  105 [desktop] › tests/e2e/workplace.spec.ts:413:1 › a failed setting goes back and says so (774ms)
-  ✓  106 [desktop] › tests/e2e/appointment.spec.ts:916:1 › Sair de todos os aparelhos forgets the draft (1.0s)
+  ✓  103 [desktop] › tests/e2e/workplace.spec.ts:372:1 › Agenda settings offer the four lengths and zones with the defaults (706ms)
+  ✓  102 [desktop] › tests/e2e/appointment.spec.ts:896:1 › another dentist signing in in the tab gets an empty form (1.7s)
+  ✓  104 [desktop] › tests/e2e/workplace.spec.ts:388:1 › picking a setting saves it at once (836ms)
+  ✓  106 [desktop] › tests/e2e/workplace.spec.ts:413:1 › a failed setting goes back and says so (743ms)
+  ✓  105 [desktop] › tests/e2e/appointment.spec.ts:916:1 › Sair de todos os aparelhos forgets the draft (1.1s)
 
-  106 passed (53.9s)
- Container fairy-db-1 Running 
+  106 passed (52.8s)
  Container fairy-oidc-1 Running 
+ Container fairy-db-1 Running 
  Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Healthy 
  Container fairy-oidc-1 Healthy 
 $ nest build && vite build --config vite.config.mts
-[WebServer] $ [WebServer] dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schema --wait up --strict
+[WebServer] $ dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schema --wait up --strict
 ```
 
 `Run unit` - exit 0
 
 ```
  ✓ |unit| src/server/features/tenant/authority.test.ts > authority > isAuthoritative holds only for verified Gmail or a matching Workspace domain 2ms
- ✓ |unit| src/server/features/tenant/authority.test.ts > authority > safeReturnTo keeps paths inside Fairy and falls back to / 0ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when a new migration is not numbered above the base 306ms
- ✓ |unit| src/server/metrics/http-metrics.test.ts > http metrics > knownMethod keeps the standard methods 2ms
- ✓ |unit| src/server/metrics/http-metrics.test.ts > http metrics > knownMethod turns anything else into _OTHER 1ms
+ ✓ |unit| src/server/features/tenant/authority.test.ts > authority > safeReturnTo keeps paths inside Fairy and falls back to / 1ms
  ✓ |unit| tests/repo/toolchain.test.ts > toolchain pins Node 26 and pnpm 2ms
- ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate passes when a migration is added 193ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate fails when a new migration is not numbered above the base 337ms
+ ✓ |unit| tests/repo/migrations-roles.test.ts > migrations create roles nologin and hold no password 3ms
+ ✓ |unit| src/shared/appointment.test.ts > normalisePhone keeps 10 or 11 digits with an area code 2ms
+ ✓ |unit| tests/repo/migrations-gate.test.ts > migrations-untouched gate > migrations gate passes when a migration is added 216ms
 
  Test Files  15 passed (15)
       Tests  31 passed (31)
-   Start at  03:17:42
-   Duration  1.30s (tests 71%, import 23%, worker 3%, transform 3%)
+   Start at  03:32:28
+   Duration  1.31s (tests 70%, import 23%, transform 3%, worker 3%)
 
-    Isolate  15 workers spawned · ~107ms startup each (spawn + environment, per file)
-             at least ~430ms faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  15 workers spawned · ~105ms startup each (spawn + environment, per file)
+             at least ~422ms faster with isolate: false — reuses workers across files instead of one per file
 ```
 
 `Run int` - exit 0
 
 ```
- ✓ |integration| src/server/metrics/metrics.int.test.ts > metrics > metrics: one duration per request, with bounded attributes only 34ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 30ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 29ms
  ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 4ms
+ ✓ |integration| src/server/metrics/metrics.int.test.ts > metrics > metrics: one duration per request, with bounded attributes only 38ms
 
  Test Files  13 passed (13)
-      Tests  98 passed (98)
-   Start at  03:17:44
-   Duration  24.24s (tests 76%, import 23%, transform 1%)
+      Tests  99 passed (99)
+   Start at  03:32:31
+   Duration  23.23s (tests 75%, import 24%, transform 1%)
 
  Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
  Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
- Container fairy-db-1 Healthy 
- Container fairy-oidc-1 Healthy
+ Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Healthy
 ```
