@@ -1,7 +1,7 @@
 # Appointment verification
 
-**Verdict**: PASS
-**Proofs**: `proofs.md` at 7b95da2
+**Verdict**: FAIL
+**Proofs**: `proofs.md` at bcf7622
 **Verifier**: independent sub-agent (author != verifier)
 
 ## Checks
@@ -40,8 +40,8 @@
 | C30 | `appointment.int.test.ts` `POST /appointments refuses invalid bodies and stores nothing` | yes - but a name with a NUL character is an invalid body that answers 500, not 400 (finding) |
 | C31 | `appointment.int.test.ts` `POST /appointments refuses a workplace the tenant does not have` | yes |
 | C32 | `appointment.int.test.ts` `POST /appointments answers a repeated submission with the stored appointment` | yes |
-| C33 | `appointment.int.test.ts` `a submission racing itself creates one appointment` | yes |
-| C34 | `appointment.int.test.ts` `POST /appointments warns of overlaps at any workplace and across midnight` | yes |
+| C33 | `appointment.int.test.ts` `a submission racing itself creates one appointment` | yes - `blockedOnLock` now waits until the API call is waiting on the held insert (and throws after about 2 s if it never does), so the commit always lands while the call is inside its transaction; the 23505 read-back and the twin calls are asserted as before |
+| C34 | `appointment.int.test.ts` `POST /appointments warns of overlaps at any workplace and across midnight` | yes - the body is still asserted with `toEqual` as exactly `type`, `title`, `status`, `collisions`, so `OverlapException` rendering any other member, or losing `collisions` (the filter calls the subclass's `toProblem`), fails it |
 | C35 | `appointment.int.test.ts` `GET /appointments returns the tenant's range in date and start order` | yes - the tied rows are created against insertion and id order, so dropping `created_at` or ordering by `id` fails |
 | C36 | `isolation.int.test.ts` `isolation: tenant A reads only its own appointments`; `isolation: tenant A cannot write tenant B's appointments or book at B's workplace` | yes |
 | C37 | `schema.int.test.ts` `schema: every tenant table has RLS enabled and forced`; `schema: every policy reads the tenant through app_tenant_id`; `schema: fairy_app holds only the appointment grants it needs` | yes - ownership is now proven by C45 |
@@ -50,13 +50,14 @@
 | C40 | `appointment-slice.test.ts` `deploy smoke check expects appointments to need a session` | yes |
 | C41 | `appointment.int.test.ts` `POST /appointments refuses a form body` | yes |
 | C42 | `workplace.spec.ts` `Continuar saves the first workplace and opens the week`; `Agenda on Ajustes opens the week` | yes |
-| C43 | `appointment.int.test.ts` `two different bookings at once: the second sees the first` | yes |
+| C43 | `appointment.int.test.ts` `two different bookings at once: the second sees the first` | yes - the API call must be seen waiting on a lock before the holder commits, so dropping the service's tenant lock fails the test instead of passing on timing; it asserts `409 overlap` naming the held row and one row stored |
 | C44 | `sessions.spec.ts` `Sair de todos os aparelhos signs out every device` | yes |
 | C45 | `schema.int.test.ts` `schema: fairy_app owns nothing and cannot bypass RLS` | yes - `pg_tables` owned by `fairy_app` must be empty, which covers `appointments`, and `rolbypassrls`/`rolsuper` are both false |
 | C46 | `appointment.int.test.ts` `names with control characters are stored without them`; `workplace.test.ts` `normaliseTypedName drops control characters and keeps tabs as spaces` | yes - asserts the stored `"Ana Souza"`, the `400` for control-only, the workplace name and one row stored; throwaway names (`\u0085\u0085`, `\u001f`, `\u007f`, 100 NULs + "Ana", 80 chars + NUL) all answered as the rule says |
 | C47 | `appointment.spec.ts` `Salvar with missing fields sends nothing and says what is missing` | yes - zero-width-only name shows "Digite o nome do paciente." with nothing sent; `maxlength` 80 asserted (a throwaway paste of 85 characters sent 80 and saved) |
 | C48 | `appointment.spec.ts` `a double tap on Salvar sends once` | yes - each sheet button is asserted disabled while held and the send count rises by one per double click |
 | C49 | `appointment.spec.ts` `a double tap on Salvar sends once` | yes - with the send held, "Voltar e ajustar" and "Voltar ao formulário" are asserted disabled, which fails without `disabled={busy}`; a throwaway retry that failed again re-enabled both and the next save kept one `submissionId` |
+| C50 | `appointment.int.test.ts` `a booking in progress does not hold up a sign-in` | no - the test takes the lock with its own copy of the SQL (`select 1 from tenants ... for no key update` on a holder connection) and never runs `AppointmentService.book`; it would still pass if the service went back to `for update` |
 
 ## Findings
 
@@ -71,3 +72,4 @@
 | A name that is only format characters gets the generic refusal, not "Digite o nome do paciente." | `booking-page.tsx:197` checks `form.patientName.trim() === ''`; `"​"` passes it, the server normalises it to `""` and answers 400 (throwaway), so the form shows "Não foi possível salvar. Confira os campos." (AC 13: blank name -> the field message) | validate the client name with `normaliseTypedName(...) === ''` (and the 80 bound, which today also falls to the generic message) | `3a2beb2` - C47: the form checks `normaliseTypedName`, "Paciente" maxlength 80 |
 | C37's proofs omit the ownership part of the claim | the claim says "is not owned by `fairy_app`"; only `schema.int.test.ts:77` `schema: fairy_app owns nothing and cannot bypass RLS` asserts it, and it is not a C37 proof | add that test's line as a C37 proof | `3a2beb2` - C45 adds `schema: fairy_app owns nothing and cannot bypass RLS` |
 | "Voltar e ajustar" and "Voltar ao formulário" stay enabled while "Salvar mesmo assim" or "Tentar de novo" is in flight; using one shows the form with "Salvar" enabled during the save, a tap on it is silently dropped, and the form's edits are lost when the first send lands (AC 15) | `src/client/features/appointment/sheets.tsx` passes `busy` only to "Salvar mesmo assim" and "Tentar de novo"; `booking-page.tsx` `onBack` sets `{ name: 'editing' }` while `sending.current` is true, so `saving` is false. Throwaway at 541c9db (both widths): held "Salvar mesmo assim", "Voltar e ajustar" -> "Início" 16:00 -> "Salvar" was enabled, sent nothing; on release the day list opened with 14:30 stored | disable the sheets' back buttons while `busy` (or derive `saving` from the in-flight send, not the phase), and extend C48's test to assert them disabled | `bc5caed` - C49: both back buttons disabled while busy, asserted in C48's test at both widths |
+| C50's test does not run the booking it names, so the service's lock mode is unproven | `appointment.int.test.ts` `a booking in progress does not hold up a sign-in` locks `tenants` from a holder with literal `for no key update`; `appointment.service.ts:111` is never reached. A throwaway at 4f24aa2 held a real `POST /appointments` inside its transaction (holder inserts the same `submissionId` uncommitted, so the API call takes the tenant lock and then waits on the unique index): `pg_locks` showed `RowShareLock` on `tenants`, and a session insert with `lock_timeout` 1 s succeeded, so the code holds; the same insert under the test's structure with `for update` failed `55P03`, which a service-level test would catch and C50's does not | drive the lock through the API as above (hold an uncommitted insert of the same `submissionId`, wait with `blockedOnLock`, then insert the session with `lock_timeout` 1 s and expect success; commit and expect `200`) | `9687f2a` - C50's test now books through `POST /appointments`, holding the booking's workplace row so the API waits inside its transaction with the tenant lock held; it fails with a lock timeout when the service uses `for update` |
