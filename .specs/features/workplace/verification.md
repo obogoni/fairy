@@ -1,7 +1,7 @@
 # Workplace verification
 
-**Verdict**: FAIL
-**Proofs**: `proofs.md` at e81735b
+**Verdict**: PASS
+**Proofs**: `proofs.md` at 8751c3b
 **Verifier**: independent sub-agent (author != verifier)
 
 ## Checks
@@ -42,6 +42,10 @@
 | C32 | `tests/repo/workplace-slice.test.ts` `deploy smoke check expects workplaces to need a session` | yes |
 | C33 | `workplace.int.test.ts` `workplace and settings mutations refuse a form body` | yes - 400 and nothing stored |
 | C34 | `e2e/sessions.spec.ts` `Sair de todos os aparelhos signs out every device` | yes |
+| C35 | `schema.int.test.ts` `schema: fairy_app owns nothing and cannot bypass RLS` | yes - `pg_tables` owned by `fairy_app` must be `[]` (covers `workplaces`), and `rolbypassrls`/`rolsuper` both false |
+| C36 | `workplace.int.test.ts` `POST /workplaces refuses the same name with decomposed or upper-case accents`; `src/shared/workplace.test.ts` `normaliseWorkplaceName > composes accents and drops invisible format characters` | partly - the decomposed and zero-width cases fail without NFC or `\p{Cf}`, but `"CLÍNICA NORTE"` collides through the database's `en_US.utf8` locale even without `collate pg_unicode_fast`, so "whatever the database locale" is not held |
+| C37 | `workplace.int.test.ts` `POST /workplaces refuses a name of invisible characters only` | yes - three invisible-only names answer `400 validation_error`, no row stored; removing the `\p{Cf}` strip would turn them into `201` |
+| C38 | `schema.int.test.ts` `schema: workplace names collide case-insensitively under a Unicode collation` | yes - the index definition must contain `lower((name COLLATE pg_unicode_fast))`, which a plain `lower(name)` fails, and `lower('CLÍNICA')` must differ between "C" and `pg_unicode_fast`; with C36 this holds the "whatever the database locale" part |
 
 ## Findings
 
@@ -53,3 +57,4 @@
 | C28 claims `GET /settings` for a tenant with no settings, but the test reads the table | `workplace.int.test.ts:179` - `storedSettings(bare)`, no request | assert the defaults through `GET /settings` for a tenant with no settings changed, or reword C28 to the column defaults | `1266c2c` - C28 |
 | C30's proofs do not hold "fairy_app owns nothing" | none of the three named tests checks ownership; `schema.int.test.ts` `schema: fairy_app owns nothing and cannot bypass RLS` does | add that test as a C30 proof | `1266c2c` - C35 |
 | C15 does not exercise "no answer", which AC 14 names | `workplace.spec.ts:317-323` fulfils `503` only; C7 covers both on Primeiro uso | add a `route.abort('connectionreset')` pass, as C7 does | `1266c2c` - C15 |
+| C36 does not prove accented capitals collide under any database locale | the test DB is `en_US.utf8`; there `lower('CLÍNICA')` is `clínica` without a collation, while `lower('CLÍNICA' collate "C")` is `clÍnica`. Dropping `collate pg_unicode_fast` from `workplaces_tenant_name` would leave C36 green | assert the index definition in `schema.int.test.ts` (`pg_indexes.indexdef` contains `pg_unicode_fast`), or run the `CLÍNICA NORTE` case in a database created with `LC_CTYPE=C` | `708ad3d` - C38 |
