@@ -133,7 +133,12 @@ async function draft(page: Page): Promise<Record<string, unknown> | null> {
   return raw === null ? null : (JSON.parse(raw) as Record<string, unknown>);
 }
 
-async function endSession(who: Dentist): Promise<void> {
+/**
+ * Ends the dentist's session in the database, as an expiry would. It waits for the page's own
+ * loads first: a session does not expire in the instant the form opens and refetches.
+ */
+async function endSession(page: Page, who: Dentist): Promise<void> {
+  await page.waitForLoadState('networkidle');
   await asOwner((client) =>
     client.query('delete from sessions where tenant_id = $1', [who.tenantId]),
   );
@@ -820,7 +825,7 @@ test('a session that ended shows Sua sessão terminou over the form', async ({ p
   const who = await dentist(page, ['Clínica Bela Vista']);
   await openForm(page);
   await fill(page, 'Fernanda Dias', '14:30');
-  await endSession(who);
+  await endSession(page, who);
 
   await page.getByRole('button', { name: 'Salvar' }).click();
 
@@ -844,7 +849,7 @@ test('signing in again brings the form back for the same dentist', async ({ page
   await fill(page, 'Fernanda Dias', '14:30');
   await page.getByLabel('Telefone').fill('(11) 98765-4321');
   const submissionId = (await draft(page))?.submissionId;
-  await endSession(who);
+  await endSession(page, who);
   await page.getByRole('button', { name: 'Salvar' }).click();
 
   await page.getByRole('link', { name: 'Entrar com Google' }).click();
@@ -874,7 +879,7 @@ test('signing in again brings the form back for the same dentist', async ({ page
   await page.getByRole('button', { name: 'Ver na agenda' }).click();
   await openForm(page);
   await fill(page, 'Carlos Lima', '10:00');
-  await endSession(who);
+  await endSession(page, who);
   await page.getByRole('button', { name: 'Salvar' }).click();
   await page.getByRole('link', { name: 'Entrar com Google' }).click();
   await signInAtIssuer(page, who.identity);
@@ -892,7 +897,7 @@ test('another dentist signing in in the tab gets an empty form', async ({ page }
   const who = await dentist(page, ['Clínica Bela Vista']);
   await openForm(page);
   await fill(page, 'Fernanda Dias', '14:30');
-  await endSession(who);
+  await endSession(page, who);
   await page.getByRole('button', { name: 'Salvar' }).click();
 
   const other = newIdentity();
