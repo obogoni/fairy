@@ -290,15 +290,18 @@ describe('appointments', () => {
 
   it('a booking in progress does not hold up a sign-in', async () => {
     const who = await dentist();
-    // A booking's transaction holds the tenant lock, as the API takes it.
-    const holder = new pg.Client({ connectionString: db.appUrl });
+    // The booking's workplace row is locked elsewhere, so the API's booking takes the tenant lock
+    // and then waits inside its transaction, at its insert's reference to the workplace. Nothing
+    // here touches the tenant row itself.
+    const holder = new pg.Client({ connectionString: db.ownerUrl });
     await holder.connect();
     try {
       await holder.query('begin');
-      await holder.query("select set_config('app.tenant_id', $1, true)", [who.tenantId]);
-      await holder.query('select 1 from tenants where id = app_tenant_id() for no key update');
+      await holder.query('select 1 from workplaces where id = $1 for update', [who.workplaces[0]]);
+      const racing = book(who, booking(who)).then((response) => response);
+      await blockedOnLock();
 
-      // A sign-in inserts a session that references the tenant: it must not wait.
+      // While that booking holds the tenant lock, a sign-in's session insert must not wait.
       await asOwner(db.ownerUrl, async (client) => {
         await client.query('begin');
         await client.query("set local lock_timeout = '1s'");
@@ -309,8 +312,10 @@ describe('appointments', () => {
         );
         await client.query('rollback');
       });
-    } finally {
+
       await holder.query('rollback');
+      expect((await racing).status).toBe(201);
+    } finally {
       await holder.end();
     }
   });
