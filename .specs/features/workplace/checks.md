@@ -183,7 +183,7 @@ Proof: run int | ✓ schema: workplace names collide case-insensitively under a 
 
 ## Handoff
 
-- **Settled mid-build:** none
+- **Settled mid-build:** the gate's last red line (screens judged 1266c2c, a schema test added after) - user chose "Accept, open the PR (Recommended)"
 - **Dispatched:** Verifier at `e81735b`; screens round 1 at `e81735b` (returned: 4 match); Verifier returned: 6 findings, closed at `1266c2c`; screens round 2 at `1266c2c` (returned: 4 match, no regression); Verifier resumed for C35-C38 (returned: PASS, 7 findings closed)
 - **Boundary:** none closed yet
 - **Abandoned:** none
