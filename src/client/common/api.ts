@@ -46,3 +46,19 @@ export async function call(
   }
   return response;
 }
+
+/** How long a read may go unanswered before it counts as failed. */
+export const READ_TIMEOUT_MS = 15_000;
+
+/** One GET that fails when it gets no answer in 15 seconds, so a dead connection never looks free. */
+export async function read(path: string): Promise<unknown> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, READ_TIMEOUT_MS);
+  try {
+    return (await (await call(path, 'GET', undefined, controller.signal)).json()) as unknown;
+  } finally {
+    clearTimeout(timer);
+  }
+}

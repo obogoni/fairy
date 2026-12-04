@@ -4,6 +4,7 @@ import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
 import {
   CalendarMark,
   ChatMark,
+  ChevronMark,
   NoSignalMark,
   PhoneMark,
   PlusMark,
@@ -12,8 +13,17 @@ import {
   ToothMark,
   TOOTH_PATH,
 } from '../../common/brand.js';
-import { timeRange } from '../appointment/format.js';
-import { appointmentPath, type Card, clockTime, contactLinks, nextLine, nowIn } from './rules.js';
+import { formatPhone, timeRange } from '../appointment/format.js';
+import {
+  appointmentLine,
+  appointmentPath,
+  backLink,
+  type Card,
+  clockTime,
+  contactLinks,
+  nextLine,
+  nowIn,
+} from './rules.js';
 
 export type Workplaces = Map<string, Workplace>;
 
@@ -23,14 +33,8 @@ export function useBookingOrigin(): { from: string } {
   return { from: `${location.pathname}${location.search}` };
 }
 
-/** "Hoje | Semana": tabs on the phone, the header's switch on the desktop. */
-export function ViewSwitch({
-  selected,
-  semanaTo,
-}: {
-  selected: 'hoje' | 'semana';
-  semanaTo: string;
-}) {
+/** "Hoje | Semana": the phone's tabs. */
+export function ViewSwitch({ selected }: { selected: 'hoje' | 'semana' }) {
   return (
     <nav className="switch" aria-label="Visão">
       <Link
@@ -42,7 +46,7 @@ export function ViewSwitch({
       </Link>
       <Link
         className="switch__option"
-        to={semanaTo}
+        to="/semana"
         aria-current={selected === 'semana' ? 'page' : undefined}
       >
         Semana
@@ -220,4 +224,75 @@ export function PlaceDot({
 /** "Sem mais consultas hoje." with what comes next (AD-017). */
 export function DayOver() {
   return <p className="day-over">Sem mais consultas hoje.</p>;
+}
+
+/** One appointment: who, where, when, and the ways to reach the patient (capture 08). */
+export function Consulta({
+  appointment,
+  workplaces,
+  today,
+}: {
+  appointment: Appointment | undefined;
+  workplaces: Workplaces;
+  today: string;
+}) {
+  if (appointment === undefined) {
+    return (
+      <>
+        <h1 className="consulta__missing">Consulta não encontrada.</h1>
+        <Link className="back" to="/">
+          Ver agenda
+        </Link>
+      </>
+    );
+  }
+  const workplace = workplaces.get(appointment.workplaceId);
+  const line = appointmentLine(appointment);
+  const back = backLink(appointment.localDate, today);
+  const links = appointment.patientPhone === null ? null : contactLinks(appointment.patientPhone);
+  return (
+    <>
+      <Link className="back" to={back.to}>
+        <ChevronMark direction="left" />
+        {back.label}
+      </Link>
+      <div className="consulta__header">
+        <p className="consulta__place">
+          <PlaceDot workplace={workplace} large />
+          {workplace?.name}
+        </p>
+        <h1 id="consulta-paciente" className="consulta__name">
+          {appointment.patientName}
+        </h1>
+        <p className="consulta__when">
+          {line.day} · <strong>{line.range}</strong> · {line.length}
+        </p>
+      </div>
+      <div className="consulta__contact">
+        {links === null || appointment.patientPhone === null ? (
+          <p className="consulta__phone">sem telefone</p>
+        ) : (
+          <>
+            <p className="consulta__phone">{formatPhone(appointment.patientPhone)}</p>
+            <div className="consulta__actions">
+              <a className="consulta__action" href={links.tel}>
+                <PhoneMark size={20} />
+                Ligar
+              </a>
+              <a
+                className="consulta__action"
+                href={links.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ChatMark size={20} />
+                WhatsApp
+              </a>
+            </div>
+            <p className="consulta__note">Abre o telefone ou o WhatsApp, sem mensagem pronta.</p>
+          </>
+        )}
+      </div>
+    </>
+  );
 }

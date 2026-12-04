@@ -4,6 +4,7 @@ import { addDays, parseDay } from '../../../shared/local-date.js';
 import { workplaceColor } from '../../../shared/workplace.js';
 import { Topbar, type WeekNav } from '../../common/topbar.js';
 import {
+  Consulta,
   DayOver,
   Failure,
   FreeDay,
@@ -13,9 +14,16 @@ import {
   TodayCard,
   UpdatedAt,
 } from './parts.js';
-import { Consulta, type Ready, type Target } from './phone.js';
 import { agendaPath, appointmentPath, hojeView, weekDays, weekLabel, weekOf } from './rules.js';
-import { retryAll, stateOf, useHojeRows, useWeekRows, type Base } from './use-agenda.js';
+import {
+  retryAll,
+  stateOf,
+  useHojeRows,
+  useWeekRows,
+  type Base,
+  type Ready,
+  type Target,
+} from './use-agenda.js';
 
 /** The week a path asks for: its `de`, the appointment's `dia`, or the week that holds today. */
 function mondayOf(target: Target, today: string): string {

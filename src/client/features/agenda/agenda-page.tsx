@@ -1,8 +1,8 @@
 import { Navigate, useLocation, useParams, useSearchParams } from 'react-router';
 import './agenda.css';
 import { DesktopAgenda, DesktopWaiting } from './desktop.js';
-import { PhoneAgenda, PhoneWaiting, type Target } from './phone.js';
-import { stateOf, useBase, useIsDesktop } from './use-agenda.js';
+import { PhoneAgenda, PhoneWaiting } from './phone.js';
+import { stateOf, type Target, useBase, useIsDesktop } from './use-agenda.js';
 
 /**
  * The agenda at `/` (Hoje), `/semana?de=` and `/consulta/<id>?dia=`; any other path is Hoje. The

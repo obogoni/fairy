@@ -1,6 +1,6 @@
 import type { Appointment } from '../../../shared/appointment.js';
 import { addDays, daysBetween, parseDay, todayIn, weekday } from '../../../shared/local-date.js';
-import { shortDate, timeRange } from '../appointment/format.js';
+import { shortDate, timeRange, WEEKDAYS, WEEKDAYS_SHORT } from '../appointment/format.js';
 
 /**
  * What the agenda shows, decided from the appointments read and "now" in the tenant's zone.
@@ -135,8 +135,6 @@ export function weekOf(de: string | null | undefined, today: string): string {
   return weekStart(parseDay(de) ?? today);
 }
 
-const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
-const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] as const;
 const MONTHS_SHORT = [
   'jan',
   'fev',

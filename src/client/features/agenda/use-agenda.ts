@@ -3,8 +3,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Appointment } from '../../../shared/appointment.js';
 import type { Workplace } from '../../../shared/workplace.js';
 import { APPOINTMENTS_KEY } from '../appointment/api.js';
-import { SETTINGS_KEY, WORKPLACES_KEY } from '../workplace/api.js';
-import { readAppointments, readSettings, readWorkplaces } from './api.js';
+import { fetchSettings, fetchWorkplaces, SETTINGS_KEY, WORKPLACES_KEY } from '../workplace/api.js';
+import { readAppointments } from './api.js';
 import { hojeRange, type Now, nowIn, weekRange } from './rules.js';
 
 /** The desktop layout starts here; the stylesheets use the same width. */
@@ -46,9 +46,14 @@ export function useClock(): Date {
 /**
  * Every read of the agenda is repeated when its view opens and when the page becomes visible
  * again (TanStack Query's focus is the page's visibility), so the screen is never older than the
- * last attempt.
+ * last attempt. It runs even when the browser says it is offline: a paused read would leave the
+ * older agenda on screen, where a failed one shows the failure.
  */
-const REFRESH = { refetchOnMount: 'always', refetchOnWindowFocus: 'always' } as const;
+const REFRESH = {
+  refetchOnMount: 'always',
+  refetchOnWindowFocus: 'always',
+  networkMode: 'always',
+} as const;
 
 interface Read {
   isPending: boolean;
@@ -76,6 +81,12 @@ export function retryAll(reads: Read[]): void {
   }
 }
 
+/** Which screen a path asks for; the desktop draws them all on one page. */
+export type Target =
+  | { view: 'hoje' }
+  | { view: 'semana'; de: string | null }
+  | { view: 'consulta'; id: string; dia: string | null };
+
 export interface Base {
   /** Now in the tenant's zone, once the settings are read. */
   now: Now | undefined;
@@ -88,8 +99,8 @@ export interface Base {
 
 /** What every agenda view needs: the tenant's zone for "today" and "now", and the workplaces. */
 export function useBase(): Base {
-  const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: readSettings, ...REFRESH });
-  const workplaces = useQuery({ queryKey: WORKPLACES_KEY, queryFn: readWorkplaces, ...REFRESH });
+  const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: fetchSettings, ...REFRESH });
+  const workplaces = useQuery({ queryKey: WORKPLACES_KEY, queryFn: fetchWorkplaces, ...REFRESH });
   const at = useClock();
   const timeZone = settings.data?.timeZone;
   return {
@@ -102,6 +113,14 @@ export function useBase(): Base {
     noWorkplace: workplaces.data?.length === 0,
     reads: [settings, workplaces],
   };
+}
+
+/** What the views need once the settings and workplaces are read. */
+export interface Ready {
+  now: Now;
+  timeZone: string;
+  workplaces: Map<string, Workplace>;
+  base: Base;
 }
 
 export interface Rows extends Read {

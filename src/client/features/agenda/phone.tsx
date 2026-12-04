@@ -10,8 +10,9 @@ import {
   SettingsMark,
   ToothMark,
 } from '../../common/brand.js';
-import { formatPhone, longDate } from '../appointment/format.js';
+import { longDate } from '../appointment/format.js';
 import {
+  Consulta,
   DayOver,
   Failure,
   FreeDay,
@@ -25,13 +26,10 @@ import {
   type Workplaces,
 } from './parts.js';
 import {
-  appointmentLine,
   appointmentPath,
-  backLink,
   contactLinks,
   earlierLine,
   hojeView,
-  type Now,
   weekDays,
   weekLabel,
   weekOf,
@@ -43,22 +41,10 @@ import {
   useHojeRows,
   useWeekRows,
   type Base,
+  type Ready,
   type ReadState,
+  type Target,
 } from './use-agenda.js';
-
-/** Which screen a path asks for; the desktop draws them all on one page. */
-export type Target =
-  | { view: 'hoje' }
-  | { view: 'semana'; de: string | null }
-  | { view: 'consulta'; id: string; dia: string | null };
-
-/** What the views need once the settings and workplaces are read. */
-export interface Ready {
-  now: Now;
-  timeZone: string;
-  workplaces: Workplaces;
-  base: Base;
-}
 
 function PhoneBar() {
   return (
@@ -109,7 +95,7 @@ function Shell({
           </div>
           {steps}
         </div>
-        <ViewSwitch selected={tab} semanaTo="/semana" />
+        <ViewSwitch selected={tab} />
         {children}
       </main>
     </div>
@@ -383,7 +369,7 @@ function Semana({ ready, de }: { ready: Ready; de: string | null }) {
 }
 
 /** "Semana anterior" and "Próxima semana": 7 days at a time, at `/semana?de=<Monday>`. */
-export function WeekSteps({ monday }: { monday: string }) {
+function WeekSteps({ monday }: { monday: string }) {
   return (
     <div className="steps">
       <Link
@@ -401,77 +387,6 @@ export function WeekSteps({ monday }: { monday: string }) {
         <ChevronMark direction="right" />
       </Link>
     </div>
-  );
-}
-
-/** One appointment: who, where, when, and the ways to reach the patient (capture 08). */
-export function Consulta({
-  appointment,
-  workplaces,
-  today,
-}: {
-  appointment: Appointment | undefined;
-  workplaces: Workplaces;
-  today: string;
-}) {
-  if (appointment === undefined) {
-    return (
-      <>
-        <h1 className="consulta__missing">Consulta não encontrada.</h1>
-        <Link className="back" to="/">
-          Ver agenda
-        </Link>
-      </>
-    );
-  }
-  const workplace = workplaces.get(appointment.workplaceId);
-  const line = appointmentLine(appointment);
-  const back = backLink(appointment.localDate, today);
-  const links = appointment.patientPhone === null ? null : contactLinks(appointment.patientPhone);
-  return (
-    <>
-      <Link className="back" to={back.to}>
-        <ChevronMark direction="left" />
-        {back.label}
-      </Link>
-      <div className="consulta__header">
-        <p className="consulta__place">
-          <PlaceDot workplace={workplace} large />
-          {workplace?.name}
-        </p>
-        <h1 id="consulta-paciente" className="consulta__name">
-          {appointment.patientName}
-        </h1>
-        <p className="consulta__when">
-          {line.day} · <strong>{line.range}</strong> · {line.length}
-        </p>
-      </div>
-      <div className="consulta__contact">
-        {links === null || appointment.patientPhone === null ? (
-          <p className="consulta__phone">sem telefone</p>
-        ) : (
-          <>
-            <p className="consulta__phone">{formatPhone(appointment.patientPhone)}</p>
-            <div className="consulta__actions">
-              <a className="consulta__action" href={links.tel}>
-                <PhoneMark size={20} />
-                Ligar
-              </a>
-              <a
-                className="consulta__action"
-                href={links.whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ChatMark size={20} />
-                WhatsApp
-              </a>
-            </div>
-            <p className="consulta__note">Abre o telefone ou o WhatsApp, sem mensagem pronta.</p>
-          </>
-        )}
-      </div>
-    </>
   );
 }
 

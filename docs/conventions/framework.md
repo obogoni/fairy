@@ -40,3 +40,4 @@ The installed app's manifest and icons live in `src/client/public/assets/app/` a
 
 - A screen that shows the agenda reads again when it opens and when the page becomes visible again (TanStack Query's `refetchOnMount` and `refetchOnWindowFocus`, both `'always'`). What is on screen stays while the refresh is in flight.
 - A failed refresh is never shown as data: when a read fails, or gets no answer in 15 seconds, the screen shows the failure in place of what it had. An agenda older than the last attempt could send the dentist to the wrong place.
+- Those reads use `networkMode: 'always'`. TanStack Query's default pauses a read while the browser reports itself offline, which leaves the older data on screen with no failure; a read that runs offline fails, and the failure shows.
