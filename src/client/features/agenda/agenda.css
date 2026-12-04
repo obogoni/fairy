@@ -773,7 +773,8 @@
   gap: 8px;
 }
 
-.desk__later-title {
+/* Two classes: `.eyebrow` in styles.css, loaded later, sets no margin. */
+.desk__later .desk__later-title {
   margin-bottom: 4px;
 }
 

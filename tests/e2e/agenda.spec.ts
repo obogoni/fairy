@@ -30,6 +30,15 @@ interface Week {
   ids: Record<string, string>;
 }
 
+/**
+ * Moves a running clock forward to `time` on `day` in São Paulo and lets it run on from there.
+ * The clock is not left paused: the app's query library delivers its results on a timer.
+ */
+async function jumpTo(page: Page, day: string, time: string): Promise<void> {
+  await page.clock.pauseAt(new Date(`${day}T${time}-03:00`));
+  await page.clock.resume();
+}
+
 /** A clock that runs from `time` on the captures' Monday, for the tests that move it forward. */
 async function runClock(page: Page, time: string): Promise<void> {
   await page.clock.install({ time: new Date(`${MONDAY}T${time}-03:00`) });
@@ -370,7 +379,8 @@ test('Ver lists the ended appointments and Ocultar folds them', async ({ page })
 test('a free day shows Dia livre, the next appointment and when the agenda was read', async ({
   page,
 }) => {
-  await pinClock(page, '2026-12-02', '07:42');
+  // A running clock: the time of the read and the time on the clock come apart below.
+  await page.clock.install({ time: new Date('2026-12-02T07:30:00-03:00') });
   const who = await dentist(page);
   await seed(page, who, {
     patientName: 'Tiago Nunes',
@@ -382,6 +392,7 @@ test('a free day shows Dia livre, the next appointment and when the agenda was r
     localDate: '2026-12-10',
     localStart: '08:00',
   });
+  await jumpTo(page, '2026-12-02', '07:42:00');
   await open(page);
 
   await expect(today(page).getByRole('heading', { name: 'Dia livre' })).toBeVisible();
@@ -395,8 +406,20 @@ test('a free day shows Dia livre, the next appointment and when the agenda was r
     await expect(page.locator('.fab')).toHaveCount(0);
   }
 
+  // Five minutes on, with no new read, it is still the time of the last one.
+  await page.waitForLoadState('networkidle');
+  const sent = reads(page);
+  await page.clock.fastForward('05:00');
+  await page.clock.fastForward(16_000);
+  await expect(today(page).getByText('Agenda atualizada às 07:42')).toBeVisible();
+  expect(sent()).toEqual([]);
+  // A new read gives its own time.
+  await hideAndShow(page);
+  await expect(today(page).getByText('Agenda atualizada às 07:47')).toBeVisible();
+  expect(sent().length).toBeGreaterThan(0);
+
   // A later day names its date.
-  await pinClock(page, '2026-12-06', '09:05');
+  await jumpTo(page, '2026-12-06', '09:05:00');
   await open(page);
   await expect(today(page).getByRole('heading', { name: 'Dia livre' })).toBeVisible();
   await expect(today(page).locator('.next')).toHaveText(
@@ -525,8 +548,13 @@ test('the clock moves Próxima to Agora and folds an ended one without a request
   let loads = 0;
   page.on('load', () => loads++);
 
-  // Past 10:00: the appointment has started.
-  await page.clock.fastForward('10:30');
+  // 09:59:45, still before the start.
+  await page.clock.pauseAt(new Date(`${MONDAY}T09:59:45-03:00`));
+  await expect(card(page).locator('.now-card__badge')).toHaveText('Próxima');
+
+  // 30 seconds later the appointment has started, and "now" was read again within them.
+  await page.clock.fastForward(30_000);
+  await page.clock.resume();
   await expect(card(page).locator('.now-card__badge')).toHaveText('Agora');
   await expect(card(page)).toContainText('Carlos Lima');
 
@@ -978,6 +1006,8 @@ test('the desktop shows the header, today on the left and the week on the right'
     expect(await edge(2)).toContain(COLOURS[1]);
     expect(await edge(3)).toContain(COLOURS[2]);
     await expect(cards.nth(0)).toHaveClass(/desk__card--ended/);
+    expect(await colour(cards.nth(0).locator('.desk__card-name'))).toBe(MUTED);
+    expect(await colour(cards.nth(1).locator('.desk__card-name'))).not.toBe(MUTED);
     await expect(week.locator('.desk__card--ended')).toHaveCount(1);
     await expect(tuesday.getByTestId('week-card')).toHaveText([
       /09:00.*Paulo Mendes.*Odonto Centro/,
@@ -1201,7 +1231,8 @@ test('767 px is the phone layout and 768 px the desktop one', async ({ page }) =
 // S5 - loading, failure, and never a stale agenda
 
 test('while it loads the agenda shows the tooth loader and never a free day', async ({ page }) => {
-  await monday(page);
+  const { ids } = await monday(page);
+  const carlos = `/consulta/${ids['Carlos Lima'] ?? ''}?dia=${MONDAY}`;
   const loading = async () => {
     await expect(loader(page)).toBeVisible();
     await expect(loader(page)).toHaveText('Carregando sua agenda...');
@@ -1210,13 +1241,17 @@ test('while it loads the agenda shows the tooth loader and never a free day', as
     await expect(free(page)).toHaveCount(0);
     await expect(page.getByText('Carlos Lima')).toHaveCount(0);
     await expect(failure(page)).toHaveCount(0);
+    await expect(page.getByText('Consulta não encontrada.')).toHaveCount(0);
   };
 
-  // Each of the three reads, held in turn; the week is a view of its own on the phone.
+  // Each of the three reads, held in turn; the week and the appointment are views of their own
+  // on the phone.
   for (const [pattern, path] of [
     [APPOINTMENTS, '/'],
     [APPOINTMENTS, '/semana'],
+    [APPOINTMENTS, carlos],
     ['**/workplaces', '/'],
+    ['**/workplaces', carlos],
     ['**/settings', '/'],
   ] as const) {
     const release = await hold(page, pattern);
@@ -1278,7 +1313,8 @@ test('the loader loops in 1.6 seconds and stands still under reduced motion', as
 });
 
 test('a failed read shows the failure and nothing of the agenda', async ({ page }) => {
-  await monday(page);
+  const { ids } = await monday(page);
+  const carlos = `/consulta/${ids['Carlos Lima'] ?? ''}?dia=${MONDAY}`;
   const failed = async () => {
     await expect(failure(page)).toBeVisible();
     await expect(failure(page).getByRole('heading')).toHaveText(
@@ -1314,11 +1350,18 @@ test('a failed read shows the failure and nothing of the agenda', async ({ page 
     await page.goto('/semana');
     await failed();
   }
+  // The appointment screen fails the same way, and never says the appointment is not there.
+  await page.goto(carlos);
+  await failed();
+  await expect(page.getByText('Consulta não encontrada.')).toHaveCount(0);
   await page.unroute(APPOINTMENTS);
 
   await fail(page, '**/workplaces');
   await page.goto('/');
   await failed();
+  await page.goto(carlos);
+  await failed();
+  await expect(page.getByText('Consulta não encontrada.')).toHaveCount(0);
   await page.unroute('**/workplaces');
 
   // Without the settings "today" is unknown: the failure, with no date line.
@@ -1337,14 +1380,21 @@ test('a read with no answer for 15 seconds shows the failure', async ({ page }) 
   const asked = page.waitForRequest(APPOINTMENTS);
   await page.goto('/');
   await asked;
+  // The clock stops half a second after the read was sent, give or take the time to ask for it.
+  const sentAt = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(sentAt + 400);
   await expect(loader(page)).toBeVisible();
 
-  // Not before 15 seconds.
-  await page.clock.fastForward(11_000);
+  // 14.4 seconds after it was sent: still waiting.
+  await page.clock.fastForward(14_000);
+  await page.clock.resume();
   await expect(loader(page)).toBeVisible();
   await expect(failure(page)).toHaveCount(0);
+  await page.waitForTimeout(100);
+  await expect(failure(page)).toHaveCount(0);
 
-  await page.clock.fastForward(4_500);
+  // One second later: the failure.
+  await page.clock.fastForward(900);
   await expect(failure(page)).toBeVisible();
   await expect(failure(page).getByRole('heading')).toHaveText(
     'Não foi possível carregar sua agenda',
