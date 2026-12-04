@@ -188,6 +188,42 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: validate_verification: captures 40 and 42 (plan)
 - last seen: 2026-12-04T09:35:29Z
 
+### L-030 - A test of a periodic re-read starts the clock off the tick and stays paused through the bound, so a longer interval fails it
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e-clock` · harmful: 0
+- features: appointment-changes
+- evidence: C28 changes-consulta.spec.ts (e2e-clock)
+- last seen: 2026-12-04T22:39:49Z
+
+### L-031 - Each timeout claim asserts the still-waiting state just before its bound, not only the state after it
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e-clock` · harmful: 0
+- features: appointment-changes
+- evidence: C26 changes-cancelar.spec.ts (e2e-clock)
+- last seen: 2026-12-04T22:39:49Z
+
+### L-032 - Every entry point that offers a confirm button exercises the confirm path, not only the cancel path
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: appointment-changes
+- evidence: C19 changes-cancelar.spec.ts (e2e)
+- last seen: 2026-12-04T22:39:49Z
+
+### L-033 - A claim about order on several screens asserts the order on each screen it names
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: appointment-changes
+- evidence: C20 agenda-desktop.spec.ts (e2e)
+- last seen: 2026-12-04T22:39:49Z
+
+### L-034 - A claim listing several screens asserts every property it names on each of them
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: appointment-changes
+- evidence: C36 changes-arquivar.spec.ts (e2e)
+- last seen: 2026-12-04T22:39:49Z
+
+### L-035 - Every user-visible error line in a changed component has a criterion and a test
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `client` · harmful: 0
+- features: appointment-changes
+- evidence: C59 locais-section.tsx (client)
+- last seen: 2026-12-04T22:39:53Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
