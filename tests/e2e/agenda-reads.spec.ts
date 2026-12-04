@@ -1,4 +1,4 @@
-import type { Route } from '@playwright/test';
+import type { Request, Route } from '@playwright/test';
 import {
   MONDAY,
   runClock,
@@ -253,6 +253,16 @@ test('coming back to the page reads again and a failed refresh replaces the agen
   await page.waitForLoadState('networkidle');
   const paths: string[] = [];
   page.on('request', (request) => paths.push(new URL(request.url()).pathname));
+  // Reads of appointments sent and not yet answered: a show while one is in flight reuses it.
+  let inFlight = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/appointments') inFlight++;
+  });
+  const answered = (request: Request) => {
+    if (new URL(request.url()).pathname === '/appointments') inFlight--;
+  };
+  page.on('requestfinished', answered);
+  page.on('requestfailed', answered);
 
   // The refresh is in flight: what was on screen stays.
   const release = await hold(page, APPOINTMENTS);
@@ -265,7 +275,7 @@ test('coming back to the page reads again and a failed refresh replaces the agen
   await expect(failure(page)).toHaveCount(0);
   await release();
   await page.unroute(APPOINTMENTS);
-  await page.waitForLoadState('networkidle');
+  await expect.poll(() => inFlight).toBe(0);
   await expect(card(page)).toContainText('Carlos Lima');
 
   // The connection drops while the page is in the background.
