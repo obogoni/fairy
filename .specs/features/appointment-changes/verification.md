@@ -67,6 +67,9 @@
 | C57 | `appointment-changes.test.ts` `the docs list the new problem types and mark the hidden controls ended by #9` | yes |
 | C58 | `changes.int.test.ts` `a change waits for a booking holding the tenant lock and sees it` | yes |
 | C59 | `changes-arquivar.spec.ts` `a failed archive says so and archives nothing` | added by the builder to close the archive-failure finding; not judged by the Verifier |
+| C60 | `changes-cancelar.spec.ts` `a new cancel message starts without the last one's Desfazer` | added by the builder for the PR #36 review (F1); fails on the code before the fix; not judged by the Verifier |
+| C61 | `changes-cancelar.spec.ts` `a one-tap change refused as it is says so and offers no retry` | added by the builder for the PR #36 review (F2, AD-025); fails with refusals mapped to the retry; not judged by the Verifier |
+| C62 | `changes-editar.spec.ts` `a save refused as it is never offers a retry` | added by the builder for the PR #36 review (F2, AD-025); fails with refusals mapped to the retry; not judged by the Verifier |
 
 ## Own examples
 

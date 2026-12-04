@@ -1,15 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type SubmitEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
-import { type Appointment, bookingDurations, normalisePhone } from '../../../shared/appointment.js';
+import type { Appointment } from '../../../shared/appointment.js';
 import { parseDay, todayIn } from '../../../shared/local-date.js';
 import './appointment.css';
 import type { Workplace } from '../../../shared/workplace.js';
-import { CloseMark } from '../../common/brand.js';
 import { readAppointments } from '../agenda/api.js';
-import { Agenda } from '../agenda/agenda-page.js';
 import { appointmentPath, editPath } from '../agenda/rules.js';
-import { useIsDesktop } from '../agenda/use-agenda.js';
 import { fetchSession, SESSION_KEY } from '../tenant/api.js';
 import {
   activeOnly,
@@ -17,13 +14,14 @@ import {
   fetchAllWorkplaces,
   fetchSettings,
   SETTINGS_KEY,
+  WORKPLACES_KEY,
 } from '../workplace/api.js';
 import { LoadState } from '../workplace/load-state.js';
-import { APPOINTMENTS_KEY, saveChange, storeChanged } from './api.js';
+import { APPOINTMENTS_KEY, rangeKey, saveChange, storeChanged } from './api.js';
 import { clearEditDraft, readEditDraft, writeEditDraft } from './draft.js';
 import { AppointmentFields, type Errors, type Fields, validate } from './fields.js';
-import { changeLine, editDay, formatPhone, formDay } from './format.js';
-import { NotConfirmedSheet, OverlapSheet, SessionEndedSheet } from './sheets.js';
+import { FormShell, requestOf, useFormSend } from './form-shell.js';
+import { changeLine, editDay, formatPhone } from './format.js';
 
 /**
  * Editar consulta at `/consulta/<id>/editar?dia=` (captures 14 and 28): "Mover para outro horário"
@@ -40,7 +38,7 @@ export function EditPage() {
   const workplaces = useQuery({ queryKey: ALL_WORKPLACES_KEY, queryFn: fetchAllWorkplaces });
   const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: fetchSettings });
   const day = useQuery({
-    queryKey: [...APPOINTMENTS_KEY, dia, dia],
+    queryKey: rangeKey(dia ?? '', dia ?? ''),
     queryFn: () => readAppointments(dia ?? '', dia ?? ''),
     enabled: dia !== undefined,
   });
@@ -48,6 +46,7 @@ export function EditPage() {
   // Once found, the appointment stays the one edited: a save moves it out of this day's read
   // before the address changes.
   const [kept, setKept] = useState<Appointment | undefined>(undefined);
+  const [recheck, setRecheck] = useState(false);
 
   const back = `/consulta/${id}?dia=${dia ?? ''}`;
   if (dia === undefined) {
@@ -71,11 +70,14 @@ export function EditPage() {
       />
     );
   }
-  const stored = kept ?? day.data.find((a) => a.id === id && a.localDate === dia);
+  const current = day.data.find((a) => a.id === id && a.localDate === dia);
+  const stored = kept ?? current;
   if (kept === undefined && stored !== undefined) {
     setKept(stored);
   }
-  if (stored?.status !== 'scheduled') {
+  // A save refused because the appointment changed elsewhere reads the day again: no longer
+  // scheduled there, it returns to its screen, which shows it as it is now.
+  if (stored?.status !== 'scheduled' || (recheck && current?.status !== 'scheduled')) {
     return <Navigate to={back} replace />;
   }
   return (
@@ -85,17 +87,10 @@ export function EditPage() {
       today={todayIn(settings.data.timeZone)}
       stored={stored}
       workplaces={workplaces.data}
+      onRecheck={setRecheck}
     />
   );
 }
-
-type Phase =
-  | { name: 'editing' }
-  /** A send in flight; the screen it was sent from stays up, its buttons disabled. */
-  | { name: 'saving'; over: Phase }
-  | { name: 'overlap'; collisions: Appointment[] }
-  | { name: 'not-confirmed'; overlapConfirmed: boolean }
-  | { name: 'signed-out' };
 
 function fieldsOf(appointment: Appointment): Fields {
   return {
@@ -117,24 +112,23 @@ function EditForm({
   today,
   stored,
   workplaces,
+  onRecheck,
 }: {
   tenantId: string;
   today: string;
   stored: Appointment;
   /** Every workplace, archived ones included. */
   workplaces: Workplace[];
+  /** On while a refused save's answer is shown: the page then checks the day read again. */
+  onRecheck: (on: boolean) => void;
 }) {
   const navigate = useNavigate();
-  const desktop = useIsDesktop();
   const queryClient = useQueryClient();
   const initial = fieldsOf(stored);
   const [form, setForm] = useState<Fields>(
     () => readEditDraft(tenantId, stored.id)?.fields ?? initial,
   );
   const [errors, setErrors] = useState<Errors>({});
-  const [phase, setPhase] = useState<Phase>({ name: 'editing' });
-  // A double tap reaches the handler twice before the disabled state renders.
-  const sending = useRef(false);
 
   useEffect(() => {
     if (same(form, fieldsOf(stored))) {
@@ -167,157 +161,58 @@ function EditForm({
     void navigate(appointmentPath(stored));
   }
 
-  async function send(overlapConfirmed: boolean) {
-    if (sending.current) {
-      return;
-    }
-    sending.current = true;
-    setPhase((current) => ({
-      name: 'saving',
-      over: current.name === 'saving' ? current.over : current,
-    }));
-    const outcome = await saveChange(stored.id, {
-      patientName: form.patientName,
-      patientPhone: normalisePhone(form.patientPhone) ?? null,
-      workplaceId: form.workplaceId ?? '',
-      localDate: form.day,
-      localStart: form.localStart,
-      durationMinutes: form.durationMinutes as (typeof bookingDurations)[number],
-      overlapConfirmed,
-    });
-    sending.current = false;
-    switch (outcome.kind) {
-      case 'saved':
-        clearEditDraft();
-        storeChanged(queryClient, outcome.appointment);
-        void navigate(appointmentPath(outcome.appointment));
-        return;
-      case 'overlap':
-        setPhase({ name: 'overlap', collisions: outcome.collisions });
-        return;
-      case 'signed-out':
-        setPhase({ name: 'signed-out' });
-        return;
-      case 'failed':
-        setPhase({ name: 'not-confirmed', overlapConfirmed });
-    }
-  }
-
-  function submit(event: SubmitEvent) {
-    event.preventDefault();
-    if (sending.current) {
-      return;
-    }
-    const found = validate(form, workplace);
-    setErrors(found);
-    if (Object.keys(found).length === 0) {
-      void send(false);
-    }
-  }
-
-  const saving = phase.name === 'saving';
-  const shown = phase.name === 'saving' ? phase.over : phase;
-  const line = changeLine(
-    { day: stored.localDate, start: stored.localStart, workplaceId: stored.workplaceId },
-    { day: form.day, start: form.localStart, workplaceId: form.workplaceId },
-    workplace?.name,
-  );
-
-  let sheet = null;
-  if (shown.name === 'overlap') {
-    sheet = (
-      <OverlapSheet
-        collisions={shown.collisions}
-        workplaces={byId}
-        busy={saving}
-        onConfirm={() => void send(true)}
-        onBack={() => {
-          setPhase({ name: 'editing' });
-        }}
-      />
-    );
-  } else if (shown.name === 'not-confirmed') {
-    const again = shown.overlapConfirmed;
-    sheet = (
-      <NotConfirmedSheet
-        busy={saving}
-        onRetry={() => void send(again)}
-        onBack={() => {
-          setPhase({ name: 'editing' });
-        }}
-      />
-    );
-  } else if (shown.name === 'signed-out') {
-    sheet = <SessionEndedSheet returnTo={editPath(stored)} />;
-  }
+  const send = useFormSend({
+    save: (overlapConfirmed) => {
+      onRecheck(false);
+      return saveChange(stored.id, requestOf(form, overlapConfirmed));
+    },
+    onStored: (outcome) => {
+      clearEditDraft();
+      storeChanged(queryClient, outcome.appointment);
+      void navigate(appointmentPath(outcome.appointment));
+      return undefined;
+    },
+    // The appointment or the chosen place changed elsewhere: both are read again.
+    onRefused: () => {
+      void queryClient.invalidateQueries({ queryKey: APPOINTMENTS_KEY });
+      void queryClient.invalidateQueries({ queryKey: WORKPLACES_KEY });
+      onRecheck(true);
+    },
+  });
 
   return (
-    <div className="booking">
-      {desktop ? (
-        <div className="booking__backdrop" aria-hidden="true" inert>
-          <Agenda target={{ view: 'semana', de: stored.localDate }} />
-        </div>
-      ) : null}
-      <div className={sheet === null ? 'booking__layer' : 'booking__layer booking__layer--sheet'}>
-        {sheet === null ? (
-          <form
-            className="booking__form"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="editar-consulta"
-            onSubmit={submit}
-            noValidate
-          >
-            <div className="booking__fields">
-              <div className="booking__head">
-                <h1 id="editar-consulta" className="booking__title">
-                  Editar consulta
-                </h1>
-                <button
-                  type="button"
-                  className="booking__close"
-                  aria-label="Fechar"
-                  onClick={close}
-                >
-                  <CloseMark />
-                </button>
-              </div>
-              <AppointmentFields
-                fields={form}
-                errors={errors}
-                today={today}
-                places={places}
-                otherDay={editDay}
-                onChange={change}
-              />
-            </div>
-
-            <div className="booking__footer">
-              {line === null ? null : <p className="booking__summary">{line}</p>}
-              <button type="submit" className="button button--primary" disabled={saving}>
-                Salvar alterações
-              </button>
-            </div>
-          </form>
-        ) : (
-          <>
-            <div className="booking__compact" aria-hidden="true">
-              <p className="booking__title">Editar consulta</p>
-              <div className="booking__box">{form.patientName}</div>
-              <div className="booking__box">
-                {normalisePhone(form.patientPhone)
-                  ? formatPhone(form.patientPhone.replace(/\D/g, ''))
-                  : ''}
-              </div>
-              <div className="booking__box">
-                {formDay(form.day, today)} · {form.localStart} · {form.durationMinutes} min
-              </div>
-            </div>
-            <div className="booking__dim" />
-            {sheet}
-          </>
-        )}
-      </div>
-    </div>
+    <FormShell
+      titleId="editar-consulta"
+      title="Editar consulta"
+      backdrop={{ view: 'semana', de: stored.localDate }}
+      form={form}
+      today={today}
+      workplaces={byId}
+      send={send}
+      returnTo={editPath(stored)}
+      summary={changeLine(
+        { day: stored.localDate, start: stored.localStart, workplaceId: stored.workplaceId },
+        { day: form.day, start: form.localStart, workplaceId: form.workplaceId },
+        workplace?.name,
+      )}
+      submitLabel="Salvar alterações"
+      onClose={close}
+      onSubmit={(event) => {
+        send.submit(event, () => {
+          const found = validate(form, workplace);
+          setErrors(found);
+          return Object.keys(found).length === 0;
+        });
+      }}
+    >
+      <AppointmentFields
+        fields={form}
+        errors={errors}
+        today={today}
+        places={places}
+        otherDay={editDay}
+        onChange={change}
+      />
+    </FormShell>
   );
 }

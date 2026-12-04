@@ -7,6 +7,8 @@ import type { Appointment } from '../../../shared/appointment.js';
  * seconds or until another screen opens, whichever comes first. It lives in memory only.
  */
 export interface CancelledToast {
+  /** One per message, so a message never inherits the "Desfazer" state of the one before. */
+  serial: number;
   appointment: Appointment;
   /** The path and query it is shown on. */
   path: string;
@@ -15,6 +17,7 @@ export interface CancelledToast {
 export const TOAST_MS = 10_000;
 
 let current: CancelledToast | null = null;
+let shown = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
 
@@ -26,7 +29,8 @@ function emit(): void {
 
 export function showCancelled(appointment: Appointment, path: string): void {
   clearTimeout(timer);
-  current = { appointment, path };
+  shown += 1;
+  current = { serial: shown, appointment, path };
   timer = setTimeout(dropToast, TOAST_MS);
   emit();
 }
@@ -34,6 +38,12 @@ export function showCancelled(appointment: Appointment, path: string): void {
 /** Once "Desfazer" is used, the message waits for its answer instead of its 10 seconds. */
 export function holdToast(): void {
   clearTimeout(timer);
+}
+
+/** "Desfazer" was refused: the message, now saying why, goes after its 10 seconds again. */
+export function releaseToast(): void {
+  clearTimeout(timer);
+  timer = setTimeout(dropToast, TOAST_MS);
 }
 
 export function dropToast(): void {

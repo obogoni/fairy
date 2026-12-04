@@ -20,7 +20,7 @@ import {
   UndoMark,
 } from '../../common/brand.js';
 import { formatPhone, timeRange } from '../appointment/format.js';
-import { TapFailure } from '../appointment/sheets.js';
+import { TapFailure, TapRefused } from '../appointment/sheets.js';
 import { useStatusChange } from '../appointment/use-status-change.js';
 import {
   agendaPath,
@@ -333,7 +333,12 @@ function Changes({ appointment, now }: { appointment: Appointment; now: Now }) {
       void navigate(landing);
     }
   });
-  const failure = change.failed ? <TapFailure busy={change.busy} onRetry={change.retry} /> : null;
+  let failure = null;
+  if (change.failed) {
+    failure = <TapFailure busy={change.busy} onRetry={change.retry} />;
+  } else if (change.refused) {
+    failure = <TapRefused />;
+  }
   const tap = (status: AppointmentStatus) => {
     change.send({ id: appointment.id, status, overlapConfirmed: false });
   };

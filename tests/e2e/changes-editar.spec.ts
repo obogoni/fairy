@@ -304,6 +304,44 @@ test('a failed or unanswered save keeps the form and retries the same change', a
   expect(bodies[0]).toMatchObject({ patientName: 'Juliana R.', localStart: '12:00' });
 });
 
+test('a save refused as it is never offers a retry', async ({ page }) => {
+  phoneOnly();
+  const { who, ids } = await monday(page);
+  const carlos = ids['Carlos Lima'] ?? '';
+  const marcos = ids['Marcos Pereira'] ?? '';
+  const sent = patches(page);
+  const notConfirmed = page.getByRole('heading', {
+    name: 'Não conseguimos confirmar o salvamento',
+  });
+
+  // Cancelled on another device while the form is open: 409, back to its screen.
+  await openEdit(page, carlos);
+  await page.getByLabel('Paciente').fill('Carlos L.');
+  await setStatus(page, carlos, 'cancelled');
+  await save(page).click();
+  await expect(page).toHaveURL(new RegExp(`/consulta/${carlos}\\?dia=${MONDAY}$`));
+  await expect(notConfirmed).toHaveCount(0);
+  expect(await stored(carlos)).toMatchObject({ status: 'cancelled', patient_name: 'Carlos Lima' });
+
+  // The chosen place archived on another device: 409, the form says so and offers the rest.
+  const bela = who.workplaces[0]?.id ?? '';
+  await openEdit(page, marcos);
+  await localChips(page).filter({ hasText: 'Clínica Bela Vista' }).click();
+  expect(
+    (
+      await page.request.post(`/workplaces/${bela}/archive`, { data: { confirmed: true } })
+    ).status(),
+  ).toBe(200);
+  await save(page).click();
+  await expect(page.getByRole('alert')).toHaveText('Não foi possível salvar. Confira os campos.');
+  await expect(notConfirmed).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/consulta/${marcos}/editar`));
+  await expect(localChips(page)).toHaveText(['Odonto Centro', 'Consultório Jardins']);
+  expect((await stored(marcos)).workplace_id).toBe(who.workplaces[2]?.id);
+  expect(sent()).toHaveLength(2);
+});
+
 test('a session that ended keeps the typed change for the same dentist only', async ({ page }) => {
   phoneOnly();
   const { who, ids } = await monday(page);

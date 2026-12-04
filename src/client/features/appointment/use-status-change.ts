@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import type { Appointment, AppointmentStatus } from '../../../shared/appointment.js';
 import { signedOut } from '../tenant/api.js';
-import { changeStatus, storeChanged } from './api.js';
+import { APPOINTMENTS_KEY, changeStatus, storeChanged } from './api.js';
 
 /** One tap: which appointment, to which status, and whether an overlap was confirmed. */
 export interface Tap {
@@ -16,15 +16,21 @@ export type TapState =
   /** Sent, no answer yet; `failed` when it is a "Tentar de novo". */
   | { name: 'sending'; tap: Tap; failed: boolean }
   | { name: 'failed'; tap: Tap }
+  /** Refused as it is: the appointment changed elsewhere, so it is read again and not resent. */
+  | { name: 'refused' }
   | { name: 'overlap'; tap: Tap; collisions: Appointment[] };
 
 /**
  * A one-tap change ("Cancelar consulta", "Desfazer", "Faltou", "Desfazer falta"). Saved, the
- * agenda in memory is updated and `onSaved` runs; an overlap waits for "Salvar mesmo assim"; a
- * failure leaves the screen as it was, ready to send the same change again; a `401` shows Entrar,
- * which returns to this screen with the change not sent.
+ * agenda in memory is updated and `onSaved` runs; an overlap waits for "Salvar mesmo assim"; an
+ * unconfirmed change leaves the screen as it was, ready to send the same change again; a refused
+ * one reads the appointments again and runs `onRefused`; a `401` shows Entrar, which returns to
+ * this screen with the change not sent.
  */
-export function useStatusChange(onSaved: (appointment: Appointment) => void) {
+export function useStatusChange(
+  onSaved: (appointment: Appointment) => void,
+  onRefused: () => void = () => undefined,
+) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<TapState>({ name: 'idle' });
   // A double tap reaches the handler twice before the disabled state renders.
@@ -51,7 +57,12 @@ export function useStatusChange(onSaved: (appointment: Appointment) => void) {
         setState({ name: 'idle' });
         signedOut(queryClient);
         return;
-      case 'failed':
+      case 'refused':
+        setState({ name: 'refused' });
+        void queryClient.invalidateQueries({ queryKey: APPOINTMENTS_KEY });
+        onRefused();
+        return;
+      case 'not-confirmed':
         setState({ name: 'failed', tap });
     }
   }
@@ -61,6 +72,8 @@ export function useStatusChange(onSaved: (appointment: Appointment) => void) {
     busy: state.name === 'sending',
     /** True while "Não conseguimos confirmar" is shown. */
     failed: state.name === 'failed' || (state.name === 'sending' && state.failed),
+    /** True while "Esta consulta já tinha mudado" is shown. */
+    refused: state.name === 'refused',
     send: (tap: Tap) => void send(tap),
     retry: () => {
       if (state.name === 'failed') {

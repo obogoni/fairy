@@ -21,6 +21,7 @@ import {
   setStatus,
   stored,
   tapFailure,
+  tapRefused,
 } from './changes-support.js';
 import { expect, isDesktop, openForm, phoneOnly, seed, signInAtIssuer, test } from './support.js';
 
@@ -545,6 +546,84 @@ test('a one-tap change that fails or gets no answer can be sent again', async ({
     ...tap('scheduled', 2),
     ...tap('missed', 2),
     ...tap('scheduled', 2),
+  ]);
+});
+
+test("a new cancel message starts without the last one's Desfazer", async ({ page }) => {
+  phoneOnly();
+  const { who, ids } = await monday(page);
+  const juliana = ids['Juliana Rocha'] ?? '';
+  const marcos = ids['Marcos Pereira'] ?? '';
+  await cancelFromScreen(page, juliana);
+  await seed(page, who, {
+    patientName: 'Fernanda Dias',
+    localDate: MONDAY,
+    localStart: '11:30',
+    workplace: 1,
+  });
+  await cancelledMessage(page).getByRole('button', { name: 'Desfazer' }).click();
+  await overlapSheet(page).getByRole('button', { name: 'Manter cancelada' }).click();
+  await expect(cancelledMessage(page)).toHaveCount(0);
+
+  // In the app, with the agenda still mounted: Marcos's message has no sheet of its own.
+  await today(page).getByRole('link').filter({ hasText: 'Marcos Pereira' }).first().click();
+  await consulta(page).getByRole('button', { name: 'Cancelar consulta' }).click();
+  await expect(cancelledMessage(page)).toContainText('Consulta de Marcos Pereira cancelada.');
+  await expect(overlapSheet(page)).toHaveCount(0);
+  await cancelledMessage(page).getByRole('button', { name: 'Desfazer' }).click();
+  await expect(cancelledMessage(page)).toHaveCount(0);
+  await expect(overlapSheet(page)).toHaveCount(0);
+  expect((await stored(marcos)).status).toBe('scheduled');
+  expect((await stored(juliana)).status).toBe('cancelled');
+});
+
+test('a one-tap change refused as it is says so and offers no retry', async ({ page }) => {
+  phoneOnly();
+  await runClock(page, '10:20:00');
+  const { ids } = await monday(page, null);
+  const ana = ids['Ana Souza'] ?? '';
+  const juliana = ids['Juliana Rocha'] ?? '';
+  const sent = patches(page);
+
+  // Marked "Faltou" on another device while this screen shows it scheduled: 409.
+  await open(page, `/consulta/${ana}?dia=${MONDAY}`);
+  await setStatus(page, ana, 'missed');
+  await page.getByRole('button', { name: 'Cancelar consulta' }).click();
+  await expect(tapRefused(page)).toBeVisible();
+  await expect(tapFailure(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/consulta/${ana}`));
+  // Read again: the screen shows it as it is now.
+  await expect(page.locator('.consulta__badge')).toHaveText('Faltou');
+  await expect(page.getByRole('button', { name: 'Desfazer falta' })).toBeVisible();
+  await expect(tapRefused(page)).toBeVisible();
+  expect((await stored(ana)).status).toBe('missed');
+
+  // "Desfazer" in the message, refused: it says so there and still goes after 10 seconds.
+  await cancelFromScreen(page, juliana);
+  await page.route(`**/appointments/${juliana}`, async (route: Route) => {
+    await route.fulfill({
+      status: 404,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ type: 'not_found', title: 'Appointment not found', status: 404 }),
+    });
+  });
+  await cancelledMessage(page).getByRole('button', { name: 'Desfazer' }).click();
+  await expect(tapRefused(page)).toHaveText(
+    'Esta consulta já tinha mudado. Confira como ela está agora.',
+  );
+  await expect(page.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0);
+  await page.clock.runFor(9_000);
+  await expect(tapRefused(page)).toBeVisible();
+  await page.clock.runFor(1_500);
+  await expect(tapRefused(page)).toHaveCount(0);
+  expect((await stored(juliana)).status).toBe('cancelled');
+
+  // Nothing was sent twice.
+  expect(sent()).toEqual([
+    { status: 'cancelled', overlapConfirmed: false },
+    { status: 'cancelled', overlapConfirmed: false },
+    { status: 'scheduled', overlapConfirmed: false },
   ]);
 });
 

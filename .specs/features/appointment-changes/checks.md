@@ -6,7 +6,7 @@ Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integ
 Run e2e: `docker compose up -d --wait db oidc && pnpm build && pnpm exec playwright test --reporter=list`
 Plan: `.specs/features/appointment-changes/plan.md`
 
-59 checks in 6 slices · 3 one-way doors · 0 open, of which 0 block
+62 checks in 6 slices · 3 one-way doors · 0 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` and Docker available. Every e2e test runs in the `phone` (Pixel 7) and `desktop` projects; a test that belongs to one width skips itself in the other, so its proof names that project only. The browser sits in `Asia/Tokyo`, the tenant in `America/Sao_Paulo` (L-025), and every dated e2e test pins the browser clock. Integration tests set the server's clock through the `CLOCK` provider.
 
@@ -50,6 +50,7 @@ Proof: run int | ✓ PATCH /appointments/:id warns of overlaps with others, canc
 
 **C9** - A save answered with an error other than `409 overlap` or `401` (a `500`), or with no answer in 15 seconds, shows "Não conseguimos confirmar o salvamento" with "Tentar de novo" and "Voltar ao formulário", keeps what was typed, never shows the appointment changed, and "Tentar de novo" sends the same change again (AC 9)
 Proof: run e2e | ✓ [phone] › e2e/changes-editar.spec.ts › a failed or unanswered save keeps the form and retries the same change
+Note: since AD-025 a `4xx` other than `409 overlap` and `401` is refused, not retried (C61, C62); this check's `500` and no answer stand.
 
 **C10** - A save after the session ended shows "Sua sessão terminou" with "Entrar com Google"; signing in as the same dentist brings the edit form of that appointment back with what was typed; another dentist signing in in that tab never sees it (AC 10)
 Proof: run e2e | ✓ [phone] › e2e/changes-editar.spec.ts › a session that ended keeps the typed change for the same dentist only
@@ -119,6 +120,7 @@ Proof: run e2e | ✓ [desktop] › e2e/changes-cancelar.spec.ts › Desfazer in 
 
 **C26** - Each one-tap change ("Cancelar consulta", "Desfazer" in the message and in Cancelados, "Faltou", "Desfazer falta") answered `500`, or with no answer in 15 seconds, leaves the screen as it was and shows "Não conseguimos confirmar. Confira a conexão e tente de novo." with "Tentar de novo", which sends the same change again (AC 26)
 Proof: run e2e | ✓ [phone] › e2e/changes-cancelar.spec.ts › a one-tap change that fails or gets no answer can be sent again
+Note: since AD-025 a `4xx` other than `409 overlap` and `401` is refused, not retried (C61, C62); this check's `500` and no answer stand.
 
 **C27** - A one-tap change answered `401` shows Entrar, and signing in as the same dentist returns to the screen it was made from with the change not sent (AC 27)
 Proof: run e2e | ✓ [phone] › e2e/changes-cancelar.spec.ts › a one-tap change after the session ended returns to its screen unsent
@@ -250,6 +252,15 @@ Proof: run int | ✓ a change waits for a booking holding the tenant lock and se
 **C59** - An archive answered `500` shows "Não foi possível arquivar. Tente de novo." and archives nothing: the first "Arquivar" on Ajustes, with no sheet; "Arquivar mesmo assim" in the sheet, which stays open (Verifier finding, plan Assumptions)
 Proof: run e2e | ✓ [phone] › e2e/changes-arquivar.spec.ts › a failed archive says so and archives nothing
 
+**C60** - A new cancel message never carries the last one's "Desfazer" state: after "Manter cancelada" on Juliana Rocha's restore, cancelling Marcos Pereira in the app shows his message with no overlap sheet, and its "Desfazer" restores Marcos, never Juliana (PR #36 review F1)
+Proof: run e2e | ✓ [phone] › e2e/changes-cancelar.spec.ts › a new cancel message starts without the last one's Desfazer
+
+**C61** - A one-tap change answered with a `4xx` other than `409 overlap` and `401` shows "Esta consulta já tinha mudado. Confira como ela está agora." with no "Tentar de novo", sends nothing more, and the screen shows the appointment as it is now ("Cancelar consulta" on one marked "Faltou" elsewhere shows its "Faltou" badge); in the cancel message it still goes after 10 seconds (AC 26, AD-025)
+Proof: run e2e | ✓ [phone] › e2e/changes-cancelar.spec.ts › a one-tap change refused as it is says so and offers no retry
+
+**C62** - A save of the edit form answered with a `4xx` other than `409 overlap` and `401` never shows "Não conseguimos confirmar o salvamento": an appointment cancelled elsewhere returns to its screen unchanged; a place archived meanwhile keeps the form with "Não foi possível salvar. Confira os campos.", offers only the active places, and changes nothing (AC 9, AD-025)
+Proof: run e2e | ✓ [phone] › e2e/changes-editar.spec.ts › a save refused as it is never offers a retry
+
 ## Coverage
 
 | Set (size) | Member -> proof | Unproven |
@@ -269,7 +280,7 @@ Proof: run e2e | ✓ [phone] › e2e/changes-arquivar.spec.ts › a failed archi
 | Faltou timing, AC 28 (2 examples) | 11:29:59 C28 · 11:30:15 C28 | - |
 | message lifetime, AC 16 (3) | 9.9 s C16 · 10.1 s C16 · another screen C16 | - |
 | one-tap changes, AC 26 (5) | "Cancelar consulta" C26 · "Desfazer" message C26 · "Desfazer" Cancelados C26 · "Faltou" C26 · "Desfazer falta" C26 | - |
-| failure causes of a save or one-tap change (2) | 500 C9 C26 · no answer 15 s C9 C26 | - |
+| failure causes of a save or one-tap change (3) | 500 C9 C26 · no answer 15 s C9 C26 · 4xx refusal C61 C62 | - |
 | client routes (2) | `/consulta/<id>/editar?dia=` C3 · `/cancelados?dia=` C21 C22 | - |
 | archive sheet, AC 33-34 (3 examples) | N = 4 C33 · N = 1 C33 · N = 0 C34 | - |
 | source controls: `08-consulta.png`, new to this feature; back link, "Ligar" and "WhatsApp" are agenda C25 C26 (4) | "Mover para outro horário" C3 · "Corrigir nome, telefone ou duração" C3 · "Cancelar consulta" C15 · "Faltou" C28 C29 | - |
@@ -290,7 +301,7 @@ Proof: run e2e | ✓ [phone] › e2e/changes-arquivar.spec.ts › a failed archi
 ## Swept
 
 - validation: C5 (the edit form and `PATCH` body), C39 (`status` query), C49 (`archived` query), C44, C47 (non-UUID id); archive body is C55's form-body refusal plus `confirmed` typed by the shared schema
-- failure modes: C9, C26 (500 and no answer), C24 (Cancelados read), C19 (restore refused by overlap); nothing written on any refusal C41-C46, C50
+- failure modes: C9, C26 (500 and no answer), C61, C62 (a 4xx refusal is never retried, AD-025), C60 (a cancel message's undo state ends with it), C24 (Cancelados read), C19 (restore refused by overlap); nothing written on any refusal C41-C46, C50
 - idempotency: C45 (a status already set answers `200` unchanged, so a resend of a one-tap change is safe), C50 (archiving an archived place answers `200` unchanged), C13 (a resent field change replaces with the same values)
 - authorization: C47 (another tenant's id is `404`), C52 (RLS on `update` and the new reads), C55 (session, form body); throttling n/a - mutations behind a session, as `POST /appointments`
 - concurrency: C58 (a change under the tenant lock sees a booking in flight), C13 (last save wins)
@@ -301,7 +312,7 @@ Proof: run e2e | ✓ [phone] › e2e/changes-arquivar.spec.ts › a failed archi
 
 ## Handoff
 
-- **Settled mid-build:** none
+- **Settled mid-build:** after the PR #36 review, the user said "Fix all comments and resolve them" (2026-12-04): a `4xx` refusal of a change is not retried (AD-025, plan AC 9 and AC 26, C61, C62); the stale undo state of the cancel message is C60
 - **Dispatched:** round 1 at `2648570` - Verifier (fresh sub-agent) returned, screens sub-agent (fresh sub-agent) returned; round 2 at `4c649ed` - screens sub-agent (resumed) returned
 - **Boundary:** none closed
 - **Abandoned:** none

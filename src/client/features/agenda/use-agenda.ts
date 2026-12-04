@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Appointment } from '../../../shared/appointment.js';
 import type { Workplace } from '../../../shared/workplace.js';
-import { APPOINTMENTS_KEY } from '../appointment/api.js';
+import { cancelledKey, rangeKey } from '../appointment/api.js';
 import {
   ALL_WORKPLACES_KEY,
   fetchAllWorkplaces,
@@ -150,7 +150,7 @@ export interface Rows extends Read {
 export function useHojeRows(today: string): Rows {
   const range = hojeRange(today);
   return useQuery({
-    queryKey: [...APPOINTMENTS_KEY, range.from, range.to],
+    queryKey: rangeKey(range.from, range.to),
     queryFn: () => readAppointments(range.from, range.to),
     placeholderData: keepPreviousData,
     ...REFRESH,
@@ -161,7 +161,7 @@ export function useHojeRows(today: string): Rows {
 export function useWeekRows(monday: string): Rows {
   const range = weekRange(monday);
   return useQuery({
-    queryKey: [...APPOINTMENTS_KEY, range.from, range.to],
+    queryKey: rangeKey(range.from, range.to),
     queryFn: () => readAppointments(range.from, range.to),
     ...REFRESH,
   });
@@ -170,7 +170,7 @@ export function useWeekRows(monday: string): Rows {
 /** The appointment screen's read on the phone: the one day its address names. */
 export function useDayRows(day: string): Rows {
   return useQuery({
-    queryKey: [...APPOINTMENTS_KEY, day, day],
+    queryKey: rangeKey(day, day),
     queryFn: () => readAppointments(day, day),
     ...REFRESH,
   });
@@ -179,7 +179,7 @@ export function useDayRows(day: string): Rows {
 /** The cancelled appointments of one day: Cancelados, and Hoje's count. */
 export function useCancelledRows(day: string): Rows {
   return useQuery({
-    queryKey: [...APPOINTMENTS_KEY, 'cancelled', day],
+    queryKey: cancelledKey(day),
     queryFn: () => readAppointments(day, day, 'cancelled'),
     ...REFRESH,
   });

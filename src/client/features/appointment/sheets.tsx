@@ -207,3 +207,15 @@ export function TapFailure({ busy, onRetry }: { busy: boolean; onRetry: () => vo
     </div>
   );
 }
+
+/** The text of a one-tap change refused as it is: the appointment changed elsewhere. */
+export const TAP_REFUSED = 'Esta consulta já tinha mudado. Confira como ela está agora.';
+
+/** A one-tap change refused as it is: no "Tentar de novo", the screen shows it as it is now. */
+export function TapRefused() {
+  return (
+    <div role="alert" className="tap-failure">
+      <p className="tap-failure__text">{TAP_REFUSED}</p>
+    </div>
+  );
+}

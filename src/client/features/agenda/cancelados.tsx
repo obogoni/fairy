@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
+import './cancelados.css';
 import { addDays } from '../../../shared/local-date.js';
 import { ChevronMark, InfoMark } from '../../common/brand.js';
 import { longDate } from '../appointment/format.js';
-import { OverlapSheet, SheetOverlay, TapFailure } from '../appointment/sheets.js';
+import { OverlapSheet, SheetOverlay, TapFailure, TapRefused } from '../appointment/sheets.js';
 import { useStatusChange } from '../appointment/use-status-change.js';
 import { Failure, Loader, PlaceDot } from './parts.js';
 import { canceladosPath } from './rules.js';
@@ -76,6 +77,7 @@ export function Cancelados({ ready, day }: { ready: Ready; day: string }) {
           </ul>
         )}
         {change.failed ? <TapFailure busy={change.busy} onRetry={change.retry} /> : null}
+        {change.refused ? <TapRefused /> : null}
         <div className="cancelados__note">
           <InfoMark />
           <p>

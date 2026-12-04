@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import {
   type Appointment,
   appointmentResponseSchema,
@@ -10,6 +10,28 @@ import {
 import { ApiError, call } from '../../common/api.js';
 
 export const APPOINTMENTS_KEY = ['appointments'] as const;
+
+/** The agenda's read of the appointments that are not cancelled, from `from` to `to`. */
+export function rangeKey(from: string, to: string) {
+  return [...APPOINTMENTS_KEY, 'range', from, to] as const;
+}
+
+/** Cancelados' read of one day's cancelled appointments. */
+export function cancelledKey(day: string) {
+  return [...APPOINTMENTS_KEY, 'cancelled', day] as const;
+}
+
+/** Which appointments a key built above reads; `undefined` for any other key. */
+function listOf(key: QueryKey): { cancelled: boolean; from: string; to: string } | undefined {
+  const [, kind, first, second] = key;
+  if (kind === 'range' && typeof first === 'string' && typeof second === 'string') {
+    return { cancelled: false, from: first, to: second };
+  }
+  if (kind === 'cancelled' && typeof first === 'string') {
+    return { cancelled: true, from: first, to: first };
+  }
+  return undefined;
+}
 
 /** How long a save may go unanswered before it counts as not confirmed. */
 export const SAVE_TIMEOUT_MS = 15_000;
@@ -56,15 +78,18 @@ export async function saveBooking(body: CreateAppointmentRequest): Promise<SaveO
 }
 
 /**
- * What a change led to. Only `saved` means it is stored. Any answer but `200`, `409 overlap` and
- * `401`, and no answer in 15 s, is `failed`: the change is resent as it is, which is safe because
- * a change replaces every field and a status already set answers unchanged.
+ * What a change led to. Only `saved` means it is stored. No answer in 15 s, a failed connection or
+ * a 5xx is `not-confirmed`: the change is resent as it is, which is safe because a change replaces
+ * every field and a status already set answers unchanged. Any other 4xx but `409 overlap` and `401`
+ * is `refused`: the appointment or its place changed elsewhere, so the same change would be refused
+ * again (`409 not_scheduled`, `409 workplace_archived`, `409 invalid_transition`, `404`).
  */
 export type ChangeOutcome =
   | { kind: 'saved'; appointment: Appointment }
   | { kind: 'overlap'; collisions: Appointment[] }
   | { kind: 'signed-out' }
-  | { kind: 'failed' };
+  | { kind: 'refused' }
+  | { kind: 'not-confirmed' };
 
 async function patch(id: string, body: unknown): Promise<ChangeOutcome> {
   const controller = new AbortController();
@@ -81,7 +106,7 @@ async function patch(id: string, body: unknown): Promise<ChangeOutcome> {
     return { kind: 'saved', ...appointmentResponseSchema.parse(await response.json()) };
   } catch (error) {
     if (!(error instanceof ApiError)) {
-      return { kind: 'failed' };
+      return { kind: 'not-confirmed' };
     }
     if (error.status === 401) {
       return { kind: 'signed-out' };
@@ -90,7 +115,7 @@ async function patch(id: string, body: unknown): Promise<ChangeOutcome> {
       const problem = overlapProblemSchema.safeParse(error.problem);
       return { kind: 'overlap', collisions: problem.data?.collisions ?? [] };
     }
-    return { kind: 'failed' };
+    return error.status >= 500 ? { kind: 'not-confirmed' } : { kind: 'refused' };
   } finally {
     clearTimeout(timer);
   }
@@ -123,17 +148,14 @@ export function storeChanged(queryClient: QueryClient, appointment: Appointment)
   for (const [key, list] of queryClient.getQueriesData<Appointment[]>({
     queryKey: APPOINTMENTS_KEY,
   })) {
-    if (list === undefined) {
+    const read = listOf(key);
+    if (list === undefined || read === undefined) {
       continue;
     }
-    // [appointments, from, to] for the agenda's reads; [appointments, 'cancelled', day] for Cancelados.
-    const cancelledList = key[1] === 'cancelled';
-    const from = String(cancelledList ? key[2] : key[1]);
-    const to = String(key[2]);
     const belongs =
-      (appointment.status === 'cancelled') === cancelledList &&
-      from <= appointment.localDate &&
-      appointment.localDate <= to;
+      (appointment.status === 'cancelled') === read.cancelled &&
+      read.from <= appointment.localDate &&
+      appointment.localDate <= read.to;
     const others = list.filter((item) => item.id !== appointment.id);
     queryClient.setQueryData<Appointment[]>(
       key,

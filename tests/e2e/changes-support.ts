@@ -79,6 +79,13 @@ export function overlapSheet(page: Page): Locator {
 }
 
 /** The one-tap failure line. */
+/** A one-tap change refused as it is: the appointment changed elsewhere. */
+export function tapRefused(page: Page): Locator {
+  return page
+    .getByRole('alert')
+    .filter({ hasText: 'Esta consulta já tinha mudado. Confira como ela está agora.' });
+}
+
 export function tapFailure(page: Page): Locator {
   return page
     .getByRole('alert')
