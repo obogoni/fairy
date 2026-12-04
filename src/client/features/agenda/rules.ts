@@ -1,6 +1,12 @@
 import type { Appointment } from '../../../shared/appointment.js';
 import { addDays, daysBetween, parseDay, todayIn, weekday } from '../../../shared/local-date.js';
-import { shortDate, timeRange, WEEKDAYS, WEEKDAYS_SHORT } from '../appointment/format.js';
+import {
+  MONTHS_SHORT,
+  shortDate,
+  timeRange,
+  WEEKDAYS,
+  WEEKDAYS_SHORT,
+} from '../appointment/format.js';
 
 /**
  * What the agenda shows, decided from the appointments read and "now" in the tenant's zone.
@@ -38,13 +44,36 @@ function startOf(appointment: Appointment, today: string): number {
   return daysBetween(today, appointment.localDate) * 1440 + (hours ?? 0) * 60 + (minutes ?? 0);
 }
 
-/** Ended at its end time, in progress from its start, upcoming before it. */
+/**
+ * Ended at its end time, in progress from its start, upcoming before it. A missed appointment
+ * counts as ended (AD-023): it never takes the card.
+ */
 export function statusOf(appointment: Appointment, now: Now): Status {
   const start = startOf(appointment, now.day);
-  if (start + appointment.durationMinutes <= now.minutes) {
+  if (appointment.status === 'missed' || start + appointment.durationMinutes <= now.minutes) {
     return 'ended';
   }
   return start <= now.minutes ? 'in-progress' : 'upcoming';
+}
+
+/** Past from its start minute in the tenant's zone: "Faltou" can be used from then on. */
+export function isPast(appointment: Appointment, now: Now): boolean {
+  return startOf(appointment, now.day) <= now.minutes;
+}
+
+/** Hoje's link to Cancelados: "Cancelados (2)", and no count at zero. */
+export function cancelledLabel(count: number): string {
+  return count === 0 ? 'Cancelados' : `Cancelados (${String(count)})`;
+}
+
+/** Cancelados' address: one day, no patient data (D4). */
+export function canceladosPath(day: string): string {
+  return `/cancelados?dia=${day}`;
+}
+
+/** The edit form's address. */
+export function editPath(appointment: Pick<Appointment, 'id' | 'localDate'>): string {
+  return `/consulta/${appointment.id}/editar?dia=${appointment.localDate}`;
 }
 
 /** How far after today the "Próxima" line looks, in days. */
@@ -134,21 +163,6 @@ export function weekStart(day: string): string {
 export function weekOf(de: string | null | undefined, today: string): string {
   return weekStart(parseDay(de) ?? today);
 }
-
-const MONTHS_SHORT = [
-  'jan',
-  'fev',
-  'mar',
-  'abr',
-  'mai',
-  'jun',
-  'jul',
-  'ago',
-  'set',
-  'out',
-  'nov',
-  'dez',
-] as const;
 
 function dateOf(day: string): number {
   return Number(day.slice(8));

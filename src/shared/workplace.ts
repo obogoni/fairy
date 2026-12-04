@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { problemSchema } from './problem.js';
 import { normaliseTypedName } from './text.js';
 
 /** The longest workplace name, after normalising. */
@@ -20,19 +21,42 @@ export const createWorkplaceRequestSchema = z.strictObject({ name: workplaceName
 
 export type CreateWorkplaceRequest = z.input<typeof createWorkplaceRequestSchema>;
 
-/** A workplace; `position` is its creation order, 1 for the first, and sets its colour. */
+/**
+ * A workplace; `position` is its creation order over every workplace, archived ones included, 1
+ * for the first, and sets its colour. `archivedAt` is null while it is active (door 2).
+ */
 export const workplaceSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   position: z.number().int().min(1),
+  archivedAt: z.string().nullable(),
 });
 
 export type Workplace = z.infer<typeof workplaceSchema>;
 
-/** `GET /workplaces`: every workplace of the tenant, in creation order. */
+/** `GET /workplaces`: the active workplaces in creation order; every one with `archived=include`. */
+export const workplacesQuerySchema = z.strictObject({
+  archived: z.literal('include').optional(),
+});
+
+export type WorkplacesQuery = z.infer<typeof workplacesQuerySchema>;
+
 export const workplacesResponseSchema = z.object({ workplaces: z.array(workplaceSchema) });
 
 export type WorkplacesResponse = z.infer<typeof workplacesResponseSchema>;
+
+/** `POST /workplaces/{id}/archive`: unconfirmed, it only counts the future appointments. */
+export const archiveWorkplaceRequestSchema = z.strictObject({ confirmed: z.boolean() });
+
+export type ArchiveWorkplaceRequest = z.infer<typeof archiveWorkplaceRequestSchema>;
+
+/** `409 archive_unconfirmed`: nothing was archived; the place has this many future appointments. */
+export const archiveUnconfirmedProblemSchema = problemSchema.extend({
+  type: z.literal('archive_unconfirmed'),
+  futureAppointments: z.number().int().min(0),
+});
+
+export type ArchiveUnconfirmedProblem = z.infer<typeof archiveUnconfirmedProblemSchema>;
 
 /**
  * The fixed palette (agenda-screens README, Look): the n-th workplace created takes the n-th

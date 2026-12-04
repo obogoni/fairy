@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, Outlet, useLocation } from 'react-router';
+import { useDropToastOnLeave } from '../agenda/toast.js';
 import { fetchSession, SESSION_KEY } from './api.js';
 
 /**
@@ -9,6 +10,7 @@ import { fetchSession, SESSION_KEY } from './api.js';
 export function SignedIn() {
   const location = useLocation();
   const session = useQuery({ queryKey: SESSION_KEY, queryFn: fetchSession });
+  useDropToastOnLeave();
   if (session.isPending) {
     return (
       <main className="screen">

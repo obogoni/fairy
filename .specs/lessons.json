@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 30,
+  "next_id": 36,
   "lessons": [
     {
       "id": "L-001",
@@ -526,6 +526,114 @@
       ],
       "created": "2026-12-04T09:35:29Z",
       "last_seen": "2026-12-04T09:35:29Z"
+    },
+    {
+      "id": "L-030",
+      "key": "weak_test::a test of a periodic re read starts the clock off the tick and stays paused through the bound so a longer interval fails it",
+      "text": "A test of a periodic re-read starts the clock off the tick and stays paused through the bound, so a longer interval fails it",
+      "signal": "weak_test",
+      "scope": "e2e-clock",
+      "status": "candidate",
+      "features": [
+        "appointment-changes"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C28 changes-consulta.spec.ts (e2e-clock)"
+      ],
+      "created": "2026-12-04T22:39:49Z",
+      "last_seen": "2026-12-04T22:39:49Z"
+    },
+    {
+      "id": "L-031",
+      "key": "weak_test::each timeout claim asserts the still waiting state just before its bound not only the state after it",
+      "text": "Each timeout claim asserts the still-waiting state just before its bound, not only the state after it",
+      "signal": "weak_test",
+      "scope": "e2e-clock",
+      "status": "candidate",
+      "features": [
+        "appointment-changes"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C26 changes-cancelar.spec.ts (e2e-clock)"
+      ],
+      "created": "2026-12-04T22:39:49Z",
+      "last_seen": "2026-12-04T22:39:49Z"
+    },
+    {
+      "id": "L-032",
+      "key": "weak_test::every entry point that offers a confirm button exercises the confirm path not only the cancel path",
+      "text": "Every entry point that offers a confirm button exercises the confirm path, not only the cancel path",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "appointment-changes"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C19 changes-cancelar.spec.ts (e2e)"
+      ],
+      "created": "2026-12-04T22:39:49Z",
+      "last_seen": "2026-12-04T22:39:49Z"
+    },
+    {
+      "id": "L-033",
+      "key": "weak_test::a claim about order on several screens asserts the order on each screen it names",
+      "text": "A claim about order on several screens asserts the order on each screen it names",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "appointment-changes"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C20 agenda-desktop.spec.ts (e2e)"
+      ],
+      "created": "2026-12-04T22:39:49Z",
+      "last_seen": "2026-12-04T22:39:49Z"
+    },
+    {
+      "id": "L-034",
+      "key": "weak_test::a claim listing several screens asserts every property it names on each of them",
+      "text": "A claim listing several screens asserts every property it names on each of them",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "appointment-changes"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C36 changes-arquivar.spec.ts (e2e)"
+      ],
+      "created": "2026-12-04T22:39:49Z",
+      "last_seen": "2026-12-04T22:39:49Z"
+    },
+    {
+      "id": "L-035",
+      "key": "ac_gap::every user visible error line in a changed component has a criterion and a test",
+      "text": "Every user-visible error line in a changed component has a criterion and a test",
+      "signal": "ac_gap",
+      "scope": "client",
+      "status": "candidate",
+      "features": [
+        "appointment-changes"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C59 locais-section.tsx (client)"
+      ],
+      "created": "2026-12-04T22:39:53Z",
+      "last_seen": "2026-12-04T22:39:53Z"
     }
   ]
 }

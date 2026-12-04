@@ -46,8 +46,9 @@ Proof: run e2e | ✓ [phone] › e2e/workplace.spec.ts › a double tap on Conti
 
 **C9** - Signed in with workplaces, `/ajustes` matches `.specs/features/workplace/captures/18-ajustes.png` (`ajustes.dc.html`) and `36-desktop-ajustes.png` (`desktop-ajustes.dc.html`): "‹ Agenda", LOCAIS, AGENDA and CONTA, minus AD-005 and AD-007 (AC 9)
 Proof: browser - sign in, add "Clínica Bela Vista", "Odonto Centro", "Consultório Jardins", open Ajustes at 390 × 844 and 1440 × 900, save `captures/18-ajustes.running.png` and `captures/36-desktop-ajustes.running.png`
-Proof: run e2e | ✓ [phone] › e2e/workplace.spec.ts › Ajustes shows Locais, Agenda and Conta without Arquivar
-Proof: run e2e | ✓ [desktop] › e2e/workplace.spec.ts › Ajustes shows Locais, Agenda and Conta without Arquivar
+Note: #9 (appointment-changes C20, C32) ended the omission of "Arquivar" and "Cancelados"; the proof below is the renamed test.
+Proof: run e2e | ✓ [phone] › e2e/workplace.spec.ts › Ajustes shows Locais with Arquivar, Agenda and Conta
+Proof: run e2e | ✓ [desktop] › e2e/workplace.spec.ts › Ajustes shows Locais with Arquivar, Agenda and Conta
 
 **C10** - "‹ Agenda" on Ajustes opens the placeholder week at `/` (AC 10)
 Proof: run e2e | ✓ [phone] › e2e/workplace.spec.ts › Agenda on Ajustes opens the week

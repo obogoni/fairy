@@ -1,29 +1,42 @@
-import { Link, useLocation } from 'react-router';
-import type { Appointment } from '../../../shared/appointment.js';
+import { Link, useLocation, useNavigate } from 'react-router';
+import type { Appointment, AppointmentStatus } from '../../../shared/appointment.js';
 import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
 import {
   CalendarMark,
+  CancelMark,
   ChatMark,
   ChevronMark,
+  InfoMark,
+  MoveMark,
   NoSignalMark,
+  PencilMark,
+  PersonMark,
   PhoneMark,
   PlusMark,
   RetryMark,
   STAR_PATH,
   ToothMark,
   TOOTH_PATH,
+  UndoMark,
 } from '../../common/brand.js';
 import { formatPhone, timeRange } from '../appointment/format.js';
+import { TapFailure, TapRefused } from '../appointment/sheets.js';
+import { useStatusChange } from '../appointment/use-status-change.js';
 import {
+  agendaPath,
   appointmentLine,
   appointmentPath,
   backLink,
   type Card,
   clockTime,
   contactLinks,
+  editPath,
+  isPast,
   nextLine,
+  type Now,
   nowIn,
 } from './rules.js';
+import { showCancelled } from './toast.js';
 
 export type Workplaces = Map<string, Workplace>;
 
@@ -221,20 +234,25 @@ export function PlaceDot({
   );
 }
 
+/** A missed appointment's tag on its row (AD-023). */
+export function FaltouTag({ appointment }: { appointment: Appointment }) {
+  return appointment.status === 'missed' ? <span className="faltou-tag">Faltou</span> : null;
+}
+
 /** "Sem mais consultas hoje." with what comes next (AD-017). */
 export function DayOver() {
   return <p className="day-over">Sem mais consultas hoje.</p>;
 }
 
-/** One appointment: who, where, when, and the ways to reach the patient (capture 08). */
+/** One appointment: who, where, when, the ways to reach the patient, and its changes (capture 08). */
 export function Consulta({
   appointment,
   workplaces,
-  today,
+  now,
 }: {
   appointment: Appointment | undefined;
   workplaces: Workplaces;
-  today: string;
+  now: Now;
 }) {
   if (appointment === undefined) {
     return (
@@ -248,8 +266,9 @@ export function Consulta({
   }
   const workplace = workplaces.get(appointment.workplaceId);
   const line = appointmentLine(appointment);
-  const back = backLink(appointment.localDate, today);
+  const back = backLink(appointment.localDate, now.day);
   const links = appointment.patientPhone === null ? null : contactLinks(appointment.patientPhone);
+  const missed = appointment.status === 'missed';
   return (
     <>
       <Link className="back" to={back.to}>
@@ -267,6 +286,7 @@ export function Consulta({
         <p className="consulta__when">
           {line.day} · <strong>{line.range}</strong> · {line.length}
         </p>
+        {missed ? <p className="consulta__badge">Faltou</p> : null}
       </div>
       <div className="consulta__contact">
         {links === null || appointment.patientPhone === null ? (
@@ -293,6 +313,109 @@ export function Consulta({
           </>
         )}
       </div>
+      <Changes key={appointment.id} appointment={appointment} now={now} />
+    </>
+  );
+}
+
+/**
+ * The four changes of a scheduled appointment, or "Desfazer falta" for a missed one (captures 08
+ * and 17). "Cancelar consulta" lands where the agenda shows that day, with the cancel message.
+ * Neither cancelling nor a "Faltou" change takes time from another appointment, so none warns of
+ * an overlap.
+ */
+function Changes({ appointment, now }: { appointment: Appointment; now: Now }) {
+  const navigate = useNavigate();
+  const change = useStatusChange((saved) => {
+    if (saved.status === 'cancelled') {
+      const landing = agendaPath(saved.localDate, now.day);
+      showCancelled(saved, landing);
+      void navigate(landing);
+    }
+  });
+  let failure = null;
+  if (change.failed) {
+    failure = <TapFailure busy={change.busy} onRetry={change.retry} />;
+  } else if (change.refused) {
+    failure = <TapRefused />;
+  }
+  const tap = (status: AppointmentStatus) => {
+    change.send({ id: appointment.id, status, overlapConfirmed: false });
+  };
+
+  if (appointment.status === 'missed') {
+    return (
+      <>
+        <div role="note" className="consulta__marker">
+          <InfoMark />
+          <p>
+            <strong>Isto é só um marcador na agenda.</strong> Não substitui a anotação da falta no
+            prontuário da paciente.
+          </p>
+        </div>
+        <div className="changes">
+          <button
+            type="button"
+            className="changes__item"
+            disabled={change.busy}
+            onClick={() => {
+              tap('scheduled');
+            }}
+          >
+            <UndoMark />
+            <span className="changes__label">Desfazer falta</span>
+          </button>
+        </div>
+        <p className="consulta__hint">Para mover ou cancelar, desfaça a falta primeiro.</p>
+        {failure}
+      </>
+    );
+  }
+
+  const past = isPast(appointment, now);
+  return (
+    <>
+      <div className="changes">
+        <Link className="changes__item" to={editPath(appointment)}>
+          <MoveMark />
+          <span className="changes__label">Mover para outro horário</span>
+        </Link>
+        <Link className="changes__item" to={editPath(appointment)}>
+          <PencilMark />
+          <span className="changes__label">Corrigir nome, telefone ou duração</span>
+        </Link>
+        <button
+          type="button"
+          className="changes__item changes__item--danger"
+          disabled={change.busy}
+          onClick={() => {
+            tap('cancelled');
+          }}
+        >
+          <CancelMark />
+          <span className="changes__label">Cancelar consulta</span>
+        </button>
+        <button
+          type="button"
+          className="changes__item changes__item--faltou"
+          disabled={!past || change.busy}
+          aria-describedby={past ? undefined : 'faltou-depois'}
+          onClick={() => {
+            tap('missed');
+          }}
+        >
+          <PersonMark />
+          <span className="changes__label">
+            Faltou
+            {past ? null : (
+              <span id="faltou-depois" className="changes__sub">
+                Disponível depois do horário da consulta
+              </span>
+            )}
+          </span>
+        </button>
+      </div>
+      {failure}
     </>
   );
 }

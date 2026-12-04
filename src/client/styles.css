@@ -337,8 +337,25 @@ p {
   display: flex;
   align-items: center;
   gap: 10px;
-  /* The drawn rows are 48px high, set by the Arquivar link this slice leaves out (AD-007). */
-  min-height: 48px;
+  min-height: 44px;
+}
+
+/* "Arquivar": a link-styled button on each LOCAIS row (captures 18 and 36). */
+.locais__archive {
+  flex-shrink: 0;
+  padding: 12px 4px;
+  border: none;
+  background: transparent;
+  color: var(--link);
+  font-family: Nunito, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.locais__archive:hover {
+  color: var(--indigo);
 }
 
 .locais__dot {
@@ -523,6 +540,12 @@ p {
     max-width: 640px;
     margin: 0 auto;
     padding: 8px 0 32px;
+  }
+
+  /* The header's "Cancelados", before "+ Agendar" (capture 33). */
+  .topbar__cancelados {
+    font-size: 15px;
+    font-weight: 700;
   }
 
   /* The header's "+ Agendar"; the floating one is the phone's (AD-010). */

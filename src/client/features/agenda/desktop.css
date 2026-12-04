@@ -1,0 +1,181 @@
+/* The desktop: today on the left, the week on the right (capture 20). */
+.desk__body {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.desk__today {
+  flex: 1 1 280px;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.desk__today .now-card {
+  padding: 20px;
+}
+
+.desk__today .now-card__action {
+  font-size: 16px;
+}
+
+.desk__today .free {
+  margin-top: 0;
+}
+
+.desk__later {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Two classes: `.eyebrow` in styles.css, loaded later, sets no margin. */
+.desk__later .desk__later-title {
+  margin-bottom: 4px;
+}
+
+.desk__later-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--lavender);
+}
+
+.desk__later-time {
+  flex-shrink: 0;
+  width: 44px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.desk__later-who {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.desk__later-name,
+.desk__later-name:hover {
+  display: block;
+  color: var(--indigo);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.desk__later-place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* The week keeps its columns readable and scrolls sideways itself, never the page. */
+.desk__week {
+  flex: 999 1 640px;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.desk__week--loading {
+  display: flex;
+  justify-content: center;
+  padding-top: 180px;
+}
+
+.desk__day {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 22px;
+}
+
+.desk__day--today {
+  background: #ece6ff;
+}
+
+.desk__day-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.desk__day--today .desk__day-name {
+  color: var(--link);
+}
+
+.desk__card,
+.desk__card:hover {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: var(--indigo);
+  text-decoration: none;
+}
+
+.desk__card--ended,
+.desk__card--ended:hover {
+  color: var(--muted);
+}
+
+.desk__card-time {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.desk__card-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.desk__card-place {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.desk__free {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1.5px dashed var(--border);
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.desk__loading {
+  display: flex;
+  justify-content: center;
+  padding-top: 200px;
+}
+
+.desk__failure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-top: 48px;
+}
+
+.desk__failure-column {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

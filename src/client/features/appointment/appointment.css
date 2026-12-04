@@ -315,7 +315,60 @@
   padding-top: 4px;
 }
 
+/* The archive sheet's count, darker than the text around it (capture 19). */
+.sheet__strong {
+  color: var(--indigo);
+}
+
+/* A sheet over a screen that stays as it is: the overlap on restoring, Arquivar. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(42, 30, 92, 0.45);
+}
+
+/* A one-tap change that was not confirmed. */
+.tap-failure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border-radius: 20px;
+  background: #fdecea;
+  color: #8f1d12;
+}
+
+.tap-failure__text {
+  flex-grow: 1;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.tap-failure__retry {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 22px;
+  background: #ffffff;
+  color: var(--indigo);
+  font-family: Nunito, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 @media (min-width: 768px) {
+  .overlay {
+    box-sizing: border-box;
+    padding: 32px;
+    overflow-y: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   /* Nova consulta and its answers: a centred dialog over the week (README, Desktop layout). */
   .booking__backdrop {
     display: block;

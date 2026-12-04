@@ -33,9 +33,18 @@ test('the appointment screen shows the place, the patient, the time and the phon
   await expect(
     screen.getByText('Abre o telefone ou o WhatsApp, sem mensagem pronta.'),
   ).toBeVisible();
-  // The actions of the later slices are not here (AD-013).
-  await expect(screen.getByRole('button')).toHaveCount(0);
-  await expect(screen.getByRole('link')).toHaveText(['Hoje', 'Ligar', 'WhatsApp']);
+  // Then its changes (Appointment changes, capture 08).
+  await expect(screen.getByRole('link')).toHaveText([
+    'Hoje',
+    'Ligar',
+    'WhatsApp',
+    'Mover para outro horário',
+    'Corrigir nome, telefone ou duração',
+  ]);
+  await expect(screen.getByRole('button')).toHaveText([
+    'Cancelar consulta',
+    'Faltou' + 'Disponível depois do horário da consulta',
+  ]);
 });
 
 test('an appointment without a phone shows sem telefone and no links', async ({ page }) => {

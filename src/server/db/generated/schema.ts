@@ -149,13 +149,12 @@ export const workplaces = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .default(sql`clock_timestamp()`)
       .notNull(),
+    archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'string' }),
   },
   (table) => [
-    uniqueIndex('workplaces_tenant_name').using(
-      'btree',
-      sql`tenant_id`,
-      sql`lower((name COLLATE pg_unicode_fast))`,
-    ),
+    uniqueIndex('workplaces_tenant_name')
+      .using('btree', sql`tenant_id`, sql`lower((name COLLATE pg_unicode_fast))`)
+      .where(sql`(archived_at IS NULL)`),
     foreignKey({
       columns: [table.tenantId],
       foreignColumns: [tenants.id],
@@ -191,6 +190,7 @@ export const appointments = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .default(sql`clock_timestamp()`)
       .notNull(),
+    status: text().default('scheduled').notNull(),
   },
   (table) => [
     index('appointments_tenant_date').using(
@@ -227,6 +227,10 @@ export const appointments = pgTable(
     check(
       'appointments_duration_minutes_check',
       sql`duration_minutes = ANY (ARRAY[30, 45, 60, 90, 120])`,
+    ),
+    check(
+      'appointments_status',
+      sql`status = ANY (ARRAY['scheduled'::text, 'cancelled'::text, 'missed'::text])`,
     ),
   ],
 );

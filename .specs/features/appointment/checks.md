@@ -29,8 +29,9 @@ Proof: run e2e | ✓ [desktop] › e2e/appointment.spec.ts › the arrows step o
 Proof: run e2e | ✓ [phone] › e2e/appointment.spec.ts › the day list says when it is loading, empty or could not load
 
 **C5** - The desktop header shows the siso logo, "+ Agendar" and the Ajustes button and no "Cancelados"; on the phone the header shows the logo and Ajustes, and "+ Agendar" floats over the list (AC 4)
-Proof: run e2e | ✓ [phone] › e2e/appointment.spec.ts › the header offers Agendar and never Cancelados
-Proof: run e2e | ✓ [desktop] › e2e/appointment.spec.ts › the header offers Agendar and never Cancelados
+Note: #9 (appointment-changes C20, C32) ended the omission of "Cancelados"; the proof below is the renamed test.
+Proof: run e2e | ✓ [phone] › e2e/agenda-desktop.spec.ts › the header offers Cancelados and Agendar
+Proof: run e2e | ✓ [desktop] › e2e/agenda-desktop.spec.ts › the header offers Cancelados and Agendar
 
 **C6** - "+ Agendar" on today's list opens `/agendar` with "Hoje" pressed; on tomorrow's list with "Amanhã" pressed; on 10 December's list with the "Outro dia…" chip reading that date (AC 5)
 Proof: run e2e | ✓ [phone] › e2e/appointment.spec.ts › Agendar from a day opens the form on that day

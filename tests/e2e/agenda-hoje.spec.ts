@@ -28,7 +28,10 @@ test("Hoje shows the date line of the tenant's zone, the title and the tabs", as
   const tabs = page.getByRole('navigation', { name: 'Visão' });
   await expect(tabs.getByRole('link', { name: 'Hoje' })).toHaveAttribute('aria-current', 'page');
   await expect(tabs.getByRole('link', { name: 'Semana' })).not.toHaveAttribute('aria-current');
-  await expect(page.getByText('Cancelados')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Cancelados' })).toHaveAttribute(
+    'href',
+    '/cancelados?dia=2026-12-02',
+  );
 
   // 00:30 on Thursday in São Paulo.
   await page.clock.setFixedTime(new Date('2026-12-03T03:30:00Z'));

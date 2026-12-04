@@ -298,7 +298,7 @@ Hard to reverse. Slices cite them by code.
 | [Workplace](#workplace) | first use and the dentist's settings | built in #6 |
 | [Appointment](#appointment) | booking that replaces writing a line | built in #7 |
 | [Agenda](#agenda) | today and the week across workplaces | built in #8 |
-| [Appointment changes](#appointment-changes) | move, cancel, faltou and archive | waits on the slice before it |
+| [Appointment changes](#appointment-changes) | move, cancel, faltou and archive | built in #9 |
 
 **Order:** Tenant → Workplace → Appointment → Agenda → Appointment changes. The Conventions spike runs first. The Cold start spike then runs alongside Tenant. The Agenda screens design can run alongside both spikes and Tenant. Every slice deploys with fake data. Real data waits for all five, because the notebook cannot be dropped before appointments can be changed.
 

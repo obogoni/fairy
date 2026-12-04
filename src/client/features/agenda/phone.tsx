@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import type { Appointment } from '../../../shared/appointment.js';
 import { addDays, parseDay } from '../../../shared/local-date.js';
 import {
@@ -11,10 +11,12 @@ import {
   ToothMark,
 } from '../../common/brand.js';
 import { longDate } from '../appointment/format.js';
+import { Cancelados } from './cancelados.js';
 import {
   Consulta,
   DayOver,
   Failure,
+  FaltouTag,
   FreeDay,
   Loader,
   NextLine,
@@ -27,6 +29,8 @@ import {
 } from './parts.js';
 import {
   appointmentPath,
+  canceladosPath,
+  cancelledLabel,
   contactLinks,
   earlierLine,
   hojeView,
@@ -34,9 +38,11 @@ import {
   weekLabel,
   weekOf,
 } from './rules.js';
+import { CancelledMessage } from './toast-view.js';
 import {
   retryAll,
   stateOf,
+  useCancelledRows,
   useDayRows,
   useHojeRows,
   useWeekRows,
@@ -119,7 +125,7 @@ export function PhoneWaiting({ target, base }: { target: Target; base: Base }) {
   const retry = () => {
     retryAll(base.reads);
   };
-  if (target.view === 'consulta') {
+  if (target.view === 'consulta' || target.view === 'cancelados') {
     return (
       <main className="consulta">
         <State state={waiting} onRetry={retry} />
@@ -142,13 +148,43 @@ export function PhoneWaiting({ target, base }: { target: Target; base: Base }) {
 }
 
 export function PhoneAgenda({ target, ready }: { target: Target; ready: Ready }) {
+  return (
+    <>
+      <PhoneView target={target} ready={ready} />
+      <CancelledMessage workplaces={ready.workplaces} />
+    </>
+  );
+}
+
+function PhoneView({ target, ready }: { target: Target; ready: Ready }) {
   if (target.view === 'hoje') {
     return <Hoje ready={ready} />;
   }
   if (target.view === 'semana') {
     return <Semana ready={ready} de={target.de} />;
   }
+  if (target.view === 'cancelados') {
+    const day = parseDay(target.dia);
+    if (day === undefined) {
+      return <Navigate to={canceladosPath(ready.now.day)} replace />;
+    }
+    return (
+      <main className="consulta">
+        <Cancelados ready={ready} day={day} />
+      </main>
+    );
+  }
   return <ConsultaScreen ready={ready} id={target.id} dia={parseDay(target.dia)} />;
+}
+
+/** Hoje's link to Cancelados, with today's count once it is read. */
+function CanceladosLink({ today }: { today: string }) {
+  const cancelled = useCancelledRows(today);
+  return (
+    <Link className="agenda__cancelados" to={canceladosPath(today)}>
+      {cancelled.data === undefined ? 'Cancelados' : cancelledLabel(cancelled.data.length)}
+    </Link>
+  );
 }
 
 /** A row of "Depois" and of "Mais cedo": start, patient, place, and the two ways to reach them. */
@@ -176,6 +212,7 @@ function Row({
           {links === null ? ' · sem telefone' : null}
         </span>
       </span>
+      <FaltouTag appointment={appointment} />
       {links === null ? null : (
         <>
           <a
@@ -286,7 +323,12 @@ function Hoje({ ready }: { ready: Ready }) {
     }
   }
   return (
-    <Shell title="Hoje" line={longDate(now.day)} tab="hoje">
+    <Shell
+      title="Hoje"
+      line={longDate(now.day)}
+      tab="hoje"
+      steps={<CanceladosLink today={now.day} />}
+    >
       {content}
     </Shell>
   );
@@ -346,6 +388,7 @@ function Semana({ ready, de }: { ready: Ready; de: string | null }) {
                       </span>
                     </span>
                     {status === 'in-progress' ? <span className="week__now">agora</span> : null}
+                    <FaltouTag appointment={appointment} />
                   </Link>
                 ))}
               </section>
@@ -394,7 +437,7 @@ function ConsultaScreen({ ready, id, dia }: { ready: Ready; id: string; dia: str
   if (dia === undefined) {
     return (
       <main className="consulta">
-        <Consulta appointment={undefined} workplaces={ready.workplaces} today={ready.now.day} />
+        <Consulta appointment={undefined} workplaces={ready.workplaces} now={ready.now} />
       </main>
     );
   }
@@ -418,7 +461,7 @@ function ConsultaOfDay({ ready, id, dia }: { ready: Ready; id: string; dia: stri
         <Consulta
           appointment={rows.data.find((a) => a.id === id && a.localDate === dia)}
           workplaces={ready.workplaces}
-          today={ready.now.day}
+          now={ready.now}
         />
       )}
     </main>

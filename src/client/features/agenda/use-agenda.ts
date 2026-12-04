@@ -2,8 +2,13 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Appointment } from '../../../shared/appointment.js';
 import type { Workplace } from '../../../shared/workplace.js';
-import { APPOINTMENTS_KEY } from '../appointment/api.js';
-import { fetchSettings, fetchWorkplaces, SETTINGS_KEY, WORKPLACES_KEY } from '../workplace/api.js';
+import { cancelledKey, rangeKey } from '../appointment/api.js';
+import {
+  ALL_WORKPLACES_KEY,
+  fetchAllWorkplaces,
+  fetchSettings,
+  SETTINGS_KEY,
+} from '../workplace/api.js';
 import { readAppointments } from './api.js';
 import { hojeRange, type Now, nowIn, weekRange } from './rules.js';
 
@@ -85,22 +90,30 @@ export function retryAll(reads: Read[]): void {
 export type Target =
   | { view: 'hoje' }
   | { view: 'semana'; de: string | null }
-  | { view: 'consulta'; id: string; dia: string | null };
+  | { view: 'consulta'; id: string; dia: string | null }
+  | { view: 'cancelados'; dia: string | null };
 
 export interface Base {
   /** Now in the tenant's zone, once the settings are read. */
   now: Now | undefined;
   timeZone: string | undefined;
   workplaces: Map<string, Workplace> | undefined;
-  /** True when the tenant has no workplace yet: Primeiro uso comes first. */
+  /** True when the tenant has no active workplace: Primeiro uso comes first. */
   noWorkplace: boolean;
   reads: Read[];
 }
 
-/** What every agenda view needs: the tenant's zone for "today" and "now", and the workplaces. */
+/**
+ * What every agenda view needs: the tenant's zone for "today" and "now", and every workplace,
+ * archived ones included, so an archived place's appointments keep its name and colour.
+ */
 export function useBase(): Base {
   const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: fetchSettings, ...REFRESH });
-  const workplaces = useQuery({ queryKey: WORKPLACES_KEY, queryFn: fetchWorkplaces, ...REFRESH });
+  const workplaces = useQuery({
+    queryKey: ALL_WORKPLACES_KEY,
+    queryFn: fetchAllWorkplaces,
+    ...REFRESH,
+  });
   const at = useClock();
   const timeZone = settings.data?.timeZone;
   return {
@@ -110,7 +123,9 @@ export function useBase(): Base {
       workplaces.data === undefined
         ? undefined
         : new Map(workplaces.data.map((workplace) => [workplace.id, workplace])),
-    noWorkplace: workplaces.data?.length === 0,
+    noWorkplace:
+      workplaces.data !== undefined &&
+      workplaces.data.every((workplace) => workplace.archivedAt !== null),
     reads: [settings, workplaces],
   };
 }
@@ -135,7 +150,7 @@ export interface Rows extends Read {
 export function useHojeRows(today: string): Rows {
   const range = hojeRange(today);
   return useQuery({
-    queryKey: [...APPOINTMENTS_KEY, range.from, range.to],
+    queryKey: rangeKey(range.from, range.to),
     queryFn: () => readAppointments(range.from, range.to),
     placeholderData: keepPreviousData,
     ...REFRESH,
@@ -146,7 +161,7 @@ export function useHojeRows(today: string): Rows {
 export function useWeekRows(monday: string): Rows {
   const range = weekRange(monday);
   return useQuery({
-    queryKey: [...APPOINTMENTS_KEY, range.from, range.to],
+    queryKey: rangeKey(range.from, range.to),
     queryFn: () => readAppointments(range.from, range.to),
     ...REFRESH,
   });
@@ -155,8 +170,17 @@ export function useWeekRows(monday: string): Rows {
 /** The appointment screen's read on the phone: the one day its address names. */
 export function useDayRows(day: string): Rows {
   return useQuery({
-    queryKey: [...APPOINTMENTS_KEY, day, day],
+    queryKey: rangeKey(day, day),
     queryFn: () => readAppointments(day, day),
+    ...REFRESH,
+  });
+}
+
+/** The cancelled appointments of one day: Cancelados, and Hoje's count. */
+export function useCancelledRows(day: string): Rows {
+  return useQuery({
+    queryKey: cancelledKey(day),
+    queryFn: () => readAppointments(day, day, 'cancelled'),
     ...REFRESH,
   });
 }

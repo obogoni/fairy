@@ -10,7 +10,7 @@ import {
   inWeek,
   card,
 } from './agenda-support.js';
-import { agendar, desktopOnly, expect, seed, test } from './support.js';
+import { agendar, desktopOnly, expect, isDesktop, seed, test } from './support.js';
 
 // S4 - today and the week on one desktop page
 
@@ -41,7 +41,7 @@ test('the desktop shows the header, today on the left and the week on the right'
     await expect(header.getByRole('link', { name: 'Próxima semana' })).toBeVisible();
     await expect(header.getByRole('link', { name: 'Agendar', exact: true })).toBeVisible();
     await expect(header.getByRole('link', { name: 'Ajustes' })).toBeVisible();
-    await expect(page.getByText('Cancelados')).toHaveCount(0);
+    await expect(header.getByRole('link', { name: 'Cancelados' })).toBeVisible();
 
     // Today, on the left.
     const left = today(page);
@@ -142,7 +142,7 @@ test('the desktop shows the header, today on the left and the week on the right'
   }
 });
 
-test('the header offers Agendar and never Cancelados', async ({ page }) => {
+test('the header offers Cancelados and Agendar', async ({ page }) => {
   await monday(page);
   for (const path of ['/', '/semana', '/semana?de=2026-12-14']) {
     await open(page, path);
@@ -150,7 +150,33 @@ test('the header offers Agendar and never Cancelados', async ({ page }) => {
     await expect(page.getByRole('link', { name: 'Ajustes' })).toBeVisible();
     await expect(agendar(page)).toBeVisible();
     await expect(agendar(page)).toHaveAttribute('href', '/agendar');
-    await expect(page.getByText(/Cancelados/)).toHaveCount(0);
+    const cancelados = page.getByRole('link', { name: /^Cancelados/ });
+    if (isDesktop()) {
+      // In the header, before "+ Agendar" (capture 33); it opens on today.
+      const header = page.getByRole('banner');
+      await expect(header.getByRole('link', { name: 'Cancelados' })).toBeVisible();
+      const before = (await cancelados.boundingBox())?.x ?? Infinity;
+      const after = (await agendar(page).boundingBox())?.x ?? 0;
+      expect(before).toBeLessThan(after);
+      await expect(cancelados).toHaveAttribute('href', '/cancelados');
+    } else if (path === '/') {
+      // On the phone, beside Hoje's title (capture 15); the week has none.
+      await expect(cancelados).toHaveText('Cancelados');
+      await expect(cancelados).toHaveAttribute('href', '/cancelados?dia=2026-11-30');
+    } else {
+      await expect(cancelados).toHaveCount(0);
+    }
+  }
+
+  if (isDesktop()) {
+    // Ajustes has the same header.
+    await page.goto('/ajustes');
+    const header = page.getByRole('banner');
+    const cancelados = header.getByRole('link', { name: 'Cancelados' });
+    await expect(cancelados).toBeVisible();
+    const before = (await cancelados.boundingBox())?.x ?? Infinity;
+    const after = (await header.getByRole('link', { name: 'Agendar' }).boundingBox())?.x ?? 0;
+    expect(before).toBeLessThan(after);
   }
 });
 

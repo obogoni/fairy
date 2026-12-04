@@ -137,6 +137,7 @@ describe('schema', () => {
       'tenants.email:UPDATE',
       'tenants.time_zone:UPDATE',
       'tenants:SELECT',
+      'workplaces.archived_at:UPDATE',
       'workplaces:INSERT',
       'workplaces:SELECT',
     ]);
@@ -151,9 +152,51 @@ describe('schema', () => {
       'appointments:INSERT',
       'appointments:SELECT',
     ]);
+    // Updates of the seven columns a change touches (door 1); never a delete (D8).
     expect(
       grants.filter((grant) => /:(UPDATE|DELETE|TRUNCATE|REFERENCES|TRIGGER)$/.test(grant)),
-    ).toEqual([]);
+    ).toEqual([
+      'appointments.duration_minutes:UPDATE',
+      'appointments.local_date:UPDATE',
+      'appointments.local_start:UPDATE',
+      'appointments.patient_name:UPDATE',
+      'appointments.patient_phone:UPDATE',
+      'appointments.status:UPDATE',
+      'appointments.workplace_id:UPDATE',
+    ]);
+  });
+
+  it('schema: appointment status defaults to scheduled and takes three values', async () => {
+    const column = await rows<{ column_default: string; is_nullable: string }>(
+      `select column_default, is_nullable from information_schema.columns
+       where table_name = 'appointments' and column_name = 'status'`,
+    );
+    expect(column).toEqual([{ column_default: "'scheduled'::text", is_nullable: 'NO' }]);
+    const check = await rows<{ definition: string }>(
+      `select pg_get_constraintdef(oid) as definition from pg_constraint
+       where conname = 'appointments_status'`,
+    );
+    expect(check).toHaveLength(1);
+    for (const value of ['scheduled', 'cancelled', 'missed']) {
+      expect(check[0]?.definition).toContain(`'${value}'::text`);
+    }
+    expect(check[0]?.definition.match(/'\w+'::text/g)).toHaveLength(3);
+    const archived = await rows<{ data_type: string; is_nullable: string; column_default: null }>(
+      `select data_type, is_nullable, column_default from information_schema.columns
+       where table_name = 'workplaces' and column_name = 'archived_at'`,
+    );
+    expect(archived).toEqual([
+      { data_type: 'timestamp with time zone', is_nullable: 'YES', column_default: null },
+    ]);
+  });
+
+  it('schema: workplace names are unique among active places only', async () => {
+    const index = await rows<{ indexdef: string }>(
+      "select indexdef from pg_indexes where indexname = 'workplaces_tenant_name'",
+    );
+    expect(index).toHaveLength(1);
+    expect(index[0]?.indexdef).toContain('UNIQUE INDEX workplaces_tenant_name');
+    expect(index[0]?.indexdef).toMatch(/WHERE \(archived_at IS NULL\)$/);
   });
 
   it('schema: workplace names collide case-insensitively under a Unicode collation', async () => {

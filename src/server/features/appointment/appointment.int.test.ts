@@ -122,6 +122,7 @@ describe('appointments', () => {
       localDate: '2026-12-02',
       localStart: '14:30',
       durationMinutes: 90,
+      status: 'scheduled',
     };
     expect(response.body).toEqual({ appointment: expected });
     expect(await storedCount(who.tenantId)).toBe(1);

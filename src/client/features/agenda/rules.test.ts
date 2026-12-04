@@ -4,11 +4,13 @@ import {
   agendaPath,
   appointmentLine,
   backLink,
+  cancelledLabel,
   clockTime,
   contactLinks,
   earlierLine,
   hojeRange,
   hojeView,
+  isPast,
   nextLine,
   nowIn,
   statusOf,
@@ -36,6 +38,7 @@ function appointment(
     localDate: '2026-12-02',
     localStart,
     durationMinutes: 60,
+    status: 'scheduled',
     ...overrides,
   };
 }
@@ -433,4 +436,61 @@ it('agendaPath is Hoje for today and the week of the date otherwise', () => {
   expect(agendaPath('2026-12-03', '2026-12-02')).toBe('/semana?de=2026-12-03');
   expect(agendaPath('2026-12-17', '2026-12-02')).toBe('/semana?de=2026-12-17');
   expect(agendaPath('2025-03-04', '2026-12-02')).toBe('/semana?de=2025-03-04');
+});
+
+it("cancelledLabel counts today's cancelled appointments and drops the count at zero", () => {
+  expect(cancelledLabel(2)).toBe('Cancelados (2)');
+  expect(cancelledLabel(1)).toBe('Cancelados (1)');
+  expect(cancelledLabel(12)).toBe('Cancelados (12)');
+  expect(cancelledLabel(0)).toBe('Cancelados');
+});
+
+it("isPast is true from the start minute in the tenant's zone", () => {
+  const juliana = appointment('Juliana Rocha', '11:30', { localDate: '2026-11-30' });
+  const saoPaulo = (instant: string) => nowIn('America/Sao_Paulo', new Date(instant));
+  expect(isPast(juliana, saoPaulo('2026-11-30T11:29:59-03:00'))).toBe(false);
+  expect(isPast(juliana, saoPaulo('2026-11-30T11:30:00-03:00'))).toBe(true);
+  expect(isPast(juliana, saoPaulo('2026-11-30T11:30:15-03:00'))).toBe(true);
+  // Another day decides: yesterday 23:30 is past at 00:10, tomorrow's 08:00 is not at 23:59.
+  const late = appointment('Rafael Gomes', '23:30', { localDate: '2026-11-29' });
+  expect(isPast(late, saoPaulo('2026-11-30T00:10:00-03:00'))).toBe(true);
+  const tomorrow = appointment('Tiago Nunes', '08:00', { localDate: '2026-12-01' });
+  expect(isPast(tomorrow, saoPaulo('2026-11-30T23:59:00-03:00'))).toBe(false);
+  // 10:30 in São Paulo is 09:30 in Manaus: a 10:00 there has not started.
+  const ten = appointment('Carlos Lima', '10:00', { localDate: '2026-11-30' });
+  expect(isPast(ten, nowIn('America/Manaus', new Date('2026-11-30T10:30:00-03:00')))).toBe(false);
+  expect(isPast(ten, saoPaulo('2026-11-30T10:30:00-03:00'))).toBe(true);
+});
+
+it('statusOf counts a missed appointment as ended', () => {
+  const missed = appointment('Carlos Lima', '10:00', { status: 'missed' });
+  // Marked at 10:20, while it would still be in progress.
+  expect(statusOf(missed, at('2026-12-02', '10:20'))).toBe('ended');
+  expect(statusOf(missed, at('2026-12-02', '11:00'))).toBe('ended');
+  const scheduled = appointment('Carlos Lima', '10:00');
+  expect(statusOf(scheduled, at('2026-12-02', '10:20'))).toBe('in-progress');
+});
+
+it('hojeView never gives the card to a missed appointment', () => {
+  const ana = appointment('Ana Souza', '08:30');
+  const carlos = appointment('Carlos Lima', '10:00', { status: 'missed' });
+  const juliana = appointment('Juliana Rocha', '11:30');
+  // 10:00–11:00 marked missed at 10:20: the card goes to the next one.
+  const next = hojeView([ana, carlos, juliana], at('2026-12-02', '10:20'));
+  expect(next.kind).toBe('day');
+  expect(next.cards.map((c) => [c.appointment.patientName, c.badge])).toEqual([
+    ['Juliana Rocha', 'Próxima'],
+  ]);
+  expect(names(next.later)).toEqual([]);
+  expect(names(next.earlier)).toEqual(['Ana Souza', 'Carlos Lima']);
+
+  // With none after it, the day is over (AD-017).
+  const over = hojeView([ana, carlos], at('2026-12-02', '10:20'));
+  expect(over.kind).toBe('over');
+  expect(over.cards).toEqual([]);
+  expect(names(over.earlier)).toEqual(['Ana Souza', 'Carlos Lima']);
+
+  // Only missed, nothing ended otherwise: still over, never free.
+  const alone = hojeView([carlos], at('2026-12-02', '10:20'));
+  expect(alone.kind).toBe('over');
 });
