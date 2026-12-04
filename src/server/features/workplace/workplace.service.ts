@@ -9,7 +9,7 @@ import { serializeError } from '../../common/errors.js';
 import { ProblemException } from '../../common/problem.exception.js';
 import type { Tx } from '../../db/drizzle.js';
 import { workplaces } from '../../db/generated/schema.js';
-import { TenantDb } from '../../db/tenant-db.js';
+import { lockTenant, TenantDb } from '../../db/tenant-db.js';
 
 /** The unique index on (tenant_id, lower(name)) among active places (door 3, AD-008). */
 const NAME_INDEX = 'workplaces_tenant_name';
@@ -105,7 +105,7 @@ export class WorkplaceService {
   archive(tenantId: string, id: string, confirmed: boolean): Promise<Workplace> {
     return this.tenantDb.withTenant(tenantId, async (tx) => {
       // Bookings take the same lock, so the count is the one the dentist confirms over.
-      await tx.execute(sql`select 1 from tenants where id = app_tenant_id() for no key update`);
+      await lockTenant(tx);
       const stored = z.uuid().safeParse(id).success
         ? (await listIn(tx, true)).find((workplace) => workplace.id === id)
         : undefined;

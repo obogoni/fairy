@@ -15,7 +15,7 @@ import { type Clock, CLOCK, tenantNow } from '../../common/clock.js';
 import { serializeError } from '../../common/errors.js';
 import { ProblemException } from '../../common/problem.exception.js';
 import type { Tx } from '../../db/drizzle.js';
-import { TenantDb } from '../../db/tenant-db.js';
+import { lockTenant, TenantDb } from '../../db/tenant-db.js';
 import { OverlapException } from './overlap.exception.js';
 
 /** One submission, one appointment (door 2, D6). */
@@ -102,7 +102,7 @@ async function collisions(tx: Tx, time: Time, except?: string): Promise<Appointm
         where local_date between ${addDays(time.localDate, -1)}::date
                              and ${addDays(time.localDate, 1)}::date
           and status <> 'cancelled'
-          and id <> ${except ?? '00000000-0000-0000-0000-000000000000'}::uuid
+          and id is distinct from ${except ?? null}::uuid
           and local_date + local_start < ${end}
           and ${start} < local_date + local_start + duration_minutes * interval '1 minute'
         ${ORDER}`,
@@ -129,13 +129,6 @@ async function workplaceState(tx: Tx, workplaceId: string): Promise<{ archived: 
 
 function archived(): ProblemException {
   return new ProblemException(409, 'workplace_archived', 'Workplace is archived');
-}
-
-/** Appointments of one tenant take turns, so an overlap check sees every write before it. */
-async function lockTenant(tx: Tx): Promise<void> {
-  // `no key update` conflicts with itself but not with inserts that reference the tenant, such as
-  // a sign-in's session.
-  await tx.execute(sql`select 1 from tenants where id = app_tenant_id() for no key update`);
 }
 
 export interface BookingResult {
