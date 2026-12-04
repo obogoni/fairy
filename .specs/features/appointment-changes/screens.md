@@ -1,8 +1,8 @@
 # Appointment changes screens
 
 **Verifier**: independent sub-agent (author != verifier)
-**Round**: 1
-**HEAD**: 2648570
+**Round**: 2
+**HEAD**: b0cf7d0
 
 | Screen | Compared with | Verdict | Finding |
 | --- | --- | --- | --- |
@@ -14,20 +14,20 @@
 | `captures/17-faltou.running.png` | `captures/17-faltou.png` | matches | |
 | `captures/18-ajustes.running.png` | `captures/18-ajustes.png` | matches | |
 | `captures/19-arquivar.running.png` | `captures/19-arquivar.png` | matches | |
-| `captures/26-desktop-consulta.running.png` | `captures/26-desktop-consulta.png` | diverges | 1 row differs |
-| `captures/28-desktop-editar.running.png` | `captures/28-desktop-editar.png` | diverges | 1 row differs |
-| `captures/30-desktop-ja-salvo.running.png` | `captures/30-desktop-ja-salvo.png` | diverges | 1 row differs |
-| `captures/33-desktop-cancelada.running.png` | `captures/33-desktop-cancelada.png` | diverges | 1 row differs |
-| `captures/34-desktop-cancelados.running.png` | `captures/34-desktop-cancelados.png` | diverges | 1 row differs |
-| `captures/35-desktop-faltou.running.png` | `captures/35-desktop-faltou.png` | diverges | 1 row differs |
+| `captures/26-desktop-consulta.running.png` | `captures/26-desktop-consulta.png` | matches | round 2: week grid row now same |
+| `captures/28-desktop-editar.running.png` | `captures/28-desktop-editar.png` | matches | round 2: week grid row now same |
+| `captures/30-desktop-ja-salvo.running.png` | `captures/30-desktop-ja-salvo.png` | matches | round 2: week grid row now same |
+| `captures/33-desktop-cancelada.running.png` | `captures/33-desktop-cancelada.png` | matches | round 2: week grid row now same |
+| `captures/34-desktop-cancelados.running.png` | `captures/34-desktop-cancelados.png` | matches | round 2: week grid row now same |
+| `captures/35-desktop-faltou.running.png` | `captures/35-desktop-faltou.png` | matches | round 2: week grid row now same |
 | `captures/36-desktop-ajustes.running.png` | `captures/36-desktop-ajustes.png` | matches | |
 | `captures/37-desktop-arquivar.running.png` | `captures/37-desktop-arquivar.png` | matches | |
 
-The one finding is the same on all six desktop agenda pictures. The captures draw the week as seven
-equal columns, `Seg 30 · hoje` to `Dom 6`, that fit the 1440 px window. The pictures draw wider
-columns, and only six are in view, `Seg 30 · hoje` to `Sáb 5`. `Dom 6` is never drawn. Picture 33
-shows this with no scrim. In the other five it is behind the scrim, the dialog or the side panel.
-The header range `30 nov – 5 dez` reads the same in both.
+Round 1 found one difference, the same on all six desktop agenda pictures: the week grid. The
+pictures drew six wider columns, `Seg 30 · hoje` to `Sáb 5`, and no `Dom 6`. In round 2 the six
+re-saved pictures draw seven equal columns, `Seg 30 · hoje` to `Dom 6`, fitting the window, as the
+captures do. Each reopened row is now `same`. No row marked `same` in round 1 is visibly broken by
+a re-saved picture.
 
 ### `captures/08-consulta.running.png`
 
@@ -150,7 +150,7 @@ The header range `30 nov – 5 dez` reads the same in both.
 | agenda behind a dark scrim, side panel on the right, about 30% of the width | same | |
 | backdrop top bar: `siso` logo, `Hoje`/`Semana` toggle (Semana selected), `‹ 30 nov – 5 dez ›` | same | |
 | backdrop left column: `Agora` card for `Carlos Lima`, then `DEPOIS, HOJE` with three rows | same | |
-| backdrop week grid: seven equal day columns `Seg 30 · hoje` … `Dom 6` (Sex 4 partly visible at the panel edge), today's column tinted | differs | Wider columns. Only `Seg 30 · hoje` to `Qui 3` reach the panel edge, and `Sex 4` is not in view. The same grid as picture 33, which shows six columns and no `Dom 6`. The appointment cards themselves are sample data. |
+| backdrop week grid: seven equal day columns `Seg 30 · hoje` … `Dom 6` (Sex 4 partly visible at the panel edge), today's column tinted | same | Round 2: the columns match the capture's width, and `Sex 4` is partly visible at the panel edge. Round 1 differed: Wider columns. Only `Seg 30 · hoje` to `Qui 3` reach the panel edge, and `Sex 4` is not in view. The same grid as picture 33, which shows six columns and no `Dom 6`. The appointment cards themselves are sample data. |
 | panel: back link `‹ Hoje` | same | |
 | panel: dot `Odonto Centro`; title `Juliana Rocha`; `Segunda, 30 nov · **11:30 – 12:30** · 60 min` | same | |
 | panel phone card: `(11) 90000-0002`, `Ligar` and `WhatsApp` purple pills, `Abre o telefone ou o WhatsApp, sem mensagem pronta.` | same | |
@@ -161,7 +161,7 @@ The header range `30 nov – 5 dez` reads the same in both.
 | Element | Result | Picture draws |
 | --- | --- | --- |
 | agenda behind a dark scrim, header with `Cancelados`, `+ Agendar` and settings | same | |
-| backdrop week grid: seven equal day columns, `Sex 4`, `Sáb 5`, `Dom 6` visible right of the dialog | differs | Wider columns. Right of the dialog only `Sex 4` and `Sáb 5` are drawn. There is no `Dom 6`. |
+| backdrop week grid: seven equal day columns, `Sex 4`, `Sáb 5`, `Dom 6` visible right of the dialog | same | Round 2: `Sex 4`, `Sáb 5` and `Dom 6` are drawn right of the dialog. Round 1 differed: Wider columns. Right of the dialog only `Sex 4` and `Sáb 5` are drawn. There is no `Dom 6`. |
 | centred dialog, white and rounded: title `Editar consulta`, round `×` on the right | same | |
 | `Paciente` field `Juliana Rocha`, focused purple border | same | |
 | `Telefone (opcional)` field `(11) 90000-0002` | same | |
@@ -176,7 +176,7 @@ The header range `30 nov – 5 dez` reads the same in both.
 | Element | Result | Picture draws |
 | --- | --- | --- |
 | agenda behind a dark scrim, header with `Cancelados`, `+ Agendar` and settings | same | Note: the backdrop's appointments are sample data (a `Próxima` card for Fernanda Dias, no `DEPOIS, HOJE` list). |
-| backdrop week grid: seven equal day columns `Seg 30 · hoje` … `Dom 6` | differs | Six wider columns, `Seg 30 · hoje` to `Sáb 5`. There is no `Dom 6`. |
+| backdrop week grid: seven equal day columns `Seg 30 · hoje` … `Dom 6` | same | Round 2: seven columns, `Seg 30 · hoje` to `Dom 6`. Round 1 differed: Six wider columns, `Seg 30 · hoje` to `Sáb 5`. There is no `Dom 6`. |
 | centred dialog, white and rounded: green circle with a check | same | |
 | title `Essa consulta já estava salva`, one line | same | |
 | text `O primeiro envio chegou. Nada foi duplicado. Ela está assim agora:` | same | |
@@ -192,7 +192,7 @@ The header range `30 nov – 5 dez` reads the same in both.
 | top bar right: underlined `Cancelados` before the dark `+ Agendar` pill, then the round settings button | same | |
 | left column: `Agora` card `10:00 – 11:00` `Carlos Lima` `Clínica Bela Vista` with white `Ligar` and `WhatsApp` | same | |
 | left column: `DEPOIS, HOJE` card with `14:00 Marcos Pereira` and `15:30 Beatriz Alves`, dot `Consultório Jardins` | same | |
-| week grid: seven equal day columns `Seg 30 · hoje`, `Ter 1`, `Qua 2`, `Qui 3`, `Sex 4`, `Sáb 5`, `Dom 6`, fitting the window; today's column tinted; dashed `Livre` box on an empty day | differs | Six wider columns, `Seg 30 · hoje` to `Sáb 5`, reaching the right edge. There is no `Dom 6` column. The other days are empty `Livre` boxes, which is sample data. |
+| week grid: seven equal day columns `Seg 30 · hoje`, `Ter 1`, `Qua 2`, `Qui 3`, `Sex 4`, `Sáb 5`, `Dom 6`, fitting the window; today's column tinted; dashed `Livre` box on an empty day | same | Round 2: seven equal columns, `Seg 30 · hoje` to `Dom 6`, fitting the window, with `Livre` on `Qua 2`. Round 1 differed: Six wider columns, `Seg 30 · hoje` to `Sáb 5`, reaching the right edge. There is no `Dom 6` column. The other days are empty `Livre` boxes, which is sample data. |
 | today's column: cards `08:30 Ana Souza`, `10:00 Carlos Lima`, `14:00 Marcos Pereira`, `15:30 Beatriz Alves`, with the place's colour on the left edge, and no 11:30 card | same | |
 | dark toast, centred at the bottom: `Consulta de Juliana Rocha cancelada. O horário ficou livre.` with a yellow `Desfazer` pill | same | |
 | no side panel open | same | |
@@ -202,7 +202,7 @@ The header range `30 nov – 5 dez` reads the same in both.
 | Element | Result | Picture draws |
 | --- | --- | --- |
 | agenda behind a dark scrim, side panel on the right | same | |
-| backdrop week grid: seven equal day columns (Sex 4 partly visible at the panel edge) | differs | Wider columns. Only `Seg 30 · hoje` to `Qui 3` are drawn before the panel. |
+| backdrop week grid: seven equal day columns (Sex 4 partly visible at the panel edge) | same | Round 2: the columns match the capture's width, and `Sex 4` is partly visible at the panel edge. Round 1 differed: Wider columns. Only `Seg 30 · hoje` to `Qui 3` are drawn before the panel. |
 | panel: back link `‹ Hoje` | same | Note: the link is drawn dark navy, not purple (shade). |
 | panel: date line `Segunda, 30 de novembro`; title `Cancelados` | same | The `‹` `›` round buttons beside them are an approved difference (AD-022). |
 | panel: text `Consultas canceladas liberam o horário e saem da agenda. Nada é apagado: você pode desfazer.` | same | |
@@ -214,7 +214,7 @@ The header range `30 nov – 5 dez` reads the same in both.
 | Element | Result | Picture draws |
 | --- | --- | --- |
 | agenda behind a dark scrim, side panel on the right | same | |
-| backdrop week grid: seven equal day columns (Sex 4 partly visible at the panel edge) | differs | Wider columns. Only `Seg 30 · hoje` to `Qui 3` are drawn before the panel. |
+| backdrop week grid: seven equal day columns (Sex 4 partly visible at the panel edge) | same | Round 2: the columns match the capture's width, and `Sex 4` is partly visible at the panel edge. Round 1 differed: Wider columns. Only `Seg 30 · hoje` to `Qui 3` are drawn before the panel. |
 | backdrop: Ana Souza's 08:30 row in today's column | same | Its `Faltou` tag is an approved difference (AD-023). |
 | panel: back link `‹ Hoje` | same | |
 | panel: dot `Clínica Bela Vista`; title `Ana Souza`; `Segunda, 30 nov · **08:30 – 09:30** · 60 min` | same | |
