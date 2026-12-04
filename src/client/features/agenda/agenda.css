@@ -737,6 +737,288 @@
   color: var(--muted);
 }
 
+/* "Faltou": the badge on a missed appointment's screen and the tag on its rows (17, AD-023). */
+.consulta__badge,
+.faltou-tag {
+  align-self: flex-start;
+  flex-shrink: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fdecea;
+  color: #8f1d12;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.consulta__badge {
+  margin-top: 4px;
+}
+
+.faltou-tag {
+  align-self: center;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.desk__card .faltou-tag {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+/* The appointment's changes (capture 08), or "Desfazer falta" (capture 17). */
+.changes {
+  background: #ffffff;
+  border-radius: 28px;
+  padding: 8px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.changes__item,
+.changes__item:hover {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 0;
+  border: none;
+  border-bottom: 1px solid #ece6ff;
+  background: transparent;
+  color: var(--indigo);
+  font-family: Nunito, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.changes__item:last-child {
+  border-bottom: none;
+}
+
+.changes__item--danger,
+.changes__item--danger:hover {
+  color: var(--danger);
+}
+
+.changes__item--faltou {
+  min-height: 64px;
+}
+
+.changes__item--faltou:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.changes__item:disabled:not(.changes__item--faltou) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.changes__label {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.changes__sub {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.consulta__marker {
+  display: flex;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: #fff1c7;
+  color: #4a3300;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.consulta__marker svg,
+.cancelados__note svg {
+  flex-shrink: 0;
+}
+
+.consulta__hint {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Hoje's link to Cancelados, beside the title (capture 15). */
+.agenda__cancelados {
+  align-self: flex-end;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Cancelados (captures 16 and 34). */
+.cancelados__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.cancelados__intro {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.cancelados__loading {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+.cancelados__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cancelados__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 12px 12px 12px 16px;
+}
+
+.cancelados__time {
+  flex-shrink: 0;
+  width: 48px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.cancelados__who {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cancelados__name {
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cancelados__place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cancelados__undo {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 22px;
+  background: #ece6ff;
+  color: var(--indigo);
+  font-family: Nunito, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cancelados__empty {
+  padding: 16px;
+  border-radius: 20px;
+  border: 1.5px dashed var(--border);
+  font-size: 15px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.cancelados__note {
+  display: flex;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  border: 1.5px solid var(--border);
+  color: var(--link);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cancelados__note p {
+  color: var(--muted);
+}
+
+/* The cancel message, above "+ Agendar" on the phone (capture 15). */
+.toast {
+  position: fixed;
+  left: 20px;
+  right: 20px;
+  bottom: 96px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 18px;
+  border-radius: 22px;
+  background: var(--indigo);
+  color: #ffffff;
+}
+
+.toast__text {
+  flex-grow: 1;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.toast__action {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 22px;
+  background: #ffc94a;
+  color: var(--indigo);
+  font-family: Nunito, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  /* Centred at the bottom of the agenda (capture 33). */
+  .toast {
+    left: 50%;
+    right: auto;
+    bottom: 32px;
+    transform: translateX(-50%);
+    gap: 16px;
+    padding: 10px 10px 10px 22px;
+    border-radius: 24px;
+    box-shadow: 0 12px 32px rgba(42, 30, 92, 0.3);
+  }
+
+  .toast__text {
+    white-space: nowrap;
+  }
+
+  .toast__action {
+    padding: 0 18px;
+  }
+}
+
 /* The desktop: today on the left, the week on the right (capture 20). */
 .desk__body {
   display: flex;

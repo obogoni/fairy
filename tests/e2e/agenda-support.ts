@@ -118,12 +118,19 @@ export const loader = (page: Page) => page.getByRole('status');
 export const failure = (page: Page) => page.getByRole('alert');
 export const free = (page: Page) => page.getByText('Livre', { exact: true });
 
-/** The `from=…&to=…` of every `GET /appointments` the page sends from now on. */
+/**
+ * The `from=…&to=…` of every `GET /appointments` of the agenda the page sends from now on; the
+ * reads of cancelled appointments (Hoje's count, Cancelados) are left out.
+ */
 export function reads(page: Page): () => string[] {
   const sent: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
-    if (request.method() === 'GET' && url.pathname === '/appointments') {
+    if (
+      request.method() === 'GET' &&
+      url.pathname === '/appointments' &&
+      !url.searchParams.has('status')
+    ) {
       sent.push(url.search.slice(1));
     }
   });

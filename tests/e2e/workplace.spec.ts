@@ -95,13 +95,13 @@ test('Continuar saves the first workplace and opens the week', async ({ page }) 
   await page.getByLabel('Nome do local').fill('Clínica Bela Vista');
   await page.getByRole('button', { name: 'Continuar' }).click();
 
-  // The agenda, on a free day, with "+ Agendar" and no "Cancelados" (AD-010).
+  // The agenda, on a free day, with "+ Agendar" and "Cancelados" (Appointment changes).
   await expect(page).toHaveURL(/\/$/);
   await agendaShown(page);
   await expect(page.getByText('Dia livre').filter({ visible: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Siso, ir para a agenda' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ajustes' })).toBeVisible();
-  await expect(page.getByText('Cancelados')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Cancelados' })).toBeVisible();
   await expect(agendar(page)).toBeVisible();
   expect(await storedWorkplaces(identity)).toEqual(['Clínica Bela Vista']);
 });
@@ -207,7 +207,7 @@ test('a double tap on Continuar sends once', async ({ page }) => {
   expect(await storedWorkplaces(identity)).toEqual(['Clínica Bela Vista']);
 });
 
-test('Ajustes shows Locais, Agenda and Conta without Arquivar', async ({ page }) => {
+test('Ajustes shows Locais with Arquivar, Agenda and Conta', async ({ page }) => {
   await onAjustes(page, ['Clínica Bela Vista', 'Odonto Centro', 'Consultório Jardins']);
 
   await expect(page.getByRole('link', { name: 'Agenda', exact: true })).toBeVisible();
@@ -217,6 +217,15 @@ test('Ajustes shows Locais, Agenda and Conta without Arquivar', async ({ page })
     'Odonto Centro',
     'Consultório Jardins',
   ]);
+  // "Arquivar" on each row (capture 18).
+  await expect(page.locator('.locais__item')).toHaveText([
+    'Clínica Bela VistaArquivar',
+    'Odonto CentroArquivar',
+    'Consultório JardinsArquivar',
+  ]);
+  for (const name of ['Clínica Bela Vista', 'Odonto Centro', 'Consultório Jardins']) {
+    await expect(page.getByRole('button', { name: `Arquivar ${name}` })).toBeVisible();
+  }
   await expect(page.getByLabel('Nome do novo local')).toHaveAttribute(
     'placeholder',
     'Nome do novo local',
@@ -231,13 +240,14 @@ test('Ajustes shows Locais, Agenda and Conta without Arquivar', async ({ page })
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Conta' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sair de todos os aparelhos' })).toBeVisible();
-  // AD-007 and AD-010: "+ Agendar" in the desktop header, never "Cancelados".
-  await expect(page.getByText('Arquivar')).toHaveCount(0);
-  await expect(page.getByText('Cancelados')).toHaveCount(0);
+  // "Cancelados" and "+ Agendar" in the desktop header (capture 36); the phone has no header.
   const agendar = page.getByRole('link', { name: 'Agendar', exact: true });
+  const cancelados = page.getByRole('link', { name: 'Cancelados' });
   if (test.info().project.name === 'desktop') {
+    await expect(cancelados).toBeVisible();
     await expect(agendar).toBeVisible();
   } else {
+    await expect(cancelados).toBeHidden();
     await expect(agendar).toBeHidden();
   }
 });

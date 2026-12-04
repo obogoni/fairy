@@ -9,8 +9,8 @@ export interface WeekNav {
 }
 
 /**
- * The desktop header (captures 20 and 36): the logo, "+ Agendar" and Ajustes, without "Cancelados"
- * until Appointment changes (AD-010). The agenda adds the "Hoje | Semana" switch, where "Semana"
+ * The desktop header (captures 20, 33 and 36): the logo, "Cancelados", "+ Agendar" and Ajustes.
+ * Cancelados opens on today. The agenda adds the "Hoje | Semana" switch, where "Semana"
  * is always the selected one (AD-015), and the week navigation once the week is known. The
  * phone's screens draw their own top row.
  */
@@ -47,6 +47,9 @@ export function Topbar({ week }: { week?: WeekNav | 'unknown' }) {
         </>
       )}
       <div className="topbar__spacer" />
+      <Link className="topbar__cancelados" to="/cancelados">
+        Cancelados
+      </Link>
       <Link className="topbar__agendar" to="/agendar" state={{ from: here }}>
         <PlusMark />
         Agendar

@@ -9,8 +9,8 @@ import { endAllSessions, signedOut } from './api.js';
 import { Topbar } from '../../common/topbar.js';
 
 /**
- * Ajustes (captures 18 and 36): LOCAIS without Arquivar (AD-007), AGENDA and CONTA. On the
- * desktop, the header shows the logo, "+ Agendar" and the Ajustes button (AD-010).
+ * Ajustes (captures 18 and 36): LOCAIS with "Arquivar", AGENDA and CONTA. On the desktop, the
+ * header shows the logo, "Cancelados", "+ Agendar" and the Ajustes button.
  */
 export function AjustesPage() {
   const queryClient = useQueryClient();

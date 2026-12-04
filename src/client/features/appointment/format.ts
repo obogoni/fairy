@@ -10,6 +10,20 @@ export const WEEKDAYS = [
   'Sábado',
 ] as const;
 export const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
+export const MONTHS_SHORT = [
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez',
+] as const;
 const MONTHS = [
   'janeiro',
   'fevereiro',
@@ -89,4 +103,41 @@ export function formatPhone(digits: string): string {
   const number = digits.slice(2);
   const split = number.length - 4;
   return `(${area}) ${number.slice(0, split)}-${number.slice(split)}`;
+}
+
+/** "Ter, 1 dez": the edit form's chip for a day that is neither today nor tomorrow (capture 14). */
+export function editDay(day: string): string {
+  const [, month, date] = day.split('-').map(Number);
+  return `${WEEKDAYS_SHORT[weekday(day)] ?? ''}, ${String(date)} ${MONTHS_SHORT[(month ?? 1) - 1] ?? ''}`;
+}
+
+/** "seg 30, 11:30". */
+function changePoint(day: string, start: string): string {
+  return `${(WEEKDAYS_SHORT[weekday(day)] ?? '').toLowerCase()} ${String(Number(day.slice(8)))}, ${start}`;
+}
+
+/** Where an appointment is: its day, start and place. */
+export interface Slot {
+  day: string;
+  start: string;
+  workplaceId: string | null;
+}
+
+/**
+ * The edit form's line above "Salvar alterações": "Era seg 30, 11:30 → agora ter 1, 11:30 · Odonto
+ * Centro" while the day, the start or the place differs from the stored one; else null, and null
+ * until the new start and place are chosen.
+ */
+export function changeLine(stored: Slot, chosen: Slot, place: string | undefined): string | null {
+  if (chosen.start === '' || chosen.workplaceId === null || place === undefined) {
+    return null;
+  }
+  if (
+    stored.day === chosen.day &&
+    stored.start === chosen.start &&
+    stored.workplaceId === chosen.workplaceId
+  ) {
+    return null;
+  }
+  return `Era ${changePoint(stored.day, stored.start)} → agora ${changePoint(chosen.day, chosen.start)} · ${place}`;
 }

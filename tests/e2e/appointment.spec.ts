@@ -492,14 +492,16 @@ test('a repeated submission shows Já salvo with the stored appointment', async 
   const who = await dentist(page);
   await openForm(page);
   await fill(page, 'Fernanda Dias', '14:30');
-  const submissionId = (await draft(page))?.submissionId;
+  const typed = await draft(page);
+  const submissionId = typed?.submissionId;
   // The first send landed, at 09:00 at Odonto Centro; its answer never came back.
+  const id = randomUUID();
   await asOwner((client) =>
     client.query(
       `insert into appointments (id, tenant_id, submission_id, workplace_id, patient_name,
          local_date, local_start, duration_minutes)
        values ($1, $2, $3, $4, 'Fernanda Dias', $5, '09:00', 60)`,
-      [randomUUID(), who.tenantId, submissionId, who.workplaces[1]?.id, dayIn(1)],
+      [id, who.tenantId, submissionId, who.workplaces[1]?.id, dayIn(1)],
     ),
   );
 
@@ -515,7 +517,11 @@ test('a repeated submission shows Já salvo with the stored appointment', async 
   await expect(row).toContainText('Amanhã, 09:00');
   await expect(row).toContainText('Fernanda Dias');
   await expect(row).toContainText('Odonto Centro');
-  await expect(page.getByText('Corrigir esta consulta')).toHaveCount(0);
+  // "Corrigir esta consulta" under "Ver na agenda" (captures 11 and 30).
+  await expect(sheet(page).getByRole('button')).toHaveText([
+    'Ver na agenda',
+    'Corrigir esta consulta',
+  ]);
   expect(await stored(who)).toHaveLength(1);
 
   await page.getByRole('button', { name: 'Ver na agenda' }).click();
@@ -523,6 +529,24 @@ test('a repeated submission shows Já salvo with the stored appointment', async 
   await expect(page.getByRole('region').filter({ hasText: 'Fernanda Dias' })).toContainText(
     '09:00',
   );
+
+  // The same send once more, from the form kept in the tab: "Corrigir esta consulta" opens
+  // Editar consulta for the stored appointment.
+  await page.evaluate((kept) => {
+    sessionStorage.setItem('fairy.booking-draft', JSON.stringify(kept));
+  }, typed);
+  await page.goto('/agendar');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await sheet(page).getByRole('button', { name: 'Corrigir esta consulta' }).click();
+  await expect(page).toHaveURL(new RegExp(`/consulta/${id}/editar\\?dia=${dayIn(1)}$`));
+  await expect(page.getByRole('heading', { name: 'Editar consulta' })).toBeVisible();
+  await expect(page.getByLabel('Paciente')).toHaveValue('Fernanda Dias');
+  await expect(page.getByLabel('Início')).toHaveValue('09:00');
+  await expect(page.getByRole('button', { name: /Odonto Centro/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(await stored(who)).toHaveLength(1);
 });
 
 test('a save with no answer is never shown as saved', async ({ page }) => {

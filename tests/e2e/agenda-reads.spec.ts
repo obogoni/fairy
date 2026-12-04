@@ -40,8 +40,8 @@ test('while it loads the agenda shows the tooth loader and never a free day', as
     [APPOINTMENTS, '/'],
     [APPOINTMENTS, '/semana'],
     [APPOINTMENTS, carlos],
-    ['**/workplaces', '/'],
-    ['**/workplaces', carlos],
+    ['**/workplaces?archived=include', '/'],
+    ['**/workplaces?archived=include', carlos],
     ['**/settings', '/'],
   ] as const) {
     const release = await hold(page, pattern);
@@ -146,13 +146,13 @@ test('a failed read shows the failure and nothing of the agenda', async ({ page 
   await expect(page.getByText('Consulta não encontrada.')).toHaveCount(0);
   await page.unroute(APPOINTMENTS);
 
-  await fail(page, '**/workplaces');
+  await fail(page, '**/workplaces?archived=include');
   await page.goto('/');
   await failed();
   await page.goto(carlos);
   await failed();
   await expect(page.getByText('Consulta não encontrada.')).toHaveCount(0);
-  await page.unroute('**/workplaces');
+  await page.unroute('**/workplaces?archived=include');
 
   // Without the settings "today" is unknown: the failure, with no date line.
   await fail(page, '**/settings');

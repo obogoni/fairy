@@ -5,8 +5,8 @@ import { PhoneAgenda, PhoneWaiting } from './phone.js';
 import { stateOf, type Target, useBase, useIsDesktop } from './use-agenda.js';
 
 /**
- * The agenda at `/` (Hoje), `/semana?de=` and `/consulta/<id>?dia=`; any other path is Hoje. The
- * addresses carry an id and a date, never patient data (D4).
+ * The agenda at `/` (Hoje), `/semana?de=`, `/consulta/<id>?dia=` and `/cancelados?dia=`; any other
+ * path is Hoje. The addresses carry an id and a date, never patient data (D4).
  */
 export function AgendaPage() {
   const location = useLocation();
@@ -15,6 +15,8 @@ export function AgendaPage() {
   let target: Target = { view: 'hoje' };
   if (location.pathname === '/semana') {
     target = { view: 'semana', de: search.get('de') };
+  } else if (location.pathname === '/cancelados') {
+    target = { view: 'cancelados', dia: search.get('dia') };
   } else if (params.id !== undefined) {
     target = { view: 'consulta', id: params.id, dia: search.get('dia') };
   }

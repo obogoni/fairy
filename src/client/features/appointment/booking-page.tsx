@@ -2,22 +2,22 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type SubmitEvent, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { v7 as uuidv7 } from 'uuid';
-import {
-  type Appointment,
-  bookingDurations,
-  normalisePhone,
-  PATIENT_NAME_MAX,
-} from '../../../shared/appointment.js';
-import { addDays, parseDay, todayIn } from '../../../shared/local-date.js';
-import { normaliseTypedName } from '../../../shared/text.js';
+import { type Appointment, bookingDurations, normalisePhone } from '../../../shared/appointment.js';
+import { todayIn } from '../../../shared/local-date.js';
 import './appointment.css';
-import { type Workplace, WORKPLACE_PALETTE, workplaceColor } from '../../../shared/workplace.js';
+import type { Workplace } from '../../../shared/workplace.js';
 import { CloseMark } from '../../common/brand.js';
 import { Agenda } from '../agenda/agenda-page.js';
-import { agendaPath } from '../agenda/rules.js';
+import { agendaPath, editPath } from '../agenda/rules.js';
 import { type Target, useIsDesktop } from '../agenda/use-agenda.js';
 import { fetchSession, SESSION_KEY } from '../tenant/api.js';
-import { fetchSettings, fetchWorkplaces, SETTINGS_KEY, WORKPLACES_KEY } from '../workplace/api.js';
+import {
+  activeOnly,
+  ALL_WORKPLACES_KEY,
+  fetchAllWorkplaces,
+  fetchSettings,
+  SETTINGS_KEY,
+} from '../workplace/api.js';
 import { LoadState } from '../workplace/load-state.js';
 import { APPOINTMENTS_KEY, saveBooking } from './api.js';
 import { AlreadySavedSheet, NotConfirmedSheet, OverlapSheet, SessionEndedSheet } from './sheets.js';
@@ -29,6 +29,7 @@ import {
   writeDraft,
   writeLastWorkplace,
 } from './draft.js';
+import { AppointmentFields, type Errors, validate } from './fields.js';
 import { formatPhone, formDay, shortDate, summaryLine } from './format.js';
 
 /** Where the form was opened from, when that is a path of this app; else the start page. */
@@ -51,7 +52,8 @@ function backdropOf(origin: string): Target {
 export function BookingPage() {
   const location = useLocation();
   const session = useQuery({ queryKey: SESSION_KEY, queryFn: fetchSession });
-  const workplaces = useQuery({ queryKey: WORKPLACES_KEY, queryFn: fetchWorkplaces });
+  // Every workplace: an overlap or a stored booking may be at an archived place.
+  const workplaces = useQuery({ queryKey: ALL_WORKPLACES_KEY, queryFn: fetchAllWorkplaces });
   const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: fetchSettings });
   const today = settings.data === undefined ? undefined : todayIn(settings.data.timeZone);
   const tenantId = session.data?.tenantId;
@@ -94,10 +96,6 @@ type Phase =
   | { name: 'not-confirmed'; overlapConfirmed: boolean }
   | { name: 'signed-out' };
 
-type Errors = Partial<
-  Record<'patientName' | 'patientPhone' | 'localStart' | 'workplaceId', string>
->;
-
 /** A draft worth keeping: something was typed. */
 function typed(draft: Draft): boolean {
   return draft.patientName !== '' || draft.patientPhone !== '' || draft.localStart !== '';
@@ -114,15 +112,17 @@ function BookingForm({
   today: string;
   /** The path and query the form was opened from: where "Fechar" returns. */
   origin: string;
+  /** Every workplace, archived ones included; only the active ones are offered. */
   workplaces: Workplace[];
   defaultDuration: number;
 }) {
   const navigate = useNavigate();
   const desktop = useIsDesktop();
   const queryClient = useQueryClient();
-  const ids = new Set(workplaces.map((w) => w.id));
+  const active = activeOnly(workplaces);
+  const ids = new Set(active.map((w) => w.id));
   const [form, setForm] = useState<Draft>(() => {
-    const first = workplaces[0]?.id ?? null;
+    const first = active[0]?.id ?? null;
     const restored = readDraft(tenantId);
     if (restored !== undefined) {
       const kept = restored.workplaceId !== null && ids.has(restored.workplaceId);
@@ -145,7 +145,6 @@ function BookingForm({
   const [phase, setPhase] = useState<Phase>({ name: 'editing' });
   // A double tap reaches the handler twice before the disabled state renders.
   const sending = useRef(false);
-  const dateInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (typed(form)) {
@@ -155,10 +154,8 @@ function BookingForm({
     }
   }, [form]);
 
-  const workplace = workplaces.find((w) => w.id === form.workplaceId);
+  const workplace = active.find((w) => w.id === form.workplaceId);
   const byId = new Map(workplaces.map((w) => [w.id, w]));
-  const tomorrow = addDays(today, 1);
-  const otherDay = form.day !== today && form.day !== tomorrow;
 
   function change(patch: Partial<Draft>) {
     setForm((current) => ({ ...current, ...patch }));
@@ -222,19 +219,7 @@ function BookingForm({
     if (sending.current) {
       return;
     }
-    const found: Errors = {};
-    if (normaliseTypedName(form.patientName) === '') {
-      found.patientName = 'Digite o nome do paciente.';
-    }
-    if (normalisePhone(form.patientPhone) === undefined) {
-      found.patientPhone = 'Telefone com DDD, só números.';
-    }
-    if (form.localStart === '') {
-      found.localStart = 'Escolha o horário.';
-    }
-    if (workplace === undefined) {
-      found.workplaceId = 'Escolha o local.';
-    }
+    const found = validate(form, workplace);
     setErrors(found);
     if (Object.keys(found).length === 0) {
       void send(false);
@@ -271,6 +256,7 @@ function BookingForm({
         workplace={byId.get(shown.appointment.workplaceId)}
         today={today}
         onShow={() => void navigate(agendaPath(shown.appointment.localDate, today))}
+        onCorrect={() => void navigate(editPath(shown.appointment))}
       />
     );
   } else if (shown.name === 'not-confirmed') {
@@ -285,7 +271,7 @@ function BookingForm({
       />
     );
   } else if (shown.name === 'signed-out') {
-    sheet = <SessionEndedSheet />;
+    sheet = <SessionEndedSheet returnTo="/agendar" />;
   }
 
   return (
@@ -320,166 +306,14 @@ function BookingForm({
                 </button>
               </div>
 
-              <div className="booking__field">
-                <label className="booking__label" htmlFor="paciente">
-                  Paciente
-                </label>
-                <input
-                  id="paciente"
-                  maxLength={PATIENT_NAME_MAX}
-                  className="booking__input"
-                  type="text"
-                  autoFocus
-                  autoComplete="off"
-                  value={form.patientName}
-                  aria-invalid={errors.patientName === undefined ? undefined : true}
-                  onChange={(event) => {
-                    change({ patientName: event.target.value });
-                  }}
-                />
-                <FieldError message={errors.patientName} />
-              </div>
-
-              <div className="booking__field">
-                <label className="booking__label" htmlFor="telefone">
-                  Telefone <span className="booking__optional">(opcional)</span>
-                </label>
-                <input
-                  id="telefone"
-                  className="booking__input"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="off"
-                  placeholder="(11) 90000-0000"
-                  value={form.patientPhone}
-                  aria-invalid={errors.patientPhone === undefined ? undefined : true}
-                  onChange={(event) => {
-                    change({ patientPhone: event.target.value });
-                  }}
-                />
-                <FieldError message={errors.patientPhone} />
-              </div>
-
-              <fieldset className="booking__group">
-                <legend className="booking__label">Dia</legend>
-                <div className="chips">
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-pressed={form.day === today}
-                    onClick={() => {
-                      change({ day: today });
-                    }}
-                  >
-                    Hoje
-                  </button>
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-pressed={form.day === tomorrow}
-                    onClick={() => {
-                      change({ day: tomorrow });
-                    }}
-                  >
-                    Amanhã
-                  </button>
-                  <button
-                    type="button"
-                    className="chip"
-                    aria-pressed={otherDay}
-                    onClick={() => {
-                      const input = dateInput.current;
-                      try {
-                        input?.showPicker();
-                      } catch {
-                        input?.focus();
-                      }
-                    }}
-                  >
-                    {otherDay ? shortDate(form.day) : 'Outro dia…'}
-                  </button>
-                  <input
-                    ref={dateInput}
-                    className="visually-hidden"
-                    type="date"
-                    aria-label="Data da consulta"
-                    tabIndex={-1}
-                    value={form.day}
-                    onChange={(event) => {
-                      const day = parseDay(event.target.value);
-                      if (day !== undefined) {
-                        change({ day });
-                      }
-                    }}
-                  />
-                </div>
-              </fieldset>
-
-              <div className="booking__pair">
-                <div className="booking__field">
-                  <label className="booking__label" htmlFor="inicio">
-                    Início
-                  </label>
-                  <input
-                    id="inicio"
-                    className="booking__input"
-                    type="time"
-                    value={form.localStart}
-                    aria-invalid={errors.localStart === undefined ? undefined : true}
-                    onChange={(event) => {
-                      change({ localStart: event.target.value });
-                    }}
-                  />
-                  <FieldError message={errors.localStart} />
-                </div>
-                <div className="booking__field">
-                  <label className="booking__label" htmlFor="duracao-consulta">
-                    Duração
-                  </label>
-                  <select
-                    id="duracao-consulta"
-                    className="booking__input booking__select"
-                    value={form.durationMinutes}
-                    onChange={(event) => {
-                      change({ durationMinutes: Number(event.target.value) });
-                    }}
-                  >
-                    {bookingDurations.map((minutes) => (
-                      <option key={minutes} value={minutes}>
-                        {minutes} min
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <fieldset className="booking__group">
-                <legend className="booking__label">Local</legend>
-                <div className="chips chips--wrap">
-                  {workplaces.map((option) => {
-                    const pressed = option.id === form.workplaceId;
-                    const color = workplaceColor(option.position);
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        className="chip"
-                        aria-pressed={pressed}
-                        onClick={() => {
-                          change({ workplaceId: pressed ? null : option.id });
-                        }}
-                      >
-                        <span
-                          className="dot dot--small"
-                          style={{ background: pressed ? onDark(color) : color }}
-                        />
-                        {option.name}
-                      </button>
-                    );
-                  })}
-                </div>
-                <FieldError message={errors.workplaceId} />
-              </fieldset>
+              <AppointmentFields
+                fields={form}
+                errors={errors}
+                today={today}
+                places={active}
+                otherDay={shortDate}
+                onChange={change}
+              />
             </div>
 
             <div className="booking__footer">
@@ -514,18 +348,5 @@ function BookingForm({
         )}
       </div>
     </div>
-  );
-}
-
-/** The lilás dot reads poorly on a pressed (índigo) chip; the capture lightens it. */
-function onDark(color: string): string {
-  return color === WORKPLACE_PALETTE[0] ? '#B9A8FF' : color;
-}
-
-function FieldError({ message }: { message: string | undefined }) {
-  return message === undefined ? null : (
-    <p role="alert" className="error">
-      {message}
-    </p>
   );
 }

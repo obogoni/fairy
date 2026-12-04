@@ -6,6 +6,7 @@
 
 export const DRAFT_KEY = 'fairy.booking-draft';
 export const LAST_WORKPLACE_KEY = 'fairy.last-workplace';
+export const EDIT_DRAFT_KEY = 'fairy.edit-draft';
 
 export interface Draft {
   tenantId: string;
@@ -88,8 +89,55 @@ export function writeLastWorkplace(workplaceId: string): void {
   write(LAST_WORKPLACE_KEY, workplaceId);
 }
 
-/** Signing out in this tab forgets the form and the remembered workplace. */
+/** A change typed in "Editar consulta", kept like the booking draft. */
+export interface EditDraft {
+  tenantId: string;
+  appointmentId: string;
+  fields: Omit<Draft, 'tenantId' | 'submissionId'>;
+}
+
+function isEditDraft(value: unknown): value is EditDraft {
+  const draft = value as Partial<EditDraft> | null;
+  return (
+    typeof draft?.tenantId === 'string' &&
+    typeof draft.appointmentId === 'string' &&
+    isDraft({ ...draft.fields, tenantId: draft.tenantId, submissionId: '' })
+  );
+}
+
+/**
+ * The tab's change to `appointmentId` when `tenantId` typed it. Another tenant's is removed; a
+ * change to another appointment of the same tenant is left for that appointment's form.
+ */
+export function readEditDraft(tenantId: string, appointmentId: string): EditDraft | undefined {
+  const raw = read(EDIT_DRAFT_KEY);
+  if (raw === null) {
+    return undefined;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = undefined;
+  }
+  if (!isEditDraft(parsed) || parsed.tenantId !== tenantId) {
+    write(EDIT_DRAFT_KEY, null);
+    return undefined;
+  }
+  return parsed.appointmentId === appointmentId ? parsed : undefined;
+}
+
+export function writeEditDraft(draft: EditDraft): void {
+  write(EDIT_DRAFT_KEY, JSON.stringify(draft));
+}
+
+export function clearEditDraft(): void {
+  write(EDIT_DRAFT_KEY, null);
+}
+
+/** Signing out in this tab forgets the forms and the remembered workplace. */
 export function forgetBooking(): void {
   write(DRAFT_KEY, null);
+  write(EDIT_DRAFT_KEY, null);
   write(LAST_WORKPLACE_KEY, null);
 }

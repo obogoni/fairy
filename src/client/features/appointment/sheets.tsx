@@ -9,7 +9,7 @@ import { formDay, timeRange } from './format.js';
  * The answers to a save (captures 10 to 13): a bottom sheet over the form on the phone, a centred
  * dialog over the day list on the desktop.
  */
-function Sheet({
+export function Sheet({
   icon,
   tone,
   title,
@@ -30,6 +30,11 @@ function Sheet({
       {children}
     </section>
   );
+}
+
+/** A sheet over a screen that stays as it is: dimmed behind on both widths. */
+export function SheetOverlay({ children }: { children: ReactNode }) {
+  return <div className="overlay">{children}</div>;
 }
 
 function Row({
@@ -64,12 +69,15 @@ export function OverlapSheet({
   busy,
   onConfirm,
   onBack,
+  backLabel = 'Voltar e ajustar',
 }: {
   collisions: Appointment[];
   workplaces: Map<string, Workplace>;
   busy: boolean;
   onConfirm: () => void;
   onBack: () => void;
+  /** "Manter cancelada" when restoring: there is no form to go back to. */
+  backLabel?: string;
 }) {
   return (
     <Sheet icon={<WarningMark />} tone="warning" title="Esse horário já tem consulta">
@@ -94,24 +102,26 @@ export function OverlapSheet({
           Salvar mesmo assim
         </button>
         <button type="button" className="button button--outline" disabled={busy} onClick={onBack}>
-          Voltar e ajustar
+          {backLabel}
         </button>
       </div>
     </Sheet>
   );
 }
 
-/** A repeated submission: what is stored, as it is now. No "Corrigir esta consulta" (AD-010). */
+/** A repeated submission: what is stored, as it is now, and the way to correct it. */
 export function AlreadySavedSheet({
   appointment,
   workplace,
   today,
   onShow,
+  onCorrect,
 }: {
   appointment: Appointment;
   workplace: Workplace | undefined;
   today: string;
   onShow: () => void;
+  onCorrect: () => void;
 }) {
   return (
     <Sheet icon={<SavedMark />} tone="saved" title="Essa consulta já estava salva">
@@ -126,6 +136,9 @@ export function AlreadySavedSheet({
       <div className="sheet__actions">
         <button type="button" className="button button--primary" onClick={onShow}>
           Ver na agenda
+        </button>
+        <button type="button" className="button button--outline" onClick={onCorrect}>
+          Corrigir esta consulta
         </button>
       </div>
     </Sheet>
@@ -162,7 +175,7 @@ export function NotConfirmedSheet({
 }
 
 /** The draft stays in the tab; signing in again as the same dentist brings the form back. */
-export function SessionEndedSheet() {
+export function SessionEndedSheet({ returnTo }: { returnTo: string }) {
   return (
     <Sheet icon={<SessionMark />} tone="session" title="Sua sessão terminou">
       <p className="sheet__text">Por segurança, entre de novo para salvar. Nada foi salvo ainda.</p>
@@ -170,10 +183,27 @@ export function SessionEndedSheet() {
         Depois de entrar com a mesma conta, o formulário volta com o que você digitou.
       </p>
       <div className="sheet__actions">
-        <a className="button button--primary" href={signInUrl('/agendar')}>
+        <a className="button button--primary" href={signInUrl(returnTo)}>
           Entrar com Google
         </a>
       </div>
     </Sheet>
+  );
+}
+
+/**
+ * A one-tap change that was not confirmed: the screen stays as it was, and "Tentar de novo" sends
+ * the same change.
+ */
+export function TapFailure({ busy, onRetry }: { busy: boolean; onRetry: () => void }) {
+  return (
+    <div role="alert" className="tap-failure">
+      <p className="tap-failure__text">
+        Não conseguimos confirmar. Confira a conexão e tente de novo.
+      </p>
+      <button type="button" className="tap-failure__retry" disabled={busy} onClick={onRetry}>
+        Tentar de novo
+      </button>
+    </div>
   );
 }

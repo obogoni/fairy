@@ -208,3 +208,72 @@ export function RetryMark() {
     </LineIcon>
   );
 }
+
+/** "Mover para outro horário" (capture 08). */
+export function MoveMark() {
+  return (
+    <LineIcon size={22} stroke="#4B36B8">
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </LineIcon>
+  );
+}
+
+/** "Corrigir nome, telefone ou duração" (capture 08). */
+export function PencilMark() {
+  return (
+    <LineIcon size={22} stroke="#4B36B8">
+      <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
+    </LineIcon>
+  );
+}
+
+/** "Cancelar consulta" (capture 08). */
+export function CancelMark() {
+  return (
+    <LineIcon size={22} stroke="currentColor">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9 9l6 6M15 9l-6 6" />
+    </LineIcon>
+  );
+}
+
+/** "Faltou" (capture 08). */
+export function PersonMark() {
+  return (
+    <LineIcon size={22} stroke="currentColor">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </LineIcon>
+  );
+}
+
+/** "Desfazer falta" (capture 17). */
+export function UndoMark() {
+  return (
+    <LineIcon size={22} stroke="#4B36B8">
+      <path d="M9 14L4 9l5-5" />
+      <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+    </LineIcon>
+  );
+}
+
+/** A note: the "Faltou" disclaimer and the Cancelados note (captures 16 and 17). */
+export function InfoMark() {
+  return (
+    <LineIcon size={22} stroke="currentColor">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v.5M12 11v5" />
+    </LineIcon>
+  );
+}
+
+/** Arquivar (capture 19). */
+export function ArchiveMark() {
+  return (
+    <LineIcon size={28} stroke="#6B4A00">
+      <rect x="3" y="4" width="18" height="5" rx="1.5" />
+      <path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4" />
+    </LineIcon>
+  );
+}
