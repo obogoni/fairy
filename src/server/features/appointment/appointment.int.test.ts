@@ -437,6 +437,48 @@ describe('appointments', () => {
     }
   });
 
+  it("the agenda's reads, 42 days and one week, return only the caller's appointments", async () => {
+    const who = await dentist();
+    const other = await dentist(['Odonto Centro']);
+    const add = (as: Dentist, localDate: string, patientName: string) =>
+      book(as, booking(as, { localDate, patientName, overlapConfirmed: true }));
+    // Both tenants book the same days: yesterday, today, in this week, and 40 days ahead.
+    for (const [localDate, mine, theirs] of [
+      ['2026-12-01', 'Paulo Mendes', 'Igor Matos'],
+      ['2026-12-02', 'Ana Souza', 'Bruno Outro'],
+      ['2026-12-05', 'Clara Ribeiro', 'Sônia Prado'],
+      ['2027-01-11', 'Tiago Nunes', 'Rafael Gomes'],
+    ] as const) {
+      expect((await add(who, localDate, mine)).status).toBe(201);
+      expect((await add(other, localDate, theirs)).status).toBe(201);
+    }
+    const names = (response: { body: unknown }) =>
+      (response.body as { appointments: { patientName: string }[] }).appointments.map(
+        (a) => a.patientName,
+      );
+
+    // Hoje on 2 December 2026: yesterday to 40 days ahead.
+    const hoje = await range(who, { from: '2026-12-01', to: '2027-01-11' });
+    expect(hoje.status).toBe(200);
+    expect(names(hoje)).toEqual(['Paulo Mendes', 'Ana Souza', 'Clara Ribeiro', 'Tiago Nunes']);
+    // Semana: Monday 30 November to Sunday 6 December.
+    const week = await range(who, { from: '2026-11-30', to: '2026-12-06' });
+    expect(week.status).toBe(200);
+    expect(names(week)).toEqual(['Paulo Mendes', 'Ana Souza', 'Clara Ribeiro']);
+
+    expect(names(await range(other, { from: '2026-12-01', to: '2027-01-11' }))).toEqual([
+      'Igor Matos',
+      'Bruno Outro',
+      'Sônia Prado',
+      'Rafael Gomes',
+    ]);
+    expect(names(await range(other, { from: '2026-11-30', to: '2026-12-06' }))).toEqual([
+      'Igor Matos',
+      'Bruno Outro',
+      'Sônia Prado',
+    ]);
+  });
+
   it('appointment routes need a session and answer no-store', async () => {
     const who = await dentist();
     const signedOut = [

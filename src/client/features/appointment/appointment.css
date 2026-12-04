@@ -1,4 +1,4 @@
-/* The day list (AD-009) and Nova consulta with its answers (captures 09 to 13 and 27 to 32). */
+/* Nova consulta with its answers (captures 09 to 13 and 27 to 32). */
 
 .dot {
   flex-shrink: 0;
@@ -11,154 +11,6 @@
   width: 8px;
   height: 8px;
   border-radius: 4px;
-}
-
-/* The day list at / (AD-009). */
-.page--day {
-  padding-bottom: 104px;
-}
-
-.day {
-  box-sizing: border-box;
-  padding: 16px 20px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.day__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.day__title {
-  flex-grow: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.day__date {
-  font-size: 17px;
-  color: var(--muted);
-}
-
-.day__heading {
-  font-size: 32px;
-}
-
-.day__step {
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 22px;
-  background: #ffffff;
-  color: var(--indigo);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.day__state {
-  padding: 24px 0;
-  color: var(--muted);
-}
-
-.day__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.day__item {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 18px;
-}
-
-.day__time {
-  flex-shrink: 0;
-  font-size: 15px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.day__who {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.day__name {
-  font-size: 17px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.day__place {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.day__empty {
-  padding: 28px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  text-align: center;
-  font-size: 17px;
-  color: var(--muted);
-}
-
-.day__empty-action {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 22px;
-  border-radius: 24px;
-  background: var(--lilac);
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.day__empty-action:hover {
-  color: #ffffff;
-}
-
-.fab {
-  position: fixed;
-  right: 20px;
-  bottom: 24px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 0 24px;
-  border-radius: 28px;
-  background: var(--indigo);
-  color: #ffffff;
-  font-size: 17px;
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow: 0 8px 24px rgba(42, 30, 92, 0.25);
-}
-
-.fab:hover {
-  color: #ffffff;
 }
 
 /* Nova consulta (captures 09 and 27): full screen on the phone. */
@@ -464,22 +316,7 @@
 }
 
 @media (min-width: 768px) {
-  .fab {
-    display: none;
-  }
-
-  .page--day {
-    padding-bottom: 32px;
-  }
-
-  .day {
-    width: 100%;
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 8px 0 32px;
-  }
-
-  /* Nova consulta and its answers: a centred dialog over the day list (README, Desktop layout). */
+  /* Nova consulta and its answers: a centred dialog over the week (README, Desktop layout). */
   .booking__backdrop {
     display: block;
   }

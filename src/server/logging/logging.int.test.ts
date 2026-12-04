@@ -264,6 +264,56 @@ describe('logging', () => {
     }
   });
 
+  it("logging: no patient canary from the agenda's reads reaches the logs", async () => {
+    const server = testApp.app.getHttpServer();
+    const start = testApp.logs().length;
+    const identity = newIdentity();
+    await invite(db.ownerUrl, identity.email);
+    const { cookies } = await signIn(server, identity);
+    const added = await request(server)
+      .post('/workplaces')
+      .set('Cookie', cookies)
+      .send({ name: 'Clínica Bela Vista' });
+    const validPhone = '(11) 98888-7777';
+    const booked = await request(server)
+      .post('/appointments')
+      .set('Cookie', cookies)
+      .send({
+        submissionId: randomUUID(),
+        patientName: CANARIES.name,
+        patientPhone: validPhone,
+        workplaceId: (added.body as { id: string }).id,
+        localDate: '2026-12-02',
+        localStart: '14:00',
+        durationMinutes: 60,
+        overlapConfirmed: false,
+      });
+    expect(booked.status).toBe(201);
+
+    // Hoje's 42 days and Semana's week, each returning the canary.
+    for (const query of [
+      { from: '2026-12-01', to: '2027-01-11' },
+      { from: '2026-11-30', to: '2026-12-06' },
+    ]) {
+      const read = await request(server).get('/appointments').query(query).set('Cookie', cookies);
+      expect(read.status).toBe(200);
+      expect(read.body).toMatchObject({
+        appointments: [{ patientName: CANARIES.name, patientPhone: '11988887777' }],
+      });
+    }
+
+    const lines = testApp.logs().slice(start);
+    const logged = JSON.stringify(lines);
+    // Both reads were logged, by their route and without their query.
+    const readLines = lines.filter(
+      (line) => line.msg === 'request.completed' && line.route === '/appointments',
+    );
+    expect(readLines.filter((line) => line.method === 'GET')).toHaveLength(2);
+    for (const needle of [...NEEDLES, validPhone, '98888-7777', '11988887777']) {
+      expect(logged, `log contains ${needle}`).not.toContain(needle);
+    }
+  });
+
   it('logging: signed-in request lines carry tenantId', async () => {
     const server = testApp.app.getHttpServer();
     const identity = newIdentity();

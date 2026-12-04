@@ -8,8 +8,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { ApiError } from './common/api.js';
+import { AgendaPage } from './features/agenda/agenda-page.js';
 import { BookingPage } from './features/appointment/booking-page.js';
-import { DayPage } from './features/appointment/day-page.js';
 import { signedOut } from './features/tenant/api.js';
 import { AjustesPage } from './features/tenant/ajustes-page.js';
 import { EntrarPage } from './features/tenant/entrar-page.js';
@@ -45,10 +45,13 @@ const router = createBrowserRouter([
         children: [
           { path: '/ajustes', element: <AjustesPage /> },
           { path: '/agendar', element: <BookingPage /> },
-          // One day's appointments, until Agenda builds Hoje and Semana (AD-009).
-          { path: '*', element: <DayPage /> },
         ],
       },
+      // The agenda reads the workplaces itself, so a failed read shows its own failure screen.
+      { path: '/semana', element: <AgendaPage /> },
+      { path: '/consulta/:id', element: <AgendaPage /> },
+      // Hoje, at `/` and at any path that is no route.
+      { path: '*', element: <AgendaPage /> },
     ],
   },
 ]);

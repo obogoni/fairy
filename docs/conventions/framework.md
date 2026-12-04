@@ -33,3 +33,10 @@ Why: [ADR 0001](../adr/0001-react-spa-with-json-api.md), [ADR 0002](../adr/0002-
 | API, set by a global interceptor | `no-store` |
 | Vite hashed assets | `public, max-age=31536000, immutable` |
 | `index.html` | `no-cache` |
+
+The installed app's manifest and icons live in `src/client/public/assets/app/` and are served unhashed under `/assets/app/`, with the year-long cache of every file under `/assets/`. A changed icon or manifest therefore takes a new file name (AD-020 in `.specs/STATE.md`).
+
+## Fresh data in the client
+
+- A screen that shows the agenda reads again when it opens and when the page becomes visible again (TanStack Query's `refetchOnMount` and `refetchOnWindowFocus`, both `'always'`). What is on screen stays while the refresh is in flight.
+- A failed refresh is never shown as data: when a read fails, or gets no answer in 15 seconds, the screen shows the failure in place of what it had. An agenda older than the last attempt could send the dentist to the wrong place.

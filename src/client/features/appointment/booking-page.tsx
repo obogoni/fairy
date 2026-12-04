@@ -8,16 +8,20 @@ import {
   normalisePhone,
   PATIENT_NAME_MAX,
 } from '../../../shared/appointment.js';
-import { addDays, parseDay } from '../../../shared/local-date.js';
+import { addDays, parseDay, todayIn } from '../../../shared/local-date.js';
 import { normaliseTypedName } from '../../../shared/text.js';
+import './appointment.css';
 import { type Workplace, WORKPLACE_PALETTE, workplaceColor } from '../../../shared/workplace.js';
 import { CloseMark } from '../../common/brand.js';
+import { Agenda } from '../agenda/agenda-page.js';
+import type { Target } from '../agenda/phone.js';
+import { agendaPath } from '../agenda/rules.js';
+import { useIsDesktop } from '../agenda/use-agenda.js';
 import { fetchSession, SESSION_KEY } from '../tenant/api.js';
 import { fetchSettings, fetchWorkplaces, SETTINGS_KEY, WORKPLACES_KEY } from '../workplace/api.js';
 import { LoadState } from '../workplace/load-state.js';
 import { APPOINTMENTS_KEY, saveBooking } from './api.js';
 import { AlreadySavedSheet, NotConfirmedSheet, OverlapSheet, SessionEndedSheet } from './sheets.js';
-import { dayHref, DayView, useToday } from './day-page.js';
 import {
   clearDraft,
   type Draft,
@@ -28,13 +32,29 @@ import {
 } from './draft.js';
 import { formatPhone, formDay, shortDate, summaryLine } from './format.js';
 
-/** Nova consulta at `/agendar` (captures 09 and 27): full screen on the phone, a dialog over the day list on the desktop. */
+/** Where the form was opened from, when that is a path of this app; else the start page. */
+function originOf(state: unknown): string {
+  const from = (state as { from?: unknown } | null)?.from;
+  return typeof from === 'string' && /^\/(?!\/)/.test(from) && !from.startsWith('/agendar')
+    ? from
+    : '/';
+}
+
+/** The agenda page behind the dialog: the week the form was opened from, else this week. */
+function backdropOf(origin: string): Target {
+  const url = new URL(origin, 'http://localhost');
+  return url.pathname === '/semana'
+    ? { view: 'semana', de: url.searchParams.get('de') }
+    : { view: 'hoje' };
+}
+
+/** Nova consulta at `/agendar` (captures 09 and 27): full screen on the phone, a dialog over the agenda on the desktop. */
 export function BookingPage() {
   const location = useLocation();
   const session = useQuery({ queryKey: SESSION_KEY, queryFn: fetchSession });
   const workplaces = useQuery({ queryKey: WORKPLACES_KEY, queryFn: fetchWorkplaces });
   const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: fetchSettings });
-  const { today } = useToday();
+  const today = settings.data === undefined ? undefined : todayIn(settings.data.timeZone);
   const tenantId = session.data?.tenantId;
 
   if (
@@ -54,14 +74,12 @@ export function BookingPage() {
       />
     );
   }
-  const fromState = (location.state as { fromDay?: unknown } | null)?.fromDay;
-  const fromDay = parseDay(typeof fromState === 'string' ? fromState : undefined) ?? today;
 
   return (
     <BookingForm
       tenantId={tenantId}
       today={today}
-      fromDay={fromDay}
+      origin={originOf(location.state)}
       workplaces={workplaces.data}
       defaultDuration={settings.data.defaultDurationMinutes}
     />
@@ -89,17 +107,19 @@ function typed(draft: Draft): boolean {
 function BookingForm({
   tenantId,
   today,
-  fromDay,
+  origin,
   workplaces,
   defaultDuration,
 }: {
   tenantId: string;
   today: string;
-  fromDay: string;
+  /** The path and query the form was opened from: where "Fechar" returns. */
+  origin: string;
   workplaces: Workplace[];
   defaultDuration: number;
 }) {
   const navigate = useNavigate();
+  const desktop = useIsDesktop();
   const queryClient = useQueryClient();
   const ids = new Set(workplaces.map((w) => w.id));
   const [form, setForm] = useState<Draft>(() => {
@@ -115,7 +135,7 @@ function BookingForm({
       submissionId: uuidv7(),
       patientName: '',
       patientPhone: '',
-      day: fromDay,
+      day: today,
       localStart: '',
       durationMinutes: defaultDuration,
       workplaceId: last !== null && ids.has(last) ? last : first,
@@ -147,7 +167,7 @@ function BookingForm({
 
   function close() {
     clearDraft();
-    void navigate(dayHref(fromDay, today));
+    void navigate(origin);
   }
 
   async function send(overlapConfirmed: boolean) {
@@ -178,7 +198,7 @@ function BookingForm({
         writeLastWorkplace(outcome.appointment.workplaceId);
         void queryClient.invalidateQueries({ queryKey: APPOINTMENTS_KEY });
         if (outcome.kind === 'created') {
-          void navigate(dayHref(outcome.appointment.localDate, today));
+          void navigate(agendaPath(outcome.appointment.localDate, today));
         } else {
           setPhase({ name: 'saved', appointment: outcome.appointment });
         }
@@ -251,7 +271,7 @@ function BookingForm({
         appointment={shown.appointment}
         workplace={byId.get(shown.appointment.workplaceId)}
         today={today}
-        onShow={() => void navigate(dayHref(shown.appointment.localDate, today))}
+        onShow={() => void navigate(agendaPath(shown.appointment.localDate, today))}
       />
     );
   } else if (shown.name === 'not-confirmed') {
@@ -271,9 +291,11 @@ function BookingForm({
 
   return (
     <div className="booking">
-      <div className="booking__backdrop" aria-hidden="true" inert>
-        <DayView day={fromDay} today={today} />
-      </div>
+      {desktop ? (
+        <div className="booking__backdrop" aria-hidden="true" inert>
+          <Agenda target={backdropOf(origin)} />
+        </div>
+      ) : null}
       <div className={sheet === null ? 'booking__layer' : 'booking__layer booking__layer--sheet'}>
         {sheet === null ? (
           <form

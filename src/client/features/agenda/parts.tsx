@@ -1,0 +1,223 @@
+import { Link, useLocation } from 'react-router';
+import type { Appointment } from '../../../shared/appointment.js';
+import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
+import {
+  CalendarMark,
+  ChatMark,
+  NoSignalMark,
+  PhoneMark,
+  PlusMark,
+  RetryMark,
+  STAR_PATH,
+  ToothMark,
+  TOOTH_PATH,
+} from '../../common/brand.js';
+import { timeRange } from '../appointment/format.js';
+import { appointmentPath, type Card, clockTime, contactLinks, nextLine, nowIn } from './rules.js';
+
+export type Workplaces = Map<string, Workplace>;
+
+/** The booking form remembers where it was opened from, so "Fechar" returns there. */
+export function useBookingOrigin(): { from: string } {
+  const location = useLocation();
+  return { from: `${location.pathname}${location.search}` };
+}
+
+/** "Hoje | Semana": tabs on the phone, the header's switch on the desktop. */
+export function ViewSwitch({
+  selected,
+  semanaTo,
+}: {
+  selected: 'hoje' | 'semana';
+  semanaTo: string;
+}) {
+  return (
+    <nav className="switch" aria-label="Visão">
+      <Link
+        className="switch__option"
+        to="/"
+        aria-current={selected === 'hoje' ? 'page' : undefined}
+      >
+        Hoje
+      </Link>
+      <Link
+        className="switch__option"
+        to={semanaTo}
+        aria-current={selected === 'semana' ? 'page' : undefined}
+      >
+        Semana
+      </Link>
+    </nav>
+  );
+}
+
+/** The tooth floating, in a 1.6 s loop; still when the system asks for reduced motion. */
+export function Loader() {
+  return (
+    <div role="status" className="loader">
+      <svg width="120" height="130" viewBox="-4 -8 72 80" aria-hidden="true">
+        <defs>
+          <clipPath id="loader-tooth">
+            <path d={TOOTH_PATH} />
+          </clipPath>
+        </defs>
+        <ellipse className="loader__shadow" cx="32" cy="66" rx="16" ry="2.5" fill="#2A1E5C" />
+        <g className="loader__tooth">
+          <path d={TOOTH_PATH} fill="#7C5CFF" />
+          <g clipPath="url(#loader-tooth)">
+            <rect
+              className="loader__shine"
+              x="0"
+              y="0"
+              width="8"
+              height="70"
+              fill="#FFFFFF"
+              opacity="0.35"
+              transform="skewX(-20)"
+            />
+          </g>
+          <path className="loader__star" d={STAR_PATH} fill="#FFC94A" />
+          <path
+            className="loader__star loader__star--small"
+            d="M62 18L63 20.5L65.5 21.5L63 22.5L62 25L61 22.5L58.5 21.5L61 20.5Z"
+            fill="#FFC94A"
+          />
+        </g>
+      </svg>
+      <p className="loader__text">
+        Carregando sua agenda
+        <span className="loader__dot">.</span>
+        <span className="loader__dot loader__dot--2">.</span>
+        <span className="loader__dot loader__dot--3">.</span>
+      </p>
+    </div>
+  );
+}
+
+/** A read failed: never a free day, never an older agenda (capture 07). */
+export function Failure({ onRetry }: { onRetry: () => void }) {
+  return (
+    <>
+      <div role="alert" className="failure">
+        <div className="failure__icon">
+          <NoSignalMark size={48} />
+        </div>
+        <h2 className="failure__title">Não foi possível carregar sua agenda</h2>
+        <p className="failure__text">
+          Isso não quer dizer que o dia está livre. Confira a conexão e tente de novo.
+        </p>
+        <button type="button" className="failure__retry" onClick={onRetry}>
+          <RetryMark />
+          Tentar de novo
+        </button>
+      </div>
+      <p className="failure__note">
+        Para não te mandar ao lugar errado, o Siso não mostra uma agenda antiga quando não consegue
+        atualizar.
+      </p>
+    </>
+  );
+}
+
+/** A day with no appointment, after a successful read (capture 06). */
+export function FreeDay() {
+  const origin = useBookingOrigin();
+  return (
+    <div className="free">
+      <div className="free__icon">
+        <ToothMark size={56} star="#C98A00" />
+      </div>
+      <h2 className="free__title">Dia livre</h2>
+      <p className="free__text">Nenhuma consulta hoje, em nenhum local.</p>
+      <Link className="free__action" to="/agendar" state={origin}>
+        <PlusMark size={18} />
+        Agendar consulta
+      </Link>
+    </div>
+  );
+}
+
+/** "Próxima: amanhã, 08:00 · Tiago Nunes", when something is booked in the next 40 days. */
+export function NextLine({ next, today }: { next: Appointment | undefined; today: string }) {
+  if (next === undefined) {
+    return null;
+  }
+  const line = nextLine(next, today);
+  return (
+    <div className="next">
+      <CalendarMark />
+      <p className="next__text">
+        Próxima: <strong>{line.when}</strong> · {line.name}
+      </p>
+    </div>
+  );
+}
+
+/** When the agenda on screen was read, in the tenant's zone. */
+export function UpdatedAt({ at, timeZone }: { at: number; timeZone: string }) {
+  if (at === 0) {
+    return null;
+  }
+  return <p className="updated">Agenda atualizada às {clockTime(nowIn(timeZone, new Date(at)))}</p>;
+}
+
+/** The purple card: the appointment in progress, or the next one (AD-014). */
+export function TodayCard({ card, workplaces }: { card: Card; workplaces: Workplaces }) {
+  const { appointment, badge } = card;
+  const links = appointment.patientPhone === null ? null : contactLinks(appointment.patientPhone);
+  return (
+    <article className="now-card">
+      <div className="now-card__head">
+        <span className="now-card__badge">{badge}</span>
+        <span className="now-card__range">
+          {timeRange(appointment.localStart, appointment.durationMinutes)}
+        </span>
+      </div>
+      <Link className="now-card__name" to={appointmentPath(appointment)}>
+        {appointment.patientName}
+      </Link>
+      <p className="now-card__place">{workplaces.get(appointment.workplaceId)?.name}</p>
+      {links === null ? (
+        <p className="now-card__place">sem telefone</p>
+      ) : (
+        <div className="now-card__actions">
+          <a className="now-card__action" href={links.tel}>
+            <PhoneMark />
+            Ligar
+          </a>
+          <a
+            className="now-card__action"
+            href={links.whatsapp}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ChatMark />
+            WhatsApp
+          </a>
+        </div>
+      )}
+    </article>
+  );
+}
+
+/** A workplace's colour dot; the name always stands beside it. */
+export function PlaceDot({
+  workplace,
+  large,
+}: {
+  workplace: Workplace | undefined;
+  large?: boolean;
+}) {
+  return (
+    <span
+      className={large === true ? 'place-dot place-dot--large' : 'place-dot'}
+      data-testid="workplace-dot"
+      style={{ background: workplaceColor(workplace?.position ?? 1) }}
+    />
+  );
+}
+
+/** "Sem mais consultas hoje." with what comes next (AD-017). */
+export function DayOver() {
+  return <p className="day-over">Sem mais consultas hoje.</p>;
+}

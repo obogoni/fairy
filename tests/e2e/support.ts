@@ -84,9 +84,121 @@ export async function signIn(page: Page, identity: Identity, path = '/'): Promis
   await signInAtIssuer(page, identity);
 }
 
-/** Primeiro uso: names the first workplace and waits for the day list (AD-009). */
+/** True in the desktop project (1280 px wide); false on the Pixel 7. */
+export function isDesktop(): boolean {
+  return test.info().project.name === 'desktop';
+}
+
+/** A test of the phone's layout skips itself on the desktop, and the other way round. */
+export function phoneOnly(): void {
+  test.skip(isDesktop(), 'the phone layout');
+}
+
+export function desktopOnly(): void {
+  test.skip(!isDesktop(), 'the desktop layout');
+}
+
+/** The agenda is on screen and has finished its first reads. */
+export async function agendaShown(page: Page): Promise<void> {
+  await expect(page.getByRole('navigation', { name: 'Visão' })).toBeVisible();
+  await expect(page.getByText('Carregando sua agenda')).toHaveCount(0);
+}
+
+/** Primeiro uso: names the first workplace and waits for the agenda. */
 export async function nameFirstWorkplace(page: Page, name: string): Promise<void> {
   await page.getByLabel('Nome do local').fill(name);
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
+  await agendaShown(page);
+}
+
+/** Today and its neighbours in the tenant's default zone, as the app computes them. */
+export function dayIn(offset = 0): string {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
+    new Date(),
+  );
+  const date = new Date(`${today}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+export interface Dentist {
+  identity: Identity;
+  tenantId: string;
+  workplaces: { id: string; name: string }[];
+}
+
+/** An invited dentist, signed in, with these workplaces created in order; on the agenda. */
+export async function dentist(
+  page: Page,
+  names = ['Clínica Bela Vista', 'Odonto Centro', 'Consultório Jardins'],
+): Promise<Dentist> {
+  const identity = newIdentity();
+  await invite(identity.email);
+  await signIn(page, identity);
+  const [first, ...rest] = names;
+  await nameFirstWorkplace(page, first ?? 'Clínica Bela Vista');
+  for (const name of rest) {
+    expect((await page.request.post('/workplaces', { data: { name } })).status()).toBe(201);
+  }
+  const session = (await (await page.request.get('/session')).json()) as { tenantId: string };
+  const list = (await (await page.request.get('/workplaces')).json()) as {
+    workplaces: { id: string; name: string }[];
+  };
+  return { identity, tenantId: session.tenantId, workplaces: list.workplaces };
+}
+
+/** Books through the API, as an earlier visit would have; 60 minutes and no phone unless said. */
+export async function seed(
+  page: Page,
+  who: Dentist,
+  fields: {
+    patientName: string;
+    localStart: string;
+    workplace?: number;
+    localDate?: string;
+    patientPhone?: string;
+    durationMinutes?: number;
+  },
+): Promise<string> {
+  const response = await page.request.post('/appointments', {
+    data: {
+      submissionId: randomUUID(),
+      patientName: fields.patientName,
+      patientPhone: fields.patientPhone ?? null,
+      workplaceId: who.workplaces[fields.workplace ?? 0]?.id,
+      localDate: fields.localDate ?? dayIn(),
+      localStart: fields.localStart,
+      durationMinutes: fields.durationMinutes ?? 60,
+      overlapConfirmed: true,
+    },
+  });
+  expect(response.status()).toBe(201);
+  return ((await response.json()) as { appointment: { id: string } }).appointment.id;
+}
+
+/**
+ * The way to the booking form: "+ Agendar", floating on the phone and in the header on the
+ * desktop, or "Agendar consulta" on the phone's free day, which has no floating button.
+ */
+export function agendar(page: Page) {
+  return page
+    .getByRole('link', { name: /^Agendar( consulta)?$/ })
+    .filter({ visible: true })
+    .first();
+}
+
+export async function openForm(page: Page): Promise<void> {
+  await agendar(page).click();
+  await expect(page).toHaveURL(/\/agendar$/);
+  await expect(page.getByRole('heading', { name: 'Nova consulta' })).toBeVisible();
+}
+
+/** The browser's clock at a time of day in São Paulo (UTC-3), so dated labels never drift. */
+export async function pinClock(page: Page, day: string, time: string): Promise<void> {
+  await page.clock.setFixedTime(new Date(`${day}T${time}:00-03:00`));
+}
+
+/** The browser's clock at Wednesday 2 December 2026, 12:00 in São Paulo. */
+export async function pinToday(page: Page): Promise<void> {
+  await pinClock(page, '2026-12-02', '12:00');
 }
