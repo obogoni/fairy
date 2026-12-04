@@ -1,9 +1,9 @@
 # appointment-changes proofs
 
-**HEAD**: 7694b7f
+**HEAD**: 0094213
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 112 pass, 0 fail
+**Result**: 115 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -115,6 +115,9 @@
 | C57 | `run unit / ✓ the docs list the new problem types and mark the hidden controls ended by #9` | pass |
 | C58 | `run int / ✓ a change waits for a booking holding the tenant lock and sees it` | pass |
 | C59 | `run e2e / ✓ [phone] › e2e/changes-arquivar.spec.ts › a failed archive says so and archives nothing` | pass |
+| C60 | `run e2e / ✓ [phone] › e2e/changes-cancelar.spec.ts › a new cancel message starts without the last one's Desfaz` | pass |
+| C61 | `run e2e / ✓ [phone] › e2e/changes-cancelar.spec.ts › a one-tap change refused as it is says so and offers no r` | pass |
+| C62 | `run e2e / ✓ [phone] › e2e/changes-editar.spec.ts › a save refused as it is never offers a retry` | pass |
 | Build | `pnpm format:check` | pass |
 | Build | `pnpm lint` | pass |
 | Build | `pnpm typecheck` | pass |
@@ -125,14 +128,14 @@
 `Run e2e` - exit 0
 
 ```
-  48 skipped
-  206 passed (2.3m)
+  51 skipped
+  209 passed (2.3m)
  Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
- Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
- Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Waiting 
  Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Healthy 
 $ nest build && vite build --config vite.config.mts
 [plugin builtin:vite-reporter] 
 (!) Some chunks are larger than 500 kB after minification. Consider:
@@ -145,39 +148,39 @@ $ nest build && vite build --config vite.config.mts
 `Run unit` - exit 0
 
 ```
- ✓ |unit| src/shared/workplace.test.ts > workplaceColor follows the fixed palette by creation position 9ms
- ✓ |unit| src/shared/workplace.test.ts > normaliseWorkplaceName > trims and collapses inner whitespace 2ms
- ✓ |unit| src/shared/workplace.test.ts > normaliseWorkplaceName > composes accents and drops invisible format characters 1ms
- ✓ |unit| src/shared/workplace.test.ts > normaliseTypedName drops control characters and keeps tabs as spaces 1ms
- ✓ |unit| src/client/features/workplace/archive-text.test.ts > futureLine counts one future appointment in the singular and more in the plural 5ms
- ✓ |unit| tests/repo/ci-workflow.test.ts > ci workflow runs the eight gates on pull requests 6ms
- ✓ |unit| src/client/features/workplace/settings-options.test.ts > settings options map each label to its stored value 4ms
+ ✓ |unit| src/server/metrics/http-metrics.test.ts > http metrics > knownMethod keeps the standard methods 7ms
+ ✓ |unit| src/server/metrics/http-metrics.test.ts > http metrics > knownMethod turns anything else into _OTHER 1ms
+ ✓ |unit| tests/repo/tenant-slice.test.ts > deploy smoke check expects a signed-out session 92ms
+ ✓ |unit| tests/repo/tenant-slice.test.ts > the hello-world and DEMO_TENANT_ID are gone 757ms
+ ✓ |unit| src/client/features/workplace/archive-text.test.ts > futureLine counts one future appointment in the singular and more in the plural 7ms
+ ✓ |unit| src/client/features/workplace/settings-options.test.ts > settings options map each label to its stored value 5ms
+ ✓ |unit| tests/repo/ci-workflow.test.ts > ci workflow runs the eight gates on pull requests 5ms
 
  Test Files  19 passed (19)
       Tests  67 passed (67)
-   Start at  19:38:21
-   Duration  1.71s (tests 46%, import 42%, worker 7%, transform 5%)
+   Start at  20:07:11
+   Duration  1.56s (tests 46%, import 41%, worker 6%, transform 6%)
 
-    Isolate  19 workers spawned · ~443ms startup each (spawn + environment, per file)
-             at least ~322ms faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  19 workers spawned · ~408ms startup each (spawn + environment, per file)
+             at least ~297ms faster with isolate: false — reuses workers across files instead of one per file
 ```
 
 `Run int` - exit 0
 
 ```
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 42ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 40ms
  ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > a web manifest under /assets/app/ is served as application/manifest+json 5ms
  ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 3ms
 
  Test Files  15 passed (15)
       Tests  124 passed (124)
-   Start at  19:38:24
-   Duration  31.43s (tests 61%, import 38%, transform 1%)
+   Start at  20:07:13
+   Duration  31.35s (tests 61%, import 38%, transform 1%)
 
  Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
- Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
- Container fairy-oidc-1 Healthy 
- Container fairy-db-1 Healthy
+ Container fairy-db-1 Waiting 
+ Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Healthy
 ```
