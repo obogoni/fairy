@@ -264,6 +264,90 @@ describe('logging', () => {
     }
   });
 
+  it('logging: no patient canary from appointment changes reaches the logs', async () => {
+    const server = testApp.app.getHttpServer();
+    const start = testApp.logs().length;
+    const identity = newIdentity();
+    await invite(db.ownerUrl, identity.email);
+    const { cookies } = await signIn(server, identity);
+    const placeName = 'Consultório Canário Ímpar';
+    const places: string[] = [];
+    for (const name of [placeName, 'Clínica Bela Vista']) {
+      const added = await request(server).post('/workplaces').set('Cookie', cookies).send({ name });
+      places.push((added.body as { id: string }).id);
+    }
+    const validPhone = '(11) 98888-7777';
+    const fields = {
+      patientName: CANARIES.name,
+      patientPhone: validPhone,
+      workplaceId: places[0],
+      localDate: '2026-12-02',
+      localStart: '14:00',
+      durationMinutes: 60,
+      overlapConfirmed: false,
+    };
+    const booked = await request(server)
+      .post('/appointments')
+      .set('Cookie', cookies)
+      .send({ ...fields, submissionId: randomUUID() });
+    expect(booked.status).toBe(201);
+    const other = await request(server)
+      .post('/appointments')
+      .set('Cookie', cookies)
+      .send({ ...fields, submissionId: randomUUID(), localStart: '16:00', overlapConfirmed: true });
+    expect(other.status).toBe(201);
+    const id = (booked.body as { appointment: { id: string } }).appointment.id;
+    const patch = (body: object) =>
+      request(server).patch(`/appointments/${id}`).set('Cookie', cookies).send(body);
+
+    expect((await patch({ ...fields, patientName: `${CANARIES.name} Filho` })).status).toBe(200);
+    expect((await patch({ ...fields, localStart: '16:30' })).status).toBe(409);
+    expect((await patch({ ...fields, patientPhone: CANARIES.phone })).status).toBe(400);
+    expect((await patch({ status: 'cancelled', overlapConfirmed: false })).status).toBe(200);
+    expect((await patch({ ...fields })).status).toBe(409);
+    expect((await patch({ status: 'scheduled', overlapConfirmed: false })).status).toBe(200);
+    expect((await patch({ status: 'missed', overlapConfirmed: false })).status).toBe(200);
+    expect(
+      (
+        await request(server)
+          .get('/appointments')
+          .query({ from: '2026-12-02', to: '2026-12-02', status: 'cancelled' })
+          .set('Cookie', cookies)
+      ).status,
+    ).toBe(200);
+    const archive = (confirmed: boolean) =>
+      request(server)
+        .post(`/workplaces/${places[0] ?? ''}/archive`)
+        .set('Cookie', cookies)
+        .send({ confirmed });
+    expect((await archive(false)).status).toBe(409);
+    expect((await archive(true)).status).toBe(200);
+    expect(
+      (
+        await request(server)
+          .get('/workplaces')
+          .query({ archived: 'include' })
+          .set('Cookie', cookies)
+      ).status,
+    ).toBe(200);
+
+    const logged = JSON.stringify(testApp.logs().slice(start));
+    expect(logged).toContain('appointment.changed');
+    expect(logged).toContain('appointment.status');
+    expect(logged).toContain('workplace.archived');
+    for (const needle of [
+      ...NEEDLES,
+      validPhone,
+      '98888-7777',
+      '11988887777',
+      placeName,
+      'Canário Ímpar',
+      'Filho',
+    ]) {
+      expect(logged, `log contains ${needle}`).not.toContain(needle);
+    }
+  });
+
   it("logging: no patient canary from the agenda's reads reaches the logs", async () => {
     const server = testApp.app.getHttpServer();
     const start = testApp.logs().length;

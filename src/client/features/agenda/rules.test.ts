@@ -36,6 +36,7 @@ function appointment(
     localDate: '2026-12-02',
     localStart,
     durationMinutes: 60,
+    status: 'scheduled',
     ...overrides,
   };
 }

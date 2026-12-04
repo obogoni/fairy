@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import type { MeterProvider } from '@opentelemetry/sdk-metrics';
 import type { DestinationStream } from 'pino';
+import { type Clock, ClockModule } from './common/clock.js';
 import { NoStoreInterceptor } from './common/no-store.interceptor.js';
 import { ProblemFilter } from './common/problem.filter.js';
 import type { AppConfig } from './config/config.js';
@@ -21,17 +22,20 @@ export interface AppOptions {
   logDestination?: DestinationStream;
   /** Where HTTP metrics go (metrics.ts). Tests pass one without a reader, or one they read. */
   meterProvider: MeterProvider;
+  /** Where the server reads "now". Defaults to the system clock; tests set an instant. */
+  clock?: Clock;
 }
 
 @Module({})
 export class AppModule {
-  static register({ config, logDestination, meterProvider }: AppOptions): DynamicModule {
+  static register({ config, logDestination, meterProvider, clock }: AppOptions): DynamicModule {
     return {
       module: AppModule,
       imports: [
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, validate: () => config }),
         loggingModule(config, logDestination),
         MetricsModule.register(meterProvider),
+        ClockModule.register(clock),
         DbModule,
         HealthModule,
         TenantModule,

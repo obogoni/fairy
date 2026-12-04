@@ -67,6 +67,7 @@ describe('workplaces and settings', () => {
       id: expect.stringMatching(/^[0-9a-f-]{36}$/) as unknown,
       name: 'Odonto Centro',
       position: 1,
+      archivedAt: null,
     });
     expect(await storedNames(tenantId)).toEqual(['Odonto Centro']);
   });

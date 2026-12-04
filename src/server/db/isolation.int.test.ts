@@ -383,10 +383,13 @@ describe('tenant isolation of appointments as fairy_app', () => {
   });
 
   it("isolation: tenant A cannot write tenant B's appointments or book at B's workplace", async () => {
+    // Appointment changes grants updates: RLS leaves B's row out of them.
     await asTenant(app, tenantA, async () => {
-      await expect(
-        app.query("update appointments set patient_name = 'hacked' where id = $1", [appointmentB]),
-      ).rejects.toMatchObject({ code: '42501' });
+      const updated = await app.query(
+        "update appointments set patient_name = 'hacked' where id = $1",
+        [appointmentB],
+      );
+      expect(updated.rowCount).toBe(0);
     });
     await asTenant(app, tenantA, async () => {
       await expect(
@@ -412,5 +415,131 @@ describe('tenant isolation of appointments as fairy_app', () => {
       { patient_name: 'Paciente A', tenant_id: tenantA },
       { patient_name: 'Paciente B', tenant_id: tenantB },
     ]);
+  });
+});
+
+describe('tenant isolation of appointment changes and archived workplaces as fairy_app', () => {
+  const tenantA = randomUUID();
+  const tenantB = randomUUID();
+  const workplaceA = randomUUID();
+  const workplaceB = randomUUID();
+  const archivedB = randomUUID();
+  const scheduledB = randomUUID();
+  const cancelledB = randomUUID();
+  let app: pg.Client;
+  let owner: pg.Client;
+
+  beforeAll(async () => {
+    owner = new pg.Client({ connectionString: db.ownerUrl });
+    await owner.connect();
+    for (const [tenant, workplace] of [
+      [tenantA, workplaceA],
+      [tenantB, workplaceB],
+    ] as const) {
+      await owner.query('insert into tenants (id, google_subject) values ($1, $2)', [
+        tenant,
+        `sub-${tenant}`,
+      ]);
+      await owner.query('insert into workplaces (id, tenant_id, name) values ($1, $2, $3)', [
+        workplace,
+        tenant,
+        'Clínica',
+      ]);
+    }
+    await owner.query(
+      "insert into workplaces (id, tenant_id, name, archived_at) values ($1, $2, 'Antiga', now())",
+      [archivedB, tenantB],
+    );
+    for (const [id, status] of [
+      [scheduledB, 'scheduled'],
+      [cancelledB, 'cancelled'],
+    ] as const) {
+      await owner.query(
+        `insert into appointments (id, tenant_id, submission_id, workplace_id, patient_name,
+           local_date, local_start, duration_minutes, status)
+         values ($1, $2, $3, $4, 'Paciente B', '2026-12-02', '14:00', 60, $5)`,
+        [id, tenantB, randomUUID(), workplaceB, status],
+      );
+    }
+    await owner.query(
+      `insert into appointments (id, tenant_id, submission_id, workplace_id, patient_name,
+         local_date, local_start, duration_minutes, status)
+       values ($1, $2, $3, $4, 'Paciente A', '2026-12-02', '14:00', 60, 'cancelled')`,
+      [randomUUID(), tenantA, randomUUID(), workplaceA],
+    );
+    app = new pg.Client({ connectionString: db.appUrl });
+    await app.connect();
+  });
+
+  afterAll(async () => {
+    await app.end();
+    await owner.end();
+  });
+
+  async function rowsOfB() {
+    const appointments = await owner.query(
+      'select * from appointments where tenant_id = $1 order by id',
+      [tenantB],
+    );
+    const workplaces = await owner.query(
+      'select * from workplaces where tenant_id = $1 order by id',
+      [tenantB],
+    );
+    return { appointments: appointments.rows, workplaces: workplaces.rows };
+  }
+
+  it("isolation: tenant A cannot change or archive tenant B's rows, cancelled and archived ones included", async () => {
+    const before = await rowsOfB();
+    await asTenant(app, tenantA, async () => {
+      // Reads with no tenant filter see only A: the cancelled read and the archived places.
+      const cancelled = await app.query<{ patient_name: string }>(
+        "select patient_name from appointments where status = 'cancelled'",
+      );
+      expect(cancelled.rows).toEqual([{ patient_name: 'Paciente A' }]);
+      const places = await app.query<{ id: string }>('select id from workplaces');
+      expect(places.rows).toEqual([{ id: workplaceA }]);
+      const archived = await app.query('select id from workplaces where archived_at is not null');
+      expect(archived.rowCount).toBe(0);
+
+      // Updates with no tenant filter change nothing of B's.
+      const statuses = await app.query(
+        "update appointments set status = 'missed' where patient_name = 'Paciente B'",
+      );
+      expect(statuses.rowCount).toBe(0);
+      const moved = await app.query(
+        "update appointments set local_start = '08:00', patient_name = 'hacked', workplace_id = $1 where id in ($2, $3)",
+        [workplaceA, scheduledB, cancelledB],
+      );
+      expect(moved.rowCount).toBe(0);
+      const restored = await app.query(
+        "update appointments set status = 'scheduled' where id = $1",
+        [cancelledB],
+      );
+      expect(restored.rowCount).toBe(0);
+      const archivedAll = await app.query(
+        'update workplaces set archived_at = now() where id <> $1',
+        [workplaceA],
+      );
+      expect(archivedAll.rowCount).toBe(0);
+      const unarchived = await app.query('update workplaces set archived_at = null where id = $1', [
+        archivedB,
+      ]);
+      expect(unarchived.rowCount).toBe(0);
+    });
+    // The columns no change may touch, and deletes, are refused outright.
+    await asTenant(app, tenantA, async () => {
+      await expect(
+        app.query('update appointments set tenant_id = $1', [tenantB]),
+      ).rejects.toMatchObject({ code: '42501' });
+    });
+    await asTenant(app, tenantA, async () => {
+      await expect(app.query('update workplaces set name = $1', ['x'])).rejects.toMatchObject({
+        code: '42501',
+      });
+    });
+    await asTenant(app, tenantA, async () => {
+      await expect(app.query('delete from workplaces')).rejects.toMatchObject({ code: '42501' });
+    });
+    expect(await rowsOfB()).toEqual(before);
   });
 });

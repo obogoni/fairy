@@ -43,9 +43,8 @@ const phoneSchema = z
     return phone;
   });
 
-/** `POST /appointments`. */
-export const createAppointmentRequestSchema = z.strictObject({
-  submissionId: z.uuid(),
+/** An appointment's fields as the dentist types them, with the rules of the booking form. */
+const fieldsShape = {
   patientName: z
     .string()
     .transform(normaliseTypedName)
@@ -56,10 +55,41 @@ export const createAppointmentRequestSchema = z.strictObject({
   localStart: startSchema,
   durationMinutes: z.union(bookingDurations.map((value) => z.literal(value))),
   overlapConfirmed: z.boolean(),
+};
+
+/** `POST /appointments`. */
+export const createAppointmentRequestSchema = z.strictObject({
+  submissionId: z.uuid(),
+  ...fieldsShape,
 });
 
 export type CreateAppointmentRequest = z.input<typeof createAppointmentRequestSchema>;
 export type NewAppointment = z.output<typeof createAppointmentRequestSchema>;
+
+/** Scheduled, cancelled (frees its time) or missed ("Faltou", still occupies it) (door 1). */
+export const appointmentStatuses = ['scheduled', 'cancelled', 'missed'] as const;
+
+export type AppointmentStatus = (typeof appointmentStatuses)[number];
+
+/** `PATCH /appointments/{id}` that moves or corrects: every field, replaced as a whole. */
+export const changeAppointmentRequestSchema = z.strictObject(fieldsShape);
+
+/** `PATCH /appointments/{id}` that changes the status only. */
+export const changeStatusRequestSchema = z.strictObject({
+  status: z.enum(appointmentStatuses),
+  overlapConfirmed: z.boolean(),
+});
+
+/** `PATCH /appointments/{id}`: either every field or a status, never both. */
+export const updateAppointmentRequestSchema = z.union([
+  changeAppointmentRequestSchema,
+  changeStatusRequestSchema,
+]);
+
+export type ChangeAppointmentRequest = z.input<typeof changeAppointmentRequestSchema>;
+export type AppointmentChange = z.output<typeof changeAppointmentRequestSchema>;
+export type StatusChange = z.output<typeof changeStatusRequestSchema>;
+export type UpdateAppointment = z.output<typeof updateAppointmentRequestSchema>;
 
 /** An appointment: the agreed local date and clock time, its length and place (D5). */
 export const appointmentSchema = z.object({
@@ -70,6 +100,7 @@ export const appointmentSchema = z.object({
   localDate: z.string(),
   localStart: z.string(),
   durationMinutes: z.number().int(),
+  status: z.enum(appointmentStatuses),
 });
 
 export type Appointment = z.infer<typeof appointmentSchema>;
@@ -85,9 +116,12 @@ export type OverlapProblem = z.infer<typeof overlapProblemSchema>;
 /** `201` for a new booking, `200` for a repeated submission. */
 export const appointmentResponseSchema = z.object({ appointment: appointmentSchema });
 
-/** `GET /appointments?from&to`: both ends included, at most 42 days. */
+/**
+ * `GET /appointments?from&to[&status=cancelled]`: both ends included, at most 42 days. Without
+ * `status` the cancelled ones are left out; with it, only they are read.
+ */
 export const appointmentsQuerySchema = z
-  .strictObject({ from: daySchema, to: daySchema })
+  .strictObject({ from: daySchema, to: daySchema, status: z.literal('cancelled').optional() })
   .refine((query) => daysBetween(query.from, query.to) >= 0, {
     error: '`to` is before `from`',
     path: ['to'],

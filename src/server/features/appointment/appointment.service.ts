@@ -1,9 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { PinoLogger } from 'nestjs-pino';
 import { v7 as uuidv7 } from 'uuid';
-import type { Appointment, NewAppointment } from '../../../shared/appointment.js';
+import { z } from 'zod';
+import type {
+  Appointment,
+  AppointmentChange,
+  AppointmentStatus,
+  NewAppointment,
+  StatusChange,
+} from '../../../shared/appointment.js';
 import { addDays } from '../../../shared/local-date.js';
+import { type Clock, CLOCK, tenantNow } from '../../common/clock.js';
 import { serializeError } from '../../common/errors.js';
 import { ProblemException } from '../../common/problem.exception.js';
 import type { Tx } from '../../db/drizzle.js';
@@ -17,7 +25,7 @@ const SUBMISSION_CONSTRAINT = 'appointments_tenant_submission';
 const COLUMNS = sql`id, workplace_id, patient_name, patient_phone,
   to_char(local_date, 'YYYY-MM-DD') as local_date,
   to_char(local_start, 'HH24:MI') as local_start,
-  duration_minutes`;
+  duration_minutes, status`;
 
 /** Date, start, then creation: the order every list of appointments uses. */
 const ORDER = sql`order by local_date, local_start, created_at, id`;
@@ -30,7 +38,18 @@ type Row = {
   local_date: string;
   local_start: string;
   duration_minutes: number;
+  status: AppointmentStatus;
 };
+
+/** The fields a move or a correction replaces, in the order they are logged. */
+const FIELDS = [
+  'patientName',
+  'patientPhone',
+  'workplaceId',
+  'localDate',
+  'localStart',
+  'durationMinutes',
+] as const;
 
 function toAppointment(row: Row): Appointment {
   return {
@@ -41,6 +60,7 @@ function toAppointment(row: Row): Appointment {
     localDate: row.local_date,
     localStart: row.local_start,
     durationMinutes: row.duration_minutes,
+    status: row.status,
   };
 }
 
@@ -52,23 +72,70 @@ async function bySubmission(tx: Tx, submissionId: string): Promise<Appointment |
   return row === undefined ? undefined : toAppointment(row);
 }
 
+/** The tenant's appointment with this id; RLS hides any other tenant's. */
+async function byId(tx: Tx, id: string): Promise<Appointment | undefined> {
+  if (!z.uuid().safeParse(id).success) {
+    return undefined;
+  }
+  const result = await tx.execute<Row>(sql`select ${COLUMNS} from appointments where id = ${id}`);
+  const row = result.rows[0];
+  return row === undefined ? undefined : toAppointment(row);
+}
+
+function notFound(): ProblemException {
+  return new ProblemException(404, 'not_found', 'Appointment not found');
+}
+
+type Time = Pick<Appointment, 'localDate' | 'localStart' | 'durationMinutes'>;
+
 /**
- * Appointments of the tenant whose time intersects the new one, at any workplace (D7). Times are
- * the local date plus the clock time; the day before is read too, so one running past midnight
- * counts. Touching ends do not intersect.
+ * Appointments of the tenant that occupy time intersecting `time`, at any workplace (D7):
+ * scheduled and missed ones, never cancelled ones, and never the appointment `except` itself.
+ * Times are the local date plus the clock time; the days around are read too, so one running past
+ * midnight counts. Touching ends do not intersect.
  */
-async function collisions(tx: Tx, booking: NewAppointment): Promise<Appointment[]> {
-  const start = sql`(${booking.localDate}::date + ${booking.localStart}::time)`;
-  const end = sql`(${start} + ${booking.durationMinutes} * interval '1 minute')`;
+async function collisions(tx: Tx, time: Time, except?: string): Promise<Appointment[]> {
+  const start = sql`(${time.localDate}::date + ${time.localStart}::time)`;
+  const end = sql`(${start} + ${time.durationMinutes} * interval '1 minute')`;
   const result = await tx.execute<Row>(
     sql`select ${COLUMNS} from appointments
-        where local_date between ${addDays(booking.localDate, -1)}::date
-                             and ${addDays(booking.localDate, 1)}::date
+        where local_date between ${addDays(time.localDate, -1)}::date
+                             and ${addDays(time.localDate, 1)}::date
+          and status <> 'cancelled'
+          and id <> ${except ?? '00000000-0000-0000-0000-000000000000'}::uuid
           and local_date + local_start < ${end}
           and ${start} < local_date + local_start + duration_minutes * interval '1 minute'
         ${ORDER}`,
   );
   return result.rows.map(toAppointment);
+}
+
+/**
+ * Whether the tenant has this workplace, and whether it is archived. A workplace the tenant does
+ * not have is refused as `POST` refuses it.
+ */
+async function workplaceState(tx: Tx, workplaceId: string): Promise<{ archived: boolean }> {
+  const result = await tx.execute<{ archived: boolean }>(
+    sql`select archived_at is not null as archived from workplaces where id = ${workplaceId}`,
+  );
+  const row = result.rows[0];
+  if (row === undefined) {
+    throw new ProblemException(400, 'validation_error', 'Request validation failed', [
+      { path: 'workplaceId', code: 'not_found' },
+    ]);
+  }
+  return row;
+}
+
+function archived(): ProblemException {
+  return new ProblemException(409, 'workplace_archived', 'Workplace is archived');
+}
+
+/** Appointments of one tenant take turns, so an overlap check sees every write before it. */
+async function lockTenant(tx: Tx): Promise<void> {
+  // `no key update` conflicts with itself but not with inserts that reference the tenant, such as
+  // a sign-in's session.
+  await tx.execute(sql`select 1 from tenants where id = app_tenant_id() for no key update`);
 }
 
 export interface BookingResult {
@@ -82,16 +149,21 @@ export class AppointmentService {
   constructor(
     private readonly tenantDb: TenantDb,
     private readonly logger: PinoLogger,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {
     this.logger.setContext(AppointmentService.name);
   }
 
-  /** The tenant's appointments dated `from` to `to`, both included; RLS limits it to the tenant. */
-  list(tenantId: string, from: string, to: string): Promise<Appointment[]> {
+  /**
+   * The tenant's appointments dated `from` to `to`, both included; RLS limits it to the tenant.
+   * Cancelled ones are left out, unless they are the ones asked for.
+   */
+  list(tenantId: string, from: string, to: string, status?: 'cancelled'): Promise<Appointment[]> {
     return this.tenantDb.withTenant(tenantId, async (tx) => {
+      const which = status === 'cancelled' ? sql`status = 'cancelled'` : sql`status <> 'cancelled'`;
       const result = await tx.execute<Row>(
         sql`select ${COLUMNS} from appointments
-            where local_date between ${from}::date and ${to}::date ${ORDER}`,
+            where local_date between ${from}::date and ${to}::date and ${which} ${ORDER}`,
       );
       return result.rows.map(toAppointment);
     });
@@ -99,29 +171,23 @@ export class AppointmentService {
 
   /**
    * Books one appointment. In order: a stored submission answers with what is stored (door 2);
-   * a workplace the tenant does not have is refused; an overlap not yet confirmed answers
-   * `409 overlap` and writes nothing (door 3); else the row is inserted.
+   * a workplace the tenant does not have is refused, and so is an archived one; an overlap not
+   * yet confirmed answers `409 overlap` and writes nothing (door 3); else the row is inserted.
    */
   async book(tenantId: string, booking: NewAppointment): Promise<BookingResult> {
     try {
       return await this.tenantDb.withTenant(tenantId, async (tx) => {
-        // Bookings of one tenant take turns: a resend waits for the first send and finds it, and
-        // of two bookings at the same time the second sees the first. `no key update` conflicts
-        // with itself but not with inserts that reference the tenant, such as a sign-in's session.
-        await tx.execute(sql`select 1 from tenants where id = app_tenant_id() for no key update`);
+        // A resend waits for the first send and finds it, and of two bookings at the same time
+        // the second sees the first.
+        await lockTenant(tx);
 
         const stored = await bySubmission(tx, booking.submissionId);
         if (stored !== undefined) {
           return { repeated: true, appointment: stored };
         }
 
-        const workplace = await tx.execute(
-          sql`select 1 from workplaces where id = ${booking.workplaceId}`,
-        );
-        if (workplace.rows.length === 0) {
-          throw new ProblemException(400, 'validation_error', 'Request validation failed', [
-            { path: 'workplaceId', code: 'not_found' },
-          ]);
+        if ((await workplaceState(tx, booking.workplaceId)).archived) {
+          throw archived();
         }
 
         if (!booking.overlapConfirmed) {
@@ -159,5 +225,93 @@ export class AppointmentService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Moves or corrects a scheduled appointment: every field is replaced, the last save wins. In
+   * order: an id the tenant does not have is `404`; a cancelled or missed one is refused; a
+   * workplace the tenant does not have is refused, and an archived one unless it is the stored
+   * one; an overlap with another appointment not yet confirmed answers `409 overlap`.
+   */
+  change(tenantId: string, id: string, change: AppointmentChange): Promise<Appointment> {
+    return this.tenantDb.withTenant(tenantId, async (tx) => {
+      await lockTenant(tx);
+      const stored = await byId(tx, id);
+      if (stored === undefined) {
+        throw notFound();
+      }
+      if (stored.status !== 'scheduled') {
+        throw new ProblemException(409, 'not_scheduled', 'Appointment is not scheduled');
+      }
+      const place = await workplaceState(tx, change.workplaceId);
+      if (place.archived && change.workplaceId !== stored.workplaceId) {
+        throw archived();
+      }
+      if (!change.overlapConfirmed) {
+        const found = await collisions(tx, change, stored.id);
+        if (found.length > 0) {
+          throw new OverlapException(found);
+        }
+      }
+      await tx.execute(
+        sql`update appointments set
+              patient_name = ${change.patientName},
+              patient_phone = ${change.patientPhone},
+              workplace_id = ${change.workplaceId},
+              local_date = ${change.localDate}::date,
+              local_start = ${change.localStart}::time,
+              duration_minutes = ${change.durationMinutes}
+            where id = ${stored.id}`,
+      );
+      const updated = await byId(tx, stored.id);
+      if (updated === undefined) {
+        throw new Error('Updated appointment not found');
+      }
+      const fields = FIELDS.filter((field) => stored[field] !== updated[field]);
+      this.logger.info({ appointmentId: stored.id, fields }, 'appointment.changed');
+      return updated;
+    });
+  }
+
+  /**
+   * Changes an appointment's status (the plan's state diagram): scheduled → cancelled; cancelled
+   * → scheduled, warning of an overlap; scheduled → missed once its start has passed in the
+   * tenant's zone; missed → scheduled. Between cancelled and missed is refused. The status it
+   * already has answers unchanged, so a resent tap is harmless.
+   */
+  changeStatus(tenantId: string, id: string, change: StatusChange): Promise<Appointment> {
+    return this.tenantDb.withTenant(tenantId, async (tx) => {
+      await lockTenant(tx);
+      const stored = await byId(tx, id);
+      if (stored === undefined) {
+        throw notFound();
+      }
+      const from = stored.status;
+      const to = change.status;
+      if (from === to) {
+        return stored;
+      }
+      if (from !== 'scheduled' && to !== 'scheduled') {
+        throw new ProblemException(409, 'invalid_transition', 'Status change not allowed');
+      }
+      if (to === 'missed') {
+        const past = await tx.execute<{ past: boolean }>(
+          sql`select local_date + local_start <= ${tenantNow(this.clock)} as past
+              from appointments where id = ${stored.id}`,
+        );
+        if (past.rows[0]?.past !== true) {
+          throw new ProblemException(409, 'not_past', 'Appointment has not started');
+        }
+      }
+      if (from === 'cancelled' && !change.overlapConfirmed) {
+        const found = await collisions(tx, stored, stored.id);
+        if (found.length > 0) {
+          throw new OverlapException(found);
+        }
+      }
+      await tx.execute(sql`update appointments set status = ${to} where id = ${stored.id}`);
+      this.logger.info({ appointmentId: stored.id, from, to }, 'appointment.status');
+      return { ...stored, status: to };
+    });
   }
 }

@@ -7,7 +7,11 @@ import { z } from 'zod';
  * request with no live session (401); `too_many_requests` is over a route's rate limit (429).
  * `workplace_name_taken` is a workplace name the tenant already has (409, AD-008). `overlap` is a
  * booking whose time intersects others at any workplace (409, D7): nothing was saved, and its
- * `collisions` member lists them (`overlapProblemSchema` in appointment.ts).
+ * `collisions` member lists them (`overlapProblemSchema` in appointment.ts). A change to an
+ * appointment can also be refused with `not_past` ("Faltou" before its start), `not_scheduled`
+ * (moving a cancelled or missed one), `invalid_transition` (between cancelled and missed) or
+ * `workplace_archived` (a place no longer in use); archiving a workplace answers
+ * `archive_unconfirmed` with `futureAppointments` until it is confirmed. All are 409.
  */
 export const problemTypes = [
   'validation_error',
@@ -17,6 +21,11 @@ export const problemTypes = [
   'too_many_requests',
   'workplace_name_taken',
   'overlap',
+  'not_past',
+  'not_scheduled',
+  'invalid_transition',
+  'workplace_archived',
+  'archive_unconfirmed',
   'service_unavailable',
   'internal_error',
 ] as const;
