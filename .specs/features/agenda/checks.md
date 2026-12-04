@@ -140,8 +140,9 @@ Proof: run e2e | ✓ [desktop] › e2e/agenda-consulta.spec.ts › an appointmen
 **C28** - On the desktop `/` and `/semana` show one page as in `.specs/features/agenda/captures/20-desktop-semana.png` (`.specs/features/agenda/captures/desktop-semana.dc.html`) without "Cancelados": the header with the logo, the switch, the week navigation around the label of C21, "+ Agendar" and Ajustes; today on the left; the week on the right (AC 28)
 Proof: browser - at 1440 × 900 with the capture's week and the clock at 30 November 2026 10:20 in São Paulo, open `/`, save `captures/20-desktop-semana.running.png`
 Proof: run e2e | ✓ [desktop] › e2e/agenda-desktop.spec.ts › the desktop shows the header, today on the left and the week on the right
-Proof: run e2e | ✓ [desktop] › e2e/agenda-desktop.spec.ts › the header offers Agendar and never Cancelados
-Proof: run e2e | ✓ [phone] › e2e/agenda-desktop.spec.ts › the header offers Agendar and never Cancelados
+Note: #9 (appointment-changes C20, C32) ended the omission of "Cancelados"; the proof below is the renamed test.
+Proof: run e2e | ✓ [desktop] › e2e/agenda-desktop.spec.ts › the header offers Cancelados and Agendar
+Proof: run e2e | ✓ [phone] › e2e/agenda-desktop.spec.ts › the header offers Cancelados and Agendar
 
 **C29** - The left panel shows today by the rules of C2 to C4 and C12: the purple cards, then "Depois, hoje" with each upcoming appointment's start, patient name and workplace dot and name, with no call icons and no "Mais cedo" fold (AC 29)
 Proof: run e2e | ✓ [desktop] › e2e/agenda-desktop.spec.ts › the desktop shows the header, today on the left and the week on the right
