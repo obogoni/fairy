@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
 
+/** The tooth's outline: the mark, the loader and the launch screen draw it. */
+export const TOOTH_PATH =
+  'M16 10C10 10 8 16 8 22C8 30 12 34 14 42C16 50 18 56 22 56C26 56 26 46 28 42C29 40 31 38 32 38C33 38 35 40 36 42C38 46 38 56 42 56C46 56 48 50 50 42C52 34 56 30 56 22C56 16 54 10 48 10C42 10 38 14 32 14C26 14 22 10 16 10Z';
+export const STAR_PATH = 'M53 1L55 6.5L60.5 8.5L55 10.5L53 16L51 10.5L45.5 8.5L51 6.5Z';
+
 /** The tooth with its star: the Siso mark (agenda-screens README, Look). */
-export function ToothMark({ size }: { size: number }) {
+export function ToothMark({ size, star = '#FFC94A' }: { size: number; star?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <path
-        d="M16 10C10 10 8 16 8 22C8 30 12 34 14 42C16 50 18 56 22 56C26 56 26 46 28 42C29 40 31 38 32 38C33 38 35 40 36 42C38 46 38 56 42 56C46 56 48 50 50 42C52 34 56 30 56 22C56 16 54 10 48 10C42 10 38 14 32 14C26 14 22 10 16 10Z"
-        fill="#7C5CFF"
-      />
-      <path d="M53 1L55 6.5L60.5 8.5L55 10.5L53 16L51 10.5L45.5 8.5L51 6.5Z" fill="#FFC94A" />
+      <path d={TOOTH_PATH} fill="#7C5CFF" />
+      <path d={STAR_PATH} fill={star} />
     </svg>
   );
 }
@@ -103,9 +105,9 @@ function LineIcon({
   );
 }
 
-export function PlusMark() {
+export function PlusMark({ size = 20 }: { size?: number }) {
   return (
-    <LineIcon size={20} stroke="currentColor" width={2.5}>
+    <LineIcon size={size} stroke="currentColor" width={2.5}>
       <path d="M12 5v14M5 12h14" />
     </LineIcon>
   );
@@ -147,10 +149,10 @@ export function SavedMark() {
   );
 }
 
-/** No answer (capture 12). */
-export function NoSignalMark() {
+/** No answer (capture 12); larger on the agenda's failed load (capture 07). */
+export function NoSignalMark({ size = 28 }: { size?: number }) {
   return (
-    <LineIcon size={28} stroke="#B42318">
+    <LineIcon size={size} stroke="#B42318">
       <path d="M2 8.5a15 15 0 0 1 20 0" />
       <path d="M5.5 12a10 10 0 0 1 13 0" />
       <path d="M9 15.5a5 5 0 0 1 6 0" />
@@ -165,6 +167,44 @@ export function SessionMark() {
     <LineIcon size={28} stroke="#4B36B8">
       <rect x="4" y="11" width="16" height="10" rx="2" />
       <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </LineIcon>
+  );
+}
+
+/** "Ligar" (capture 04). */
+export function PhoneMark({ size = 18 }: { size?: number }) {
+  return (
+    <LineIcon size={size} stroke="currentColor">
+      <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
+    </LineIcon>
+  );
+}
+
+/** "WhatsApp" (capture 04). */
+export function ChatMark({ size = 18 }: { size?: number }) {
+  return (
+    <LineIcon size={size} stroke="currentColor">
+      <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-5A8.5 8.5 0 1 1 21 11.5Z" />
+    </LineIcon>
+  );
+}
+
+/** The next appointment's line (capture 06). */
+export function CalendarMark() {
+  return (
+    <LineIcon size={20} stroke="#4B36B8">
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </LineIcon>
+  );
+}
+
+/** "Tentar de novo" (capture 07). */
+export function RetryMark() {
+  return (
+    <LineIcon size={18} stroke="currentColor" width={2.5}>
+      <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+      <path d="M20 4v7h-7" />
     </LineIcon>
   );
 }

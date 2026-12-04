@@ -297,7 +297,7 @@ Hard to reverse. Slices cite them by code.
 | [Tenant](#tenant) | an invited dentist signs in to a deployed, isolated tenant | built in #5 |
 | [Workplace](#workplace) | first use and the dentist's settings | built in #6 |
 | [Appointment](#appointment) | booking that replaces writing a line | built in #7 |
-| [Agenda](#agenda) | today and the week across workplaces | waits on the slice before it |
+| [Agenda](#agenda) | today and the week across workplaces | built in #8 |
 | [Appointment changes](#appointment-changes) | move, cancel, faltou and archive | waits on the slice before it |
 
 **Order:** Tenant → Workplace → Appointment → Agenda → Appointment changes. The Conventions spike runs first. The Cold start spike then runs alongside Tenant. The Agenda screens design can run alongside both spikes and Tenant. Every slice deploys with fake data. Real data waits for all five, because the notebook cannot be dropped before appointments can be changed.
@@ -473,7 +473,7 @@ sequenceDiagram
 ### Agenda
 
 > **Delivers:** where to be next, and the whole week.
-> **Status:** blocked by Conventions, Agenda screens · **Applies:** D2 (Postgres isolates tenants), D3 (Portable Postgres in São Paulo), D4 (Patient data stays in the database), D5 (Clock time as agreed), D9 (One fixed-price server in São Paulo, behind Cloudflare), D10 (A web app, phone first, desktop considered) · **Depends on:** Appointment · **Screens:** today, week, [drawn](../docs/design/agenda-screens/README.md#screens-by-state)
+> **Status:** built in #8 · **Applies:** D2 (Postgres isolates tenants), D3 (Portable Postgres in São Paulo), D4 (Patient data stays in the database), D5 (Clock time as agreed), D9 (One fixed-price server in São Paulo, behind Cloudflare), D10 (A web app, phone first, desktop considered) · **Depends on:** Appointment · **Screens:** today, week, [drawn](../docs/design/agenda-screens/README.md#screens-by-state)
 
 **Behaviour**
 

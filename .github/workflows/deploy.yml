@@ -127,3 +127,7 @@ jobs:
           status=$(curl -sS -o /dev/null -w '%{http_code}' --retry 5 --max-time 10 'https://fairy.obogoni.dev/appointments?from=2026-12-02&to=2026-12-02')
           echo "GET /appointments: $status"
           test "$status" = 401
+          # The installed app's manifest is served: curl fails on any status but 200.
+          manifest=$(curl -fsS --retry 5 --retry-all-errors --max-time 10 https://fairy.obogoni.dev/assets/app/manifest.webmanifest | tr -d ' \n')
+          echo "GET /assets/app/manifest.webmanifest: $manifest"
+          case "$manifest" in *'"name":"Siso"'*) ;; *) exit 1 ;; esac

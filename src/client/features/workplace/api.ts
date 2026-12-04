@@ -8,13 +8,13 @@ import {
   workplaceSchema,
   workplacesResponseSchema,
 } from '../../../shared/workplace.js';
-import { ApiError, call } from '../../common/api.js';
+import { ApiError, call, read } from '../../common/api.js';
 
 export const WORKPLACES_KEY = ['workplaces'] as const;
 export const SETTINGS_KEY = ['settings'] as const;
 
 export async function fetchWorkplaces(): Promise<Workplace[]> {
-  return workplacesResponseSchema.parse(await (await call('/workplaces')).json()).workplaces;
+  return workplacesResponseSchema.parse(await read('/workplaces')).workplaces;
 }
 
 export async function createWorkplace(name: string): Promise<Workplace> {
@@ -22,7 +22,7 @@ export async function createWorkplace(name: string): Promise<Workplace> {
 }
 
 export async function fetchSettings(): Promise<Settings> {
-  return settingsSchema.parse(await (await call('/settings')).json());
+  return settingsSchema.parse(await read('/settings'));
 }
 
 export async function updateSettings(change: UpdateSettingsRequest): Promise<Settings> {

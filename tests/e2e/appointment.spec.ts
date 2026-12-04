@@ -1,106 +1,22 @@
 import type { Page, Request } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import {
+  agendaShown,
   asOwner,
+  dayIn,
+  dentist,
+  type Dentist,
+  desktopOnly,
   expect,
   invite,
   nameFirstWorkplace,
   newIdentity,
-  signIn,
+  openForm,
+  pinToday,
+  seed,
   signInAtIssuer,
   test,
-  type Identity,
 } from './support.js';
-
-/** Today and its neighbours in the tenant's default zone, as the app computes them. */
-function dayIn(offset = 0): string {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
-    new Date(),
-  );
-  const date = new Date(`${today}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date.toISOString().slice(0, 10);
-}
-
-const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-const MONTHS = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
-];
-
-function longDate(day: string): string {
-  const date = new Date(`${day}T12:00:00Z`);
-  return `${WEEKDAYS[date.getUTCDay()] ?? ''}, ${String(date.getUTCDate())} de ${MONTHS[date.getUTCMonth()] ?? ''}`;
-}
-
-interface Dentist {
-  identity: Identity;
-  tenantId: string;
-  workplaces: { id: string; name: string }[];
-}
-
-/** An invited dentist, signed in, with these workplaces created in order; on the day list. */
-async function dentist(
-  page: Page,
-  names = ['Clínica Bela Vista', 'Odonto Centro', 'Consultório Jardins'],
-): Promise<Dentist> {
-  const identity = newIdentity();
-  await invite(identity.email);
-  await signIn(page, identity);
-  const [first, ...rest] = names;
-  await nameFirstWorkplace(page, first ?? 'Clínica Bela Vista');
-  for (const name of rest) {
-    expect((await page.request.post('/workplaces', { data: { name } })).status()).toBe(201);
-  }
-  const session = (await (await page.request.get('/session')).json()) as { tenantId: string };
-  const list = (await (await page.request.get('/workplaces')).json()) as {
-    workplaces: { id: string; name: string }[];
-  };
-  return { identity, tenantId: session.tenantId, workplaces: list.workplaces };
-}
-
-/** Books through the API, as an earlier visit would have. */
-async function seed(
-  page: Page,
-  who: Dentist,
-  fields: { patientName: string; localStart: string; workplace?: number; localDate?: string },
-): Promise<string> {
-  const response = await page.request.post('/appointments', {
-    data: {
-      submissionId: randomUUID(),
-      patientName: fields.patientName,
-      patientPhone: null,
-      workplaceId: who.workplaces[fields.workplace ?? 0]?.id,
-      localDate: fields.localDate ?? dayIn(),
-      localStart: fields.localStart,
-      durationMinutes: 60,
-      overlapConfirmed: true,
-    },
-  });
-  expect(response.status()).toBe(201);
-  return ((await response.json()) as { appointment: { id: string } }).appointment.id;
-}
-
-/** The visible "+ Agendar": floating on the phone, in the header on the desktop. */
-function agendar(page: Page) {
-  return page.getByRole('link', { name: 'Agendar', exact: true }).filter({ visible: true }).first();
-}
-
-async function openForm(page: Page): Promise<void> {
-  await agendar(page).click();
-  await expect(page).toHaveURL(/\/agendar$/);
-  await expect(page.getByRole('heading', { name: 'Nova consulta' })).toBeVisible();
-}
 
 async function fill(page: Page, name: string, start: string): Promise<void> {
   await page.getByLabel('Paciente').fill(name);
@@ -146,181 +62,11 @@ async function endSession(page: Page, who: Dentist): Promise<void> {
 
 const sheet = (page: Page) => page.getByRole('dialog');
 
-/** The browser's clock at 2 December 2026, 12:00 in São Paulo, so dated labels never drift. */
-async function pinToday(page: Page): Promise<void> {
-  await page.clock.setFixedTime(new Date('2026-12-02T15:00:00Z'));
+/** The appointment is in the agenda: the week lists it whatever the time of day is. */
+async function inAgenda(page: Page, name: string): Promise<void> {
+  await page.goto('/semana');
+  await expect(page.getByText(name).first()).toBeVisible();
 }
-
-// S1 - the day list
-
-test("the day list shows today's appointments in start order", async ({ page }) => {
-  // 01:30 UTC on the 3rd is still the 2nd in São Paulo: the browser's own date would be wrong.
-  await page.clock.setFixedTime(new Date('2026-12-03T01:30:00Z'));
-  const who = await dentist(page);
-  await seed(page, who, {
-    patientName: 'Beatriz Alves',
-    localStart: '15:30',
-    workplace: 2,
-    localDate: '2026-12-02',
-  });
-  await seed(page, who, {
-    patientName: 'Ana Souza',
-    localStart: '08:30',
-    workplace: 0,
-    localDate: '2026-12-02',
-  });
-  await seed(page, who, {
-    patientName: 'Juliana Rocha',
-    localStart: '11:30',
-    workplace: 1,
-    localDate: '2026-12-02',
-  });
-  await seed(page, who, {
-    patientName: 'Tiago Nunes',
-    localStart: '08:00',
-    localDate: '2026-12-03',
-  });
-
-  await page.goto('/');
-
-  await expect(page.getByText('Quarta, 2 de dezembro')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
-  const rows = page.getByRole('list', { name: 'Consultas do dia' }).getByRole('listitem');
-  await expect(rows).toHaveCount(3);
-  await expect(rows.nth(0)).toContainText('08:30 – 09:30');
-  await expect(rows.nth(0)).toContainText('Ana Souza');
-  await expect(rows.nth(0)).toContainText('Clínica Bela Vista');
-  await expect(rows.nth(1)).toContainText('11:30 – 12:30');
-  await expect(rows.nth(1)).toContainText('Juliana Rocha');
-  await expect(rows.nth(1)).toContainText('Odonto Centro');
-  await expect(rows.nth(2)).toContainText('15:30 – 16:30');
-  await expect(rows.nth(2)).toContainText('Beatriz Alves');
-  await expect(rows.nth(2)).toContainText('Consultório Jardins');
-  await expect(rows.nth(1).getByTestId('workplace-dot')).toHaveCSS(
-    'background-color',
-    'rgb(201, 138, 0)',
-  );
-  await expect(page.getByText('Tiago Nunes')).toHaveCount(0);
-});
-
-test('the arrows step one day and dia opens that day', async ({ page }) => {
-  await pinToday(page);
-  const who = await dentist(page, ['Clínica Bela Vista']);
-  await seed(page, who, {
-    patientName: 'Tiago Nunes',
-    localStart: '08:00',
-    localDate: '2026-12-03',
-  });
-  await page.goto('/');
-
-  await page.getByRole('link', { name: 'Próximo dia' }).click();
-  await expect(page).toHaveURL(new RegExp(`/\\?dia=2026-12-03$`));
-  await expect(page.getByRole('heading', { name: 'Amanhã' })).toBeVisible();
-  await expect(page.getByText(longDate('2026-12-03'))).toBeVisible();
-  await expect(page.getByText('Tiago Nunes')).toBeVisible();
-
-  await page.getByRole('link', { name: 'Próximo dia' }).click();
-  await expect(page).toHaveURL(new RegExp(`/\\?dia=2026-12-04$`));
-  await expect(page.getByRole('heading', { name: longDate('2026-12-04') })).toBeVisible();
-
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Dia anterior' }).click();
-  await expect(page).toHaveURL(new RegExp(`/\\?dia=2026-12-01$`));
-  await expect(page.getByRole('heading', { name: 'Ontem' })).toBeVisible();
-  await page.getByRole('link', { name: 'Próximo dia' }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
-
-  await page.goto('/?dia=2026-12-10');
-  await expect(page.getByRole('heading', { name: 'Quinta, 10 de dezembro' })).toBeVisible();
-});
-
-test('the day list says when it is loading, empty or could not load', async ({ page }) => {
-  await dentist(page, ['Clínica Bela Vista']);
-  let release = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  let fail = false;
-  await page.route('**/appointments?*', async (route) => {
-    if (fail) {
-      await route.fulfill({
-        status: 503,
-        contentType: 'application/problem+json',
-        body: JSON.stringify({ type: 'service_unavailable', title: 'x', status: 503 }),
-      });
-      return;
-    }
-    await held;
-    await route.continue();
-  });
-
-  await page.goto('/');
-  await expect(page.locator('main.day').getByRole('status')).toHaveText('Carregando…');
-  release();
-  await expect(page.getByText('Nenhuma consulta neste dia.')).toBeVisible();
-  await expect(page.locator('.day__empty').getByRole('link', { name: 'Agendar' })).toBeVisible();
-
-  fail = true;
-  await page.goto('/?dia=2026-12-10');
-  await expect(page.getByText('Não foi possível carregar.')).toBeVisible();
-  await expect(page.getByText('Nenhuma consulta neste dia.')).toHaveCount(0);
-  fail = false;
-  await page.getByRole('button', { name: 'Tentar de novo' }).click();
-  await expect(page.getByText('Nenhuma consulta neste dia.')).toBeVisible();
-});
-
-test('the header offers Agendar and never Cancelados', async ({ page }) => {
-  await dentist(page, ['Clínica Bela Vista']);
-  await page.goto('/');
-
-  const header = page.getByRole('banner');
-  await expect(header.getByRole('link', { name: 'Siso, ir para a agenda' })).toBeVisible();
-  await expect(header.getByRole('link', { name: 'Ajustes' })).toBeVisible();
-  await expect(page.getByText('Cancelados')).toHaveCount(0);
-  const inHeader = header.getByRole('link', { name: 'Agendar', exact: true });
-  const floating = page.locator('.fab');
-  if (test.info().project.name === 'desktop') {
-    await expect(inHeader).toBeVisible();
-    await expect(floating).toBeHidden();
-  } else {
-    await expect(inHeader).toBeHidden();
-    await expect(floating).toBeVisible();
-    await expect(floating).toHaveCSS('position', 'fixed');
-  }
-});
-
-test('Agendar from a day opens the form on that day', async ({ page }) => {
-  await pinToday(page);
-  await dentist(page, ['Clínica Bela Vista']);
-
-  await page.goto('/');
-  await openForm(page);
-  await expect(page.getByRole('button', { name: 'Hoje' })).toHaveAttribute('aria-pressed', 'true');
-
-  await page.goto('/?dia=2026-12-03');
-  await openForm(page);
-  await expect(page.getByRole('button', { name: 'Amanhã' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-
-  await page.goto('/?dia=2026-12-10');
-  await openForm(page);
-  await expect(page.getByRole('button', { name: 'Qui, 10/12' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-});
-
-test('a dia that is not a real date shows today', async ({ page }) => {
-  await dentist(page, ['Clínica Bela Vista']);
-  for (const dia of ['2026-02-30', 'ontem', '2026-13-01']) {
-    await page.goto(`/?dia=${dia}`);
-    await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
-    await expect(page.getByText(longDate(dayIn()))).toBeVisible();
-  }
-});
 
 // S2 - booking in one screen
 
@@ -342,7 +88,7 @@ test('Agendar opens Nova consulta with Paciente focused and empty', async ({ pag
   await expect(page.getByRole('button', { name: 'Fechar' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Salvar' })).toBeVisible();
   if (test.info().project.name === 'desktop') {
-    // A dialog over the day list.
+    // A dialog over the agenda.
     await expect(page.locator('.booking__backdrop')).toBeVisible();
     await expect(page.locator('.booking__form')).toHaveCSS('width', '480px');
   } else {
@@ -387,7 +133,8 @@ test('Local preselects the last workplace saved in this tab, else the first', as
   await fill(page, 'Fernanda Dias', '09:00');
   await chips.nth(1).click();
   await page.getByRole('button', { name: 'Salvar' }).click();
-  await expect(page.getByText('Fernanda Dias')).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await inAgenda(page, 'Fernanda Dias');
 
   await openForm(page);
   await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
@@ -430,11 +177,13 @@ test('Outro dia picks any date and the chip shows it', async ({ page }) => {
   await page.getByLabel('Paciente').fill('Paciente Antigo');
   await page.getByLabel('Início').fill('10:00');
   await page.getByRole('button', { name: 'Salvar' }).click();
-  await expect(page).toHaveURL(/\/\?dia=2025-03-04$/);
+  await expect(page).toHaveURL(/\/semana\?de=2025-03-04$/);
   await expect(page.getByText('Paciente Antigo')).toBeVisible();
 });
 
-test('Salvar books and shows the day of the booking', async ({ page }) => {
+test('Salvar books and shows the agenda where the booking is', async ({ page }) => {
+  // Wednesday 2 December 2026: tomorrow is in this week, the 17th is two weeks ahead.
+  await pinToday(page);
   const who = await dentist(page);
   const sent = bookings(page);
   await openForm(page);
@@ -445,18 +194,20 @@ test('Salvar books and shows the day of the booking', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Salvar' }).click();
 
-  await expect(page).toHaveURL(new RegExp(`/\\?dia=${dayIn(1)}$`));
-  await expect(page.getByRole('heading', { name: 'Amanhã' })).toBeVisible();
-  const row = page.getByRole('listitem').filter({ hasText: 'Fernanda Dias' });
-  await expect(row).toContainText('14:30 – 15:30');
-  await expect(row).toContainText('Clínica Bela Vista');
+  // Tomorrow: the week, on this week.
+  await expect(page).toHaveURL(/\/semana\?de=2026-12-03$/);
+  await expect(page.getByText('30 nov – 5 dez')).toBeVisible();
+  const thursday = page.getByRole('region', { name: 'Qui 3' });
+  await expect(thursday).toContainText('14:30');
+  await expect(thursday).toContainText('Fernanda Dias');
+  await expect(thursday).toContainText('Clínica Bela Vista');
   expect(sent()).toEqual([
     {
       submissionId,
       patientName: 'Fernanda Dias',
       patientPhone: '11987654321',
       workplaceId: who.workplaces[0]?.id,
-      localDate: dayIn(1),
+      localDate: '2026-12-03',
       localStart: '14:30',
       durationMinutes: 60,
       overlapConfirmed: false,
@@ -466,6 +217,23 @@ test('Salvar books and shows the day of the booking', async ({ page }) => {
     { patient_name: 'Fernanda Dias', submission_id: submissionId },
   ]);
   expect(await draft(page)).toBeNull();
+
+  // Today: Hoje, where the booking is the next appointment.
+  await openForm(page);
+  await fill(page, 'Gustavo Reis', '16:00');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('.now-card')).toContainText('Gustavo Reis');
+  await expect(page.locator('.now-card')).toContainText('Próxima');
+
+  // A date in another week: that week.
+  await openForm(page);
+  await page.getByLabel('Data da consulta').fill('2026-12-17');
+  await fill(page, 'Heloísa Lopes', '09:00');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page).toHaveURL(/\/semana\?de=2026-12-17$/);
+  await expect(page.getByText('14 – 19 dez')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Qui 17' })).toContainText('Heloísa Lopes');
 });
 
 test('Salvar with missing fields sends nothing and says what is missing', async ({ page }) => {
@@ -579,22 +347,70 @@ test('a double tap on Salvar sends once', async ({ page }) => {
   ]);
 });
 
-test('Fechar discards the draft and returns to the day', async ({ page }) => {
+test('Fechar discards the draft and returns to where the form was opened', async ({ page }) => {
+  await pinToday(page);
   await dentist(page, ['Clínica Bela Vista']);
-  await page.goto(`/?dia=${dayIn(1)}`);
+  await page.goto('/semana?de=2026-12-14');
+  await agendaShown(page);
   await openForm(page);
   await fill(page, 'Fernanda Dias', '14:30');
   const first = (await draft(page))?.submissionId;
 
   await page.getByRole('button', { name: 'Fechar' }).click();
 
-  await expect(page).toHaveURL(new RegExp(`/\\?dia=${dayIn(1)}$`));
-  await expect(page.getByRole('heading', { name: 'Amanhã' })).toBeVisible();
+  await expect(page).toHaveURL(/\/semana\?de=2026-12-14$/);
+  await expect(page.getByText('14 – 19 dez')).toBeVisible();
   expect(await draft(page)).toBeNull();
   await openForm(page);
   await expect(page.getByLabel('Paciente')).toHaveValue('');
   await page.getByLabel('Paciente').fill('Outra');
   expect((await draft(page))?.submissionId).not.toBe(first);
+
+  // Opened by its address, with nowhere to return to: Hoje.
+  await page.goto('/ajustes');
+  await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
+  await page.goto('/agendar');
+  await expect(page.getByRole('heading', { name: 'Nova consulta' })).toBeVisible();
+  await page.getByRole('button', { name: 'Fechar' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await agendaShown(page);
+});
+
+test('the booking dialog sits over the agenda page', async ({ page }) => {
+  desktopOnly();
+  await pinToday(page);
+  const who = await dentist(page, ['Clínica Bela Vista']);
+  await seed(page, who, {
+    patientName: 'Marcos Pereira',
+    localStart: '14:00',
+    localDate: '2026-12-02',
+  });
+  await page.goto('/');
+  await agendaShown(page);
+  await openForm(page);
+
+  // The page behind is inert, so it is read by its text, not by its roles.
+  const behind = page.locator('.booking__backdrop');
+  await expect(behind).toHaveAttribute('inert', '');
+  await expect(behind.locator('h1')).toHaveText('30 nov – 5 dez');
+  await expect(behind.locator('aside')).toContainText('Marcos Pereira');
+  await expect(behind.locator('main section').first()).toContainText('Seg 30');
+  await expect(behind.locator('main')).toContainText('Qua 2 · hoje');
+
+  // A warning sits over the same page.
+  await fill(page, 'Fernanda Dias', '14:30');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(
+    sheet(page).getByRole('heading', { name: 'Esse horário já tem consulta' }),
+  ).toBeVisible();
+  await expect(behind.locator('h1')).toHaveText('30 nov – 5 dez');
+  await expect(behind.locator('aside')).toContainText('Marcos Pereira');
+
+  // Opened from another week, that week stays behind.
+  await page.goto('/semana?de=2026-12-14');
+  await agendaShown(page);
+  await openForm(page);
+  await expect(page.locator('.booking__backdrop h1')).toHaveText('14 – 19 dez');
 });
 
 // S3 - overlaps
@@ -640,8 +456,8 @@ test('Salvar mesmo assim keeps both appointments', async ({ page }) => {
   await page.getByRole('button', { name: 'Salvar mesmo assim' }).click();
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText('Marcos Pereira')).toBeVisible();
-  await expect(page.getByText('Fernanda Dias')).toBeVisible();
+  await inAgenda(page, 'Marcos Pereira');
+  await inAgenda(page, 'Fernanda Dias');
   const [first, second] = sent();
   expect(second).toEqual({ ...first, overlapConfirmed: true });
   expect(first?.overlapConfirmed).toBe(false);
@@ -703,10 +519,10 @@ test('a repeated submission shows Já salvo with the stored appointment', async 
   expect(await stored(who)).toHaveLength(1);
 
   await page.getByRole('button', { name: 'Ver na agenda' }).click();
-  await expect(page).toHaveURL(new RegExp(`/\\?dia=${dayIn(1)}$`));
-  await expect(
-    page.getByRole('list', { name: 'Consultas do dia' }).getByText('Fernanda Dias'),
-  ).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/semana\\?de=${dayIn(1)}$`));
+  await expect(page.getByRole('region').filter({ hasText: 'Fernanda Dias' })).toContainText(
+    '09:00',
+  );
 });
 
 test('a save with no answer is never shown as saved', async ({ page }) => {
@@ -886,7 +702,7 @@ test('signing in again brings the form back for the same dentist', async ({ page
   await expect(page.getByLabel('Paciente')).toHaveValue('Carlos Lima');
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText('Carlos Lima')).toBeVisible();
+  await inAgenda(page, 'Carlos Lima');
   expect((await stored(who)).map((row) => row.patient_name)).toEqual([
     'Fernanda Dias',
     'Carlos Lima',
@@ -918,7 +734,8 @@ test('Sair de todos os aparelhos forgets the draft', async ({ page }) => {
   await openForm(page);
   await fill(page, 'Fernanda Dias', '14:30');
   await page.getByRole('button', { name: 'Salvar' }).click();
-  await expect(page.getByText('Fernanda Dias')).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await inAgenda(page, 'Fernanda Dias');
   await openForm(page);
   await fill(page, 'Carlos Lima', '10:00');
   const keys = () =>

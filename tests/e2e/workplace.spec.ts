@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import {
+  agendaShown,
+  agendar,
   asOwner,
   expect,
   invite,
@@ -93,14 +95,14 @@ test('Continuar saves the first workplace and opens the week', async ({ page }) 
   await page.getByLabel('Nome do local').fill('Clínica Bela Vista');
   await page.getByRole('button', { name: 'Continuar' }).click();
 
-  // The day list of today (AD-009), with "+ Agendar" and no "Cancelados" (AD-010).
+  // The agenda, on a free day, with "+ Agendar" and no "Cancelados" (AD-010).
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
-  await expect(page.getByText('Nenhuma consulta neste dia.')).toBeVisible();
+  await agendaShown(page);
+  await expect(page.getByText('Dia livre').filter({ visible: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Siso, ir para a agenda' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ajustes' })).toBeVisible();
   await expect(page.getByText('Cancelados')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Agendar', exact: true }).first()).toBeVisible();
+  await expect(agendar(page)).toBeVisible();
   expect(await storedWorkplaces(identity)).toEqual(['Clínica Bela Vista']);
 });
 
@@ -111,7 +113,7 @@ test('with a workplace Primeiro uso redirects to the week', async ({ page }) => 
   await page.goto('/primeiro-uso');
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
+  await agendaShown(page);
 });
 
 test('Continuar with a blank name sends nothing', async ({ page }) => {
@@ -152,7 +154,7 @@ test('a resent first workplace answered 409 still opens the week', async ({ page
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
+  await agendaShown(page);
   expect(await storedWorkplaces(identity)).toEqual(['Clínica Bela Vista']);
 });
 
@@ -200,7 +202,7 @@ test('a double tap on Continuar sends once', async ({ page }) => {
   await expect(button).toBeDisabled();
   release();
 
-  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
+  await agendaShown(page);
   expect(posts()).toBe(1);
   expect(await storedWorkplaces(identity)).toEqual(['Clínica Bela Vista']);
 });
@@ -246,7 +248,7 @@ test('Agenda on Ajustes opens the week', async ({ page }) => {
   await page.getByRole('link', { name: 'Agenda', exact: true }).click();
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Hoje' })).toBeVisible();
+  await agendaShown(page);
 });
 
 test('Locais lists workplaces in creation order with their colours', async ({ page }) => {

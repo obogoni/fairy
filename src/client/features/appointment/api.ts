@@ -1,20 +1,12 @@
 import {
   type Appointment,
   appointmentResponseSchema,
-  appointmentsResponseSchema,
   type CreateAppointmentRequest,
   overlapProblemSchema,
 } from '../../../shared/appointment.js';
 import { ApiError, call } from '../../common/api.js';
 
 export const APPOINTMENTS_KEY = ['appointments'] as const;
-
-/** Every appointment dated `day`, in start order. */
-export async function fetchDay(day: string): Promise<Appointment[]> {
-  const query = new URLSearchParams({ from: day, to: day });
-  return appointmentsResponseSchema.parse(await (await call(`/appointments?${query}`)).json())
-    .appointments;
-}
 
 /** How long a save may go unanswered before it counts as not confirmed. */
 export const SAVE_TIMEOUT_MS = 15_000;

@@ -158,6 +158,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: sheets.tsx back buttons while busy (Verifier finding 9) (ui-state)
 - last seen: 2026-12-02T03:19:43Z
 
+### L-025 - Run e2e in a browser time zone that is not the tenant's, or a date or time read from the device passes every test.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: agenda
+- evidence: verification.md finding 1 (C1, C11, C15) (e2e)
+- last seen: 2026-12-04T09:35:29Z
+
+### L-026 - A time bound in a criterion is tested on both sides with a paused clock: just before it nothing happens, just after it does.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: agenda
+- evidence: verification.md findings 2-3 (C15, C37) (e2e)
+- last seen: 2026-12-04T09:35:29Z
+
+### L-027 - Under a fixed clock 'when it was read' equals 'now': prove a stored time by moving the clock with no new read.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: agenda
+- evidence: verification.md finding 4 (C11) (e2e)
+- last seen: 2026-12-04T09:35:29Z
+
+### L-028 - When a criterion says 'a view', open every view that has its own loading and failure branch, not only the first.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: agenda
+- evidence: verification.md finding 5 (C35, C37) (e2e)
+- last seen: 2026-12-04T09:35:29Z
+
+### L-029 - Cite a capture in a criterion only when it draws a screen of the app; a device mock-up or a spec sheet is reference, proven by test.
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `plan` · harmful: 0
+- features: agenda
+- evidence: validate_verification: captures 40 and 42 (plan)
+- last seen: 2026-12-04T09:35:29Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 25,
+  "next_id": 30,
   "lessons": [
     {
       "id": "L-001",
@@ -436,6 +436,96 @@
       ],
       "created": "2026-12-02T03:19:43Z",
       "last_seen": "2026-12-02T03:19:43Z"
+    },
+    {
+      "id": "L-025",
+      "key": "weak_test::run e2e in a browser time zone that is not the tenant s or a date or time read from the device passes every test",
+      "text": "Run e2e in a browser time zone that is not the tenant's, or a date or time read from the device passes every test.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "agenda"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 1 (C1, C11, C15) (e2e)"
+      ],
+      "created": "2026-12-04T09:35:29Z",
+      "last_seen": "2026-12-04T09:35:29Z"
+    },
+    {
+      "id": "L-026",
+      "key": "weak_test::a time bound in a criterion is tested on both sides with a paused clock just before it nothing happens just after it does",
+      "text": "A time bound in a criterion is tested on both sides with a paused clock: just before it nothing happens, just after it does.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "agenda"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md findings 2-3 (C15, C37) (e2e)"
+      ],
+      "created": "2026-12-04T09:35:29Z",
+      "last_seen": "2026-12-04T09:35:29Z"
+    },
+    {
+      "id": "L-027",
+      "key": "weak_test::under a fixed clock when it was read equals now prove a stored time by moving the clock with no new read",
+      "text": "Under a fixed clock 'when it was read' equals 'now': prove a stored time by moving the clock with no new read.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "agenda"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 4 (C11) (e2e)"
+      ],
+      "created": "2026-12-04T09:35:29Z",
+      "last_seen": "2026-12-04T09:35:29Z"
+    },
+    {
+      "id": "L-028",
+      "key": "weak_test::when a criterion says a view open every view that has its own loading and failure branch not only the first",
+      "text": "When a criterion says 'a view', open every view that has its own loading and failure branch, not only the first.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "agenda"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 5 (C35, C37) (e2e)"
+      ],
+      "created": "2026-12-04T09:35:29Z",
+      "last_seen": "2026-12-04T09:35:29Z"
+    },
+    {
+      "id": "L-029",
+      "key": "gate_fail::cite a capture in a criterion only when it draws a screen of the app a device mock up or a spec sheet is reference proven by test",
+      "text": "Cite a capture in a criterion only when it draws a screen of the app; a device mock-up or a spec sheet is reference, proven by test.",
+      "signal": "gate_fail",
+      "scope": "plan",
+      "status": "candidate",
+      "features": [
+        "agenda"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validate_verification: captures 40 and 42 (plan)"
+      ],
+      "created": "2026-12-04T09:35:29Z",
+      "last_seen": "2026-12-04T09:35:29Z"
     }
   ]
 }
