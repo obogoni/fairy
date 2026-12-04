@@ -326,7 +326,7 @@ Proof: run unit | ✓ weekDays puts each appointment under its own date in the o
 
 ## Handoff
 
-- **Settled mid-build:** criterion 34's 160 px column minimum cut a 7-day week off at 1440 px, against capture 20 (columns about 140 px, no scroll); asked "Which minimum should the columns use?" - user chose "140 px (Recommended)" (2026-12-04, AD-021); plan criterion 34 and C34 now say 140 px
+- **Settled mid-build:** criterion 34's 160 px column minimum cut a 7-day week off at 1440 px, against capture 20 (columns about 140 px, no scroll); asked "Which minimum should the columns use?" - user chose "140 px (Recommended)" (2026-12-04, AD-021); plan criterion 34 and C34 now say 140 px; the gate refuses captures 40 and 42 for having no `.running.png` - they draw a phone's home screen and the icon sheet, not a screen of the app, and C44 and C45 prove them by test; asked "How should I close this?" - user chose "Open the PR, state it (Recommended)" (2026-12-04)
 - **Dispatched:** Verifier at `0611199` (returned: FAIL, 5 findings, all tests looser than their criterion); screens round 1 at `0611199` (returned: 12 match); screens round 2 at `84cb5ce` (returned: 12 match, no regression)
 - **Boundary:** C1-C58 closed at `84cb5ce`, proofs 132/132; the Verifier's five findings closed there, all in tests
 - **Abandoned:** none
