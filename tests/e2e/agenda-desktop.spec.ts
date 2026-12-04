@@ -167,6 +167,17 @@ test('the header offers Cancelados and Agendar', async ({ page }) => {
       await expect(cancelados).toHaveCount(0);
     }
   }
+
+  if (isDesktop()) {
+    // Ajustes has the same header.
+    await page.goto('/ajustes');
+    const header = page.getByRole('banner');
+    const cancelados = header.getByRole('link', { name: 'Cancelados' });
+    await expect(cancelados).toBeVisible();
+    const before = (await cancelados.boundingBox())?.x ?? Infinity;
+    const after = (await header.getByRole('link', { name: 'Agendar' }).boundingBox())?.x ?? 0;
+    expect(before).toBeLessThan(after);
+  }
 });
 
 test('once every appointment has ended the left panel says so', async ({ page }) => {

@@ -6,7 +6,7 @@ Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integ
 Run e2e: `docker compose up -d --wait db oidc && pnpm build && pnpm exec playwright test --reporter=list`
 Plan: `.specs/features/appointment-changes/plan.md`
 
-58 checks in 6 slices · 3 one-way doors · 0 open, of which 0 block
+59 checks in 6 slices · 3 one-way doors · 0 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` and Docker available. Every e2e test runs in the `phone` (Pixel 7) and `desktop` projects; a test that belongs to one width skips itself in the other, so its proof names that project only. The browser sits in `Asia/Tokyo`, the tenant in `America/Sao_Paulo` (L-025), and every dated e2e test pins the browser clock. Integration tests set the server's clock through the `CLOCK` provider.
 
@@ -247,6 +247,9 @@ Proof: run unit | ✓ the docs list the new problem types and mark the hidden co
 **C58** - A change made while a booking holds the tenant's lock waits for it and sees it: the booking at the same time commits first and the change answers `409 overlap` with it (Shape, path hop 2: under the tenant-row lock)
 Proof: run int | ✓ a change waits for a booking holding the tenant lock and sees it
 
+**C59** - An archive answered `500` shows "Não foi possível arquivar. Tente de novo." and archives nothing: the first "Arquivar" on Ajustes, with no sheet; "Arquivar mesmo assim" in the sheet, which stays open (Verifier finding, plan Assumptions)
+Proof: run e2e | ✓ [phone] › e2e/changes-arquivar.spec.ts › a failed archive says so and archives nothing
+
 ## Coverage
 
 | Set (size) | Member -> proof | Unproven |
@@ -299,7 +302,7 @@ Proof: run int | ✓ a change waits for a booking holding the tenant lock and se
 ## Handoff
 
 - **Settled mid-build:** none
-- **Dispatched:** none
+- **Dispatched:** round 1 at `2648570` - Verifier (fresh sub-agent) returned, screens sub-agent (fresh sub-agent) returned
 - **Boundary:** none closed
 - **Abandoned:** none
 - **Walked:** built app on :3100 against the mock issuer (`scripts/e2e-server.mjs`), Chromium with `--lang=pt-BR` and `LANG=pt_BR.UTF-8` (the time field takes its 24-hour format from the browser's language), locale `pt-BR`, zone `Asia/Tokyo` with the tenant in São Paulo, at 390 × 844 and 1440 × 900, scale 2, the browser clock at 30 November 2026 10:20 for the agenda states. The agenda captures' Monday booked through the API (Ana Souza 08:30, Carlos Lima 10:00, Juliana Rocha 11:30, Marcos Pereira 14:00, Beatriz Alves 15:30). Juliana Rocha from Hoje (phone) or the week (desktop) → `08-consulta`, `26-desktop-consulta`; "Mover para outro horário", "Amanhã" → `14-editar`, `28-desktop-editar` (the capture's chip reads "Ter, 1 dez" over a 30 November agenda, where 1 December is "Amanhã": the capture's sample is inconsistent, and the e2e test of C3 proves the "Ter, 1 dez" chip with the clock at 28 November); "+ Agendar", Fernanda Dias at 14:30, the first answer dropped, "Tentar de novo" → `11-ja-salvo`, `30-desktop-ja-salvo`; with Rafael Gomes (16:30, Clínica Bela Vista) cancelled, "Cancelar consulta" on Juliana → `15-cancelada`, `33-desktop-cancelada`; with Juliana and Rafael cancelled, "Cancelados" from Hoje (phone) or the header (desktop) → `16-cancelados`, `34-desktop-cancelados`; Ana Souza with phone `11900000004`, "Faltou" → `17-faltou`, `35-desktop-faltou`; a new dentist with the three workplaces, Ajustes → `18-ajustes`, `36-desktop-ajustes`; four appointments ahead at Odonto Centro, its "Arquivar" → `19-arquivar`, `37-desktop-arquivar`. The first round, in an English browser, drew "11:30 AM"; retaken in pt-BR. How the user reaches each state: the controls named above, on the appointment screen, Hoje, the header and Ajustes.

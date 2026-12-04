@@ -38,7 +38,8 @@ test('a scheduled appointment offers its four changes', async ({ page }) => {
 
 test('Faltou waits for the start of the appointment', async ({ page }) => {
   phoneOnly();
-  await runClock(page, '11:29:00');
+  // Off the minute: "now" is read every 15 seconds from the page's load, about 11:29:42.
+  await runClock(page, '11:29:40');
   const { ids } = await monday(page, null);
   const id = ids['Juliana Rocha'] ?? '';
   await open(page, `/consulta/${id}?dia=${MONDAY}`);
@@ -52,9 +53,8 @@ test('Faltou waits for the start of the appointment', async ({ page }) => {
   await faltou.click({ force: true });
   expect(sent()).toEqual([]);
 
-  // 11:30:15: usable.
+  // 11:30:15, still paused: usable.
   await page.clock.fastForward(16_000);
-  await page.clock.resume();
   await expect(faltou).toBeEnabled();
   await expect(page.getByText('Disponível depois do horário da consulta')).toHaveCount(0);
   expect(sent()).toEqual([]);

@@ -175,7 +175,14 @@ test("an archived place's appointments keep its name and colour and can still ch
 
   // Hoje, Semana and its screen.
   await open(page);
-  await expect(today(page)).toContainText('Odonto Centro');
+  const hojeRow = today(page)
+    .locator('.row, .desk__later-row')
+    .filter({ hasText: 'Juliana Rocha' });
+  await expect(hojeRow).toContainText('Odonto Centro');
+  await expect(hojeRow.getByTestId('workplace-dot')).toHaveCSS(
+    'background-color',
+    COLOURS[1] ?? '',
+  );
   await open(page, `/semana?de=${MONDAY}`);
   await expect(inWeek(page, 'Juliana Rocha')).toContainText('Odonto Centro');
   expect(await weekColour(page, 'Juliana Rocha')).toBe(COLOURS[1]);
@@ -297,4 +304,61 @@ test('a name taken only by an archived place is added with the next colour', asy
     'background-color',
     COLOURS[1] ?? '',
   );
+});
+
+test('a failed archive says so and archives nothing', async ({ page }) => {
+  phoneOnly();
+  const who = await dentist(page);
+  const odonto = who.workplaces[1]?.id ?? '';
+  await seed(page, who, {
+    patientName: 'Fernanda Dias',
+    localDate: dayIn(1),
+    localStart: '09:00',
+    workplace: 1,
+  });
+  await ajustes(page);
+  let failing: 'all' | 'confirmed' = 'all';
+  await page.route(`**/workplaces/${odonto}/archive`, async (route) => {
+    const confirmed = (route.request().postDataJSON() as { confirmed: boolean }).confirmed;
+    if (failing === 'all' || confirmed) {
+      await route.fulfill({
+        status: 500,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({ type: 'internal_error', title: 'Internal error', status: 500 }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+  const line = page
+    .getByRole('alert')
+    .filter({ hasText: 'Não foi possível arquivar. Tente de novo.' });
+
+  // The first "Arquivar": the line on Ajustes, no sheet.
+  await page.getByRole('button', { name: 'Arquivar Odonto Centro' }).click();
+  await expect(line).toBeVisible();
+  await expect(archiveSheet(page)).toHaveCount(0);
+  await expect(locais(page)).toHaveText([
+    'Clínica Bela Vista',
+    'Odonto Centro',
+    'Consultório Jardins',
+  ]);
+  expect(await archivedAt(odonto)).toBeNull();
+
+  // "Arquivar mesmo assim": the line in the sheet, which stays.
+  failing = 'confirmed';
+  await page.getByRole('button', { name: 'Arquivar Odonto Centro' }).click();
+  await archiveSheet(page).getByRole('button', { name: 'Arquivar mesmo assim' }).click();
+  await expect(archiveSheet(page).getByRole('alert')).toHaveText(
+    'Não foi possível arquivar. Tente de novo.',
+  );
+  await expect(archiveSheet(page)).toBeVisible();
+  expect(await archivedAt(odonto)).toBeNull();
+  await archiveSheet(page).getByRole('button', { name: 'Manter local' }).click();
+  await expect(locais(page)).toHaveText([
+    'Clínica Bela Vista',
+    'Odonto Centro',
+    'Consultório Jardins',
+  ]);
+  expect(await archivedAt(odonto)).toBeNull();
 });

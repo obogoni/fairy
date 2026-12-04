@@ -214,6 +214,20 @@ test('restoring over a taken time warns, from the message and from Cancelados', 
   await overlapSheet(page).getByRole('button', { name: 'Salvar mesmo assim' }).click();
   await expect(undoRow(page, 'Juliana Rocha')).toHaveCount(0);
   expect((await stored(id)).status).toBe('scheduled');
+
+  // "Salvar mesmo assim" from the message restores it.
+  const marcos = ids['Marcos Pereira'] ?? '';
+  await cancelFromScreen(page, marcos);
+  await expect(cancelledMessage(page)).toBeVisible();
+  await seed(page, who, { patientName: 'Paulo Mendes', localDate: MONDAY, localStart: '14:00' });
+  await cancelledMessage(page).getByRole('button', { name: 'Desfazer' }).click();
+  await expect(overlapSheet(page)).toContainText('Paulo Mendes');
+  expect((await stored(marcos)).status).toBe('cancelled');
+  await overlapSheet(page).getByRole('button', { name: 'Salvar mesmo assim' }).click();
+  await expect(overlapSheet(page)).toHaveCount(0);
+  await expect(cancelledMessage(page)).toHaveCount(0);
+  expect((await stored(marcos)).status).toBe('scheduled');
+  await expect(today(page).locator('.row').filter({ hasText: 'Marcos Pereira' })).toHaveCount(1);
 });
 
 test("Hoje links to Cancelados with today's count", async ({ page }) => {
@@ -467,7 +481,10 @@ test('a one-tap change that fails or gets no answer can be sent again', async ({
   await expect(page.getByRole('button', { name: 'Cancelar consulta' })).toBeVisible();
   mode = 'hang';
   await retry().click();
+  await expect(retry()).toBeDisabled();
   await page.clock.runFor(14_000);
+  // 14 seconds: still waiting for the answer.
+  await expect(retry()).toBeDisabled();
   await expect(page).toHaveURL(new RegExp(`/consulta/${juliana}`));
   await page.clock.runFor(1_500);
   await expect(retry()).toBeEnabled();

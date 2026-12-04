@@ -249,6 +249,7 @@ What the server accepts, refuses and lets each tenant see.
 | The archive sheet's primary label with no future appointment | "Arquivar" | "Arquivar mesmo assim" answers a warning that is not there | n |
 | The singular count | "Há 1 consulta futura nesse local." | Portuguese agreement | n |
 | A cancelled appointment opened by its address | the existing "Consulta não encontrada." | the read omits cancelled ones; Cancelados is where they are | n |
+| An archive that fails | "Não foi possível arquivar. Tente de novo." on Ajustes, or in the sheet when the confirmed archive fails; nothing archived | not drawn; added after verification, as LOCAIS's "Não foi possível salvar. Tente de novo." | n |
 
 **Open questions:** none - all resolved or logged above.
 
