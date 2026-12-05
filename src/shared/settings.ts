@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 
 /** The default lengths Ajustes offers, in minutes. */
 export const durationOptions = [30, 45, 60, 90] as const;
@@ -28,11 +28,13 @@ export type Settings = z.infer<typeof settingsSchema>;
 /** `PATCH /settings`: one field or both, nothing else. */
 export const updateSettingsRequestSchema = z
   .strictObject({
-    defaultDurationMinutes: durationSchema.optional(),
-    timeZone: timeZoneSchema.optional(),
+    defaultDurationMinutes: z.optional(durationSchema),
+    timeZone: z.optional(timeZoneSchema),
   })
-  .refine((body) => body.defaultDurationMinutes !== undefined || body.timeZone !== undefined, {
-    error: 'At least one setting',
-  });
+  .check(
+    z.refine((body) => body.defaultDurationMinutes !== undefined || body.timeZone !== undefined, {
+      error: 'At least one setting',
+    }),
+  );
 
 export type UpdateSettingsRequest = z.infer<typeof updateSettingsRequestSchema>;

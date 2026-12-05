@@ -1,41 +1,26 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import './desktop.css';
-import { addDays, parseDay } from '../../../shared/local-date.js';
+import { parseDay } from '../../../shared/local-date.js';
 import { workplaceColor } from '../../../shared/workplace.js';
+import { agendaPath, appointmentPath } from '../../common/paths.js';
+import { Place } from '../../common/place.js';
+import { stateOf } from '../../common/reads.js';
 import { Topbar, type WeekNav } from '../../common/topbar.js';
 import { Cancelados } from './cancelados.js';
 import {
+  AgendaWaiting,
   Consulta,
   DayOver,
-  Failure,
   FaltouTag,
   FreeDay,
-  Loader,
   NextLine,
-  PlaceDot,
   TodayCard,
   UpdatedAt,
 } from './parts.js';
-import {
-  agendaPath,
-  appointmentPath,
-  canceladosPath,
-  hojeView,
-  weekDays,
-  weekLabel,
-  weekOf,
-} from './rules.js';
+import { canceladosPath, hojeView, weekDays, weekLabel, weekOf, weekSteps } from './rules.js';
 import { CancelledMessage } from './toast-view.js';
-import {
-  retryAll,
-  stateOf,
-  useHojeRows,
-  useWeekRows,
-  type Base,
-  type Ready,
-  type Target,
-} from './use-agenda.js';
+import { useHojeRows, useWeekRows, type Base, type Ready, type Target } from './use-agenda.js';
 
 /**
  * The week a path asks for: its `de`, the appointment's or Cancelados' `dia`, or the week that
@@ -49,11 +34,7 @@ function mondayOf(target: Target, today: string): string {
 }
 
 function weekNav(monday: string): WeekNav {
-  return {
-    label: weekLabel(monday),
-    previous: `/semana?de=${addDays(monday, -7)}`,
-    next: `/semana?de=${addDays(monday, 7)}`,
-  };
+  return { label: weekLabel(monday), ...weekSteps(monday) };
 }
 
 /** The desktop before the settings and workplaces are read, or when they could not be. */
@@ -62,21 +43,7 @@ export function DesktopWaiting({ target, base }: { target: Target; base: Base })
   return (
     <div className="page">
       <Topbar week={monday === undefined ? 'unknown' : weekNav(monday)} />
-      {stateOf(base.reads) === 'failed' ? (
-        <div className="desk__failure">
-          <div className="desk__failure-column">
-            <Failure
-              onRetry={() => {
-                retryAll(base.reads);
-              }}
-            />
-          </div>
-        </div>
-      ) : (
-        <div className="desk__loading">
-          <Loader />
-        </div>
-      )}
+      <AgendaWaiting reads={base.reads} at="desk" />
     </div>
   );
 }
@@ -100,24 +67,8 @@ function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
   const todayReady = stateOf([...base.reads, hoje]) === 'ready';
 
   let body;
-  if (state === 'failed') {
-    body = (
-      <div className="desk__failure">
-        <div className="desk__failure-column">
-          <Failure
-            onRetry={() => {
-              retryAll(reads);
-            }}
-          />
-        </div>
-      </div>
-    );
-  } else if (!todayReady || hoje.data === undefined) {
-    body = (
-      <div className="desk__loading">
-        <Loader />
-      </div>
-    );
+  if (state === 'failed' || !todayReady || hoje.data === undefined) {
+    body = <AgendaWaiting reads={reads} at="desk" />;
   } else {
     const view = hojeView(hoje.data, now);
     const after = (
@@ -147,8 +98,7 @@ function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
                         {appointment.patientName}
                       </Link>
                       <span className="desk__later-place">
-                        <PlaceDot workplace={workplace} />
-                        {workplace?.name}
+                        <Place workplace={workplace} />
                       </span>
                     </span>
                     <FaltouTag appointment={appointment} />
@@ -162,7 +112,7 @@ function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
         </aside>
         {days === undefined ? (
           <main className="desk__week desk__week--loading">
-            <Loader />
+            <AgendaWaiting reads={[week]} at="week" />
           </main>
         ) : (
           <main

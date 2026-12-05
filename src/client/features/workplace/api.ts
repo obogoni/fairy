@@ -7,28 +7,8 @@ import {
   archiveUnconfirmedProblemSchema,
   type Workplace,
   workplaceSchema,
-  workplacesResponseSchema,
 } from '../../../shared/workplace.js';
-import { ApiError, call, read } from '../../common/api.js';
-
-/** The active workplaces: the forms, Ajustes and the first-use check. */
-export const WORKPLACES_KEY = ['workplaces'] as const;
-/** Every workplace, archived ones included: the agenda names an archived place's appointments. */
-export const ALL_WORKPLACES_KEY = ['workplaces', 'all'] as const;
-export const SETTINGS_KEY = ['settings'] as const;
-
-export async function fetchWorkplaces(): Promise<Workplace[]> {
-  return workplacesResponseSchema.parse(await read('/workplaces')).workplaces;
-}
-
-export async function fetchAllWorkplaces(): Promise<Workplace[]> {
-  return workplacesResponseSchema.parse(await read('/workplaces?archived=include')).workplaces;
-}
-
-/** Only the active ones of a list read with `archived=include`. */
-export function activeOnly(workplaces: Workplace[]): Workplace[] {
-  return workplaces.filter((workplace) => workplace.archivedAt === null);
-}
+import { ApiError, call } from '../../common/api.js';
 
 /**
  * Archives a workplace. Unconfirmed, it answers how many future appointments the place has and
@@ -54,10 +34,6 @@ export async function archiveWorkplace(
 
 export async function createWorkplace(name: string): Promise<Workplace> {
   return workplaceSchema.parse(await (await call('/workplaces', 'POST', { name })).json());
-}
-
-export async function fetchSettings(): Promise<Settings> {
-  return settingsSchema.parse(await read('/settings'));
 }
 
 export async function updateSettings(change: UpdateSettingsRequest): Promise<Settings> {

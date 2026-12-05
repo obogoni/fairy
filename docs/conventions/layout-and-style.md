@@ -31,7 +31,7 @@ tests/e2e/              Playwright
 
 - Group code by slice (`tenant`, `workplace`, `appointment`, `agenda`), not by layer.
 - `client/` and `server/` never import each other. Both may import `shared/`.
-- A client slice may import `client/common/`; `common/` imports no slice.
+- A client slice imports no other slice: it may import `client/common/` and its own files, and `common/` imports no slice. What two slices use moves to `common/`; only `main.tsx` puts slices together, through its routes. ESLint's `no-restricted-imports` enforces both directions.
 - Unit and integration tests sit next to the code they test.
 
 ## Style

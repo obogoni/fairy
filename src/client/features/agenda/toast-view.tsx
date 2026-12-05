@@ -1,9 +1,22 @@
-import { useLocation } from 'react-router';
-import { OverlapSheet, SheetOverlay, TAP_REFUSED } from '../appointment/sheets.js';
-import { useStatusChange } from '../appointment/use-status-change.js';
+import { Outlet, useLocation } from 'react-router';
+import { OverlapSheet, SheetOverlay, TAP_REFUSED } from '../../common/sheets.js';
 import type { Workplaces } from './parts.js';
 import './toast.css';
-import { type CancelledToast, dropToast, holdToast, releaseToast, useToast } from './toast.js';
+import {
+  type CancelledToast,
+  dropToast,
+  holdToast,
+  releaseToast,
+  useDropToastOnLeave,
+  useToast,
+} from './toast.js';
+import { useStatusChange } from './use-status-change.js';
+
+/** Above every signed-in screen: opening another screen takes the cancel message away. */
+export function CancelledToastScope() {
+  useDropToastOnLeave();
+  return <Outlet />;
+}
 
 /** The cancel message with "Desfazer", on the screen the cancel landed on (captures 15 and 33). */
 export function CancelledMessage({ workplaces }: { workplaces: Workplaces }) {

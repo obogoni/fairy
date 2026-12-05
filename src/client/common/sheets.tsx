@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
-import type { Appointment } from '../../../shared/appointment.js';
-import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
-import { NoSignalMark, SavedMark, SessionMark, WarningMark } from '../../common/brand.js';
-import { signInUrl } from '../tenant/api.js';
+import type { Appointment } from '../../shared/appointment.js';
+import type { Workplace } from '../../shared/workplace.js';
+import { NoSignalMark, SavedMark, SessionMark, WarningMark } from './brand.js';
 import { formDay, timeRange } from './format.js';
+import { Place } from './place.js';
+import { signInUrl } from './session.js';
+import './sheets.css';
 
 /**
  * The answers to a save (captures 10 to 13): a bottom sheet over the form on the phone, a centred
@@ -52,11 +54,7 @@ function Row({
       <div className="sheet__who">
         <p className="sheet__name">{appointment.patientName}</p>
         <p className="sheet__place">
-          <span
-            className="dot dot--small"
-            style={{ background: workplaceColor(workplace?.position ?? 1) }}
-          />
-          {workplace?.name}
+          <Place workplace={workplace} />
         </p>
       </div>
     </div>

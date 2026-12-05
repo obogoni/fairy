@@ -6,7 +6,8 @@ import {
   timeRange,
   WEEKDAYS,
   WEEKDAYS_SHORT,
-} from '../appointment/format.js';
+} from '../../common/format.js';
+import { agendaPath } from '../../common/paths.js';
 
 /**
  * What the agenda shows, decided from the appointments read and "now" in the tenant's zone.
@@ -19,13 +20,25 @@ export interface Now {
   minutes: number;
 }
 
+/** One formatter per zone: building one is slow, and the clock asks every 15 s. */
+const clockFormats = new Map<string, Intl.DateTimeFormat>();
+
+function clockFormat(timeZone: string): Intl.DateTimeFormat {
+  let format = clockFormats.get(timeZone);
+  if (format === undefined) {
+    format = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    clockFormats.set(timeZone, format);
+  }
+  return format;
+}
+
 export function nowIn(timeZone: string, at: Date = new Date()): Now {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(at);
+  const parts = clockFormat(timeZone).formatToParts(at);
   const part = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
   return { day: todayIn(timeZone, at), minutes: part('hour') * 60 + part('minute') };
 }
@@ -69,11 +82,6 @@ export function cancelledLabel(count: number): string {
 /** Cancelados' address: one day, no patient data (D4). */
 export function canceladosPath(day: string): string {
   return `/cancelados?dia=${day}`;
-}
-
-/** The edit form's address. */
-export function editPath(appointment: Pick<Appointment, 'id' | 'localDate'>): string {
-  return `/consulta/${appointment.id}/editar?dia=${appointment.localDate}`;
 }
 
 /** How far after today the "Próxima" line looks, in days. */
@@ -147,6 +155,14 @@ export function earlierLine(earlier: Appointment[]): string {
 export function nextLine(next: Appointment, today: string): { when: string; name: string } {
   const day = next.localDate === addDays(today, 1) ? 'amanhã' : shortDate(next.localDate);
   return { when: `${day}, ${next.localStart}`, name: next.patientName };
+}
+
+/** The week arrows: 7 days back and ahead of the week that starts on `monday`. */
+export function weekSteps(monday: string): { previous: string; next: string } {
+  return {
+    previous: `/semana?de=${addDays(monday, -7)}`,
+    next: `/semana?de=${addDays(monday, 7)}`,
+  };
 }
 
 /** Where "Ligar" and "WhatsApp" lead for a stored Brazilian phone (digits with area code). */
@@ -225,17 +241,7 @@ export function appointmentLine(appointment: Appointment): {
   };
 }
 
-/** Where the agenda shows `day`: Hoje for today, the week of that date otherwise. */
-export function agendaPath(day: string, today: string): string {
-  return day === today ? '/' : `/semana?de=${day}`;
-}
-
 /** The appointment screen's way back, by the appointment's date. */
 export function backLink(day: string, today: string): { label: 'Hoje' | 'Semana'; to: string } {
   return { label: day === today ? 'Hoje' : 'Semana', to: agendaPath(day, today) };
-}
-
-/** The appointment screen's address: an id and a date, no patient data (D4). */
-export function appointmentPath(appointment: Appointment): string {
-  return `/consulta/${appointment.id}?dia=${appointment.localDate}`;
 }

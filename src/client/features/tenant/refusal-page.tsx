@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router';
 import type { RefusalReason } from '../../../shared/session.js';
-import { fetchRefusal } from './api.js';
 import { LockMark } from '../../common/brand.js';
+import { refusalQuery } from '../../common/session.js';
 
 interface RefusalText {
   title: string;
@@ -38,12 +38,7 @@ const TEXTS: Record<RefusalReason, RefusalText> = {
  * which forgets them (AD-003); a reload finds nothing and shows Entrar.
  */
 export function RefusalPage() {
-  const refusal = useQuery({
-    queryKey: ['refusal'],
-    queryFn: fetchRefusal,
-    staleTime: Infinity,
-    gcTime: Infinity,
-  });
+  const refusal = useQuery(refusalQuery());
   if (refusal.isPending) {
     return (
       <main className="screen">

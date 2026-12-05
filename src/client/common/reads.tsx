@@ -1,0 +1,50 @@
+/** A read as a screen waits on it: TanStack Query's result, as much as the screens need. */
+export interface Read {
+  isPending: boolean;
+  isError: boolean;
+  isFetching: boolean;
+  refetch: () => unknown;
+}
+
+/**
+ * `failed` as soon as one read failed, even with older data in memory: a failed refresh is never
+ * shown as data. `loading` while a first read, or a retry after a failure, is in flight.
+ */
+export type ReadState = 'loading' | 'failed' | 'ready';
+
+export function stateOf(reads: Read[]): ReadState {
+  if (reads.some((read) => read.isError && !read.isFetching)) {
+    return 'failed';
+  }
+  return reads.some((read) => read.isPending || read.isError) ? 'loading' : 'ready';
+}
+
+export function retryAll(reads: Read[]): void {
+  for (const read of reads) {
+    void read.refetch();
+  }
+}
+
+/** A page that is still loading, or could not load: never shown as empty. */
+export function LoadState({ reads }: { reads: Read[] }) {
+  return (
+    <main className="screen">
+      {stateOf(reads) === 'failed' ? (
+        <div role="alert" className="stack-16">
+          <p>Não foi possível carregar.</p>
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={() => {
+              retryAll(reads);
+            }}
+          >
+            Tentar de novo
+          </button>
+        </div>
+      ) : (
+        <p role="status">Carregando…</p>
+      )}
+    </main>
+  );
+}

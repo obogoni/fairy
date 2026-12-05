@@ -5,19 +5,15 @@ import { v7 as uuidv7 } from 'uuid';
 import { todayIn } from '../../../shared/local-date.js';
 import './appointment.css';
 import type { Workplace } from '../../../shared/workplace.js';
-import { agendaPath, editPath } from '../agenda/rules.js';
-import type { Target } from '../agenda/use-agenda.js';
-import { fetchSession, SESSION_KEY } from '../tenant/api.js';
-import {
-  activeOnly,
-  ALL_WORKPLACES_KEY,
-  fetchAllWorkplaces,
-  fetchSettings,
-  SETTINGS_KEY,
-} from '../workplace/api.js';
-import { LoadState } from '../workplace/load-state.js';
-import { APPOINTMENTS_KEY, saveBooking } from './api.js';
-import { AlreadySavedSheet } from './sheets.js';
+import { APPOINTMENTS_KEY } from '../../common/appointments.js';
+import { shortDate, summaryLine } from '../../common/format.js';
+import { agendaPath, editPath, originOf } from '../../common/paths.js';
+import { LoadState } from '../../common/reads.js';
+import { sessionQuery } from '../../common/session.js';
+import { settingsQuery } from '../../common/settings.js';
+import { AlreadySavedSheet } from '../../common/sheets.js';
+import { activeOnly, allWorkplacesQuery } from '../../common/workplaces.js';
+import { saveBooking } from './api.js';
 import {
   clearDraft,
   type Draft,
@@ -28,56 +24,32 @@ import {
 } from './draft.js';
 import { AppointmentFields, type Errors, validate } from './fields.js';
 import { FormShell, requestOf, useFormSend } from './form-shell.js';
-import { shortDate, summaryLine } from './format.js';
 
-/** Where the form was opened from, when that is a path of this app; else the start page. */
-function originOf(state: unknown): string {
-  const from = (state as { from?: unknown } | null)?.from;
-  return typeof from === 'string' && /^\/(?!\/)/.test(from) && !from.startsWith('/agendar')
-    ? from
-    : '/';
-}
-
-/** The agenda page behind the dialog: the week the form was opened from, else this week. */
-function backdropOf(origin: string): Target {
-  const url = new URL(origin, 'http://localhost');
-  return url.pathname === '/semana'
-    ? { view: 'semana', de: url.searchParams.get('de') }
-    : { view: 'hoje' };
-}
-
-/** Nova consulta at `/agendar` (captures 09 and 27): full screen on the phone, a dialog over the agenda on the desktop. */
+/**
+ * Nova consulta at `/agendar` (captures 09 and 27): full screen on the phone, a dialog over the
+ * agenda on the desktop, which the route draws behind it.
+ */
 export function BookingPage() {
   const location = useLocation();
-  const session = useQuery({ queryKey: SESSION_KEY, queryFn: fetchSession });
+  const session = useQuery(sessionQuery());
   // Every workplace: an overlap or a stored booking may be at an archived place.
-  const workplaces = useQuery({ queryKey: ALL_WORKPLACES_KEY, queryFn: fetchAllWorkplaces });
-  const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: fetchSettings });
-  const today = settings.data === undefined ? undefined : todayIn(settings.data.timeZone);
+  const workplaces = useQuery(allWorkplacesQuery());
+  const settings = useQuery(settingsQuery());
   const tenantId = session.data?.tenantId;
 
   if (
-    today === undefined ||
     workplaces.data === undefined ||
     settings.data === undefined ||
     tenantId === undefined ||
     tenantId === null
   ) {
-    return (
-      <LoadState
-        failed={workplaces.isError || settings.isError}
-        onRetry={() => {
-          void workplaces.refetch();
-          void settings.refetch();
-        }}
-      />
-    );
+    return <LoadState reads={[session, workplaces, settings]} />;
   }
 
   return (
     <BookingForm
       tenantId={tenantId}
-      today={today}
+      today={todayIn(settings.data.timeZone)}
       origin={originOf(location.state)}
       workplaces={workplaces.data}
       defaultDuration={settings.data.defaultDurationMinutes}
@@ -169,7 +141,6 @@ function BookingForm({
     <FormShell
       titleId="nova-consulta"
       title="Nova consulta"
-      backdrop={backdropOf(origin)}
       form={form}
       today={today}
       workplaces={byId}

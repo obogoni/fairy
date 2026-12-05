@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { problemSchema } from './problem.js';
 import { normaliseTypedName } from './text.js';
 
@@ -11,10 +11,10 @@ export const WORKPLACE_NAME_MAX = 60;
  */
 export const normaliseWorkplaceName = normaliseTypedName;
 
-export const workplaceNameSchema = z
-  .string()
-  .transform(normaliseWorkplaceName)
-  .pipe(z.string().min(1).max(WORKPLACE_NAME_MAX));
+export const workplaceNameSchema = z.pipe(
+  z.pipe(z.string(), z.transform(normaliseWorkplaceName)),
+  z.string().check(z.minLength(1), z.maxLength(WORKPLACE_NAME_MAX)),
+);
 
 /** `POST /workplaces`. */
 export const createWorkplaceRequestSchema = z.strictObject({ name: workplaceNameSchema });
@@ -28,15 +28,15 @@ export type CreateWorkplaceRequest = z.input<typeof createWorkplaceRequestSchema
 export const workplaceSchema = z.object({
   id: z.uuid(),
   name: z.string(),
-  position: z.number().int().min(1),
-  archivedAt: z.string().nullable(),
+  position: z.int().check(z.minimum(1)),
+  archivedAt: z.nullable(z.string()),
 });
 
 export type Workplace = z.infer<typeof workplaceSchema>;
 
 /** `GET /workplaces`: the active workplaces in creation order; every one with `archived=include`. */
 export const workplacesQuerySchema = z.strictObject({
-  archived: z.literal('include').optional(),
+  archived: z.optional(z.literal('include')),
 });
 
 export type WorkplacesQuery = z.infer<typeof workplacesQuerySchema>;
@@ -51,9 +51,9 @@ export const archiveWorkplaceRequestSchema = z.strictObject({ confirmed: z.boole
 export type ArchiveWorkplaceRequest = z.infer<typeof archiveWorkplaceRequestSchema>;
 
 /** `409 archive_unconfirmed`: nothing was archived; the place has this many future appointments. */
-export const archiveUnconfirmedProblemSchema = problemSchema.extend({
+export const archiveUnconfirmedProblemSchema = z.extend(problemSchema, {
   type: z.literal('archive_unconfirmed'),
-  futureAppointments: z.number().int().min(0),
+  futureAppointments: z.int().check(z.minimum(0)),
 });
 
 export type ArchiveUnconfirmedProblem = z.infer<typeof archiveUnconfirmedProblemSchema>;

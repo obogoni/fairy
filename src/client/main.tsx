@@ -8,14 +8,15 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { ApiError } from './common/api.js';
-import { AgendaPage } from './features/agenda/agenda-page.js';
+import { signedOut } from './common/session.js';
+import { AgendaBehind, AgendaPage } from './features/agenda/agenda-page.js';
+import { CancelledToastScope } from './features/agenda/toast-view.js';
 import { BookingPage } from './features/appointment/booking-page.js';
 import { EditPage } from './features/appointment/edit-page.js';
-import { signedOut } from './features/tenant/api.js';
-import { AjustesPage } from './features/tenant/ajustes-page.js';
 import { EntrarPage } from './features/tenant/entrar-page.js';
 import { RefusalPage } from './features/tenant/refusal-page.js';
 import { SignedIn } from './features/tenant/signed-in.js';
+import { AjustesPage } from './features/workplace/ajustes-page.js';
 import { HasWorkplace } from './features/workplace/has-workplace.js';
 import { PrimeiroUsoPage } from './features/workplace/primeiro-uso-page.js';
 import './styles.css';
@@ -40,21 +41,33 @@ const router = createBrowserRouter([
   {
     element: <SignedIn />,
     children: [
-      { path: '/primeiro-uso', element: <PrimeiroUsoPage /> },
       {
-        element: <HasWorkplace />,
+        // Opening another screen takes the cancel message away.
+        element: <CancelledToastScope />,
         children: [
-          { path: '/ajustes', element: <AjustesPage /> },
-          { path: '/agendar', element: <BookingPage /> },
-          { path: '/consulta/:id/editar', element: <EditPage /> },
+          { path: '/primeiro-uso', element: <PrimeiroUsoPage /> },
+          {
+            element: <HasWorkplace />,
+            children: [
+              { path: '/ajustes', element: <AjustesPage /> },
+              {
+                // On the desktop the forms are dialogs over the agenda, drawn by this layout.
+                element: <AgendaBehind />,
+                children: [
+                  { path: '/agendar', element: <BookingPage /> },
+                  { path: '/consulta/:id/editar', element: <EditPage /> },
+                ],
+              },
+            ],
+          },
+          // The agenda reads the workplaces itself, so a failed read shows its own failure screen.
+          { path: '/semana', element: <AgendaPage /> },
+          { path: '/consulta/:id', element: <AgendaPage /> },
+          { path: '/cancelados', element: <AgendaPage /> },
+          // Hoje, at `/` and at any path that is no route.
+          { path: '*', element: <AgendaPage /> },
         ],
       },
-      // The agenda reads the workplaces itself, so a failed read shows its own failure screen.
-      { path: '/semana', element: <AgendaPage /> },
-      { path: '/consulta/:id', element: <AgendaPage /> },
-      { path: '/cancelados', element: <AgendaPage /> },
-      // Hoje, at `/` and at any path that is no route.
-      { path: '*', element: <AgendaPage /> },
     ],
   },
 ]);

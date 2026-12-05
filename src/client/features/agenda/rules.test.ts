@@ -1,7 +1,6 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { Appointment } from '../../../shared/appointment.js';
 import {
-  agendaPath,
   appointmentLine,
   backLink,
   cancelledLabel,
@@ -19,6 +18,7 @@ import {
   weekOf,
   weekRange,
   weekStart,
+  weekSteps,
 } from './rules.js';
 
 let serial = 0;
@@ -431,13 +431,6 @@ it("backLink leads to Hoje for today and to the appointment's week otherwise", (
   });
 });
 
-it('agendaPath is Hoje for today and the week of the date otherwise', () => {
-  expect(agendaPath('2026-12-02', '2026-12-02')).toBe('/');
-  expect(agendaPath('2026-12-03', '2026-12-02')).toBe('/semana?de=2026-12-03');
-  expect(agendaPath('2026-12-17', '2026-12-02')).toBe('/semana?de=2026-12-17');
-  expect(agendaPath('2025-03-04', '2026-12-02')).toBe('/semana?de=2025-03-04');
-});
-
 it("cancelledLabel counts today's cancelled appointments and drops the count at zero", () => {
   expect(cancelledLabel(2)).toBe('Cancelados (2)');
   expect(cancelledLabel(1)).toBe('Cancelados (1)');
@@ -493,4 +486,31 @@ it('hojeView never gives the card to a missed appointment', () => {
   // Only missed, nothing ended otherwise: still over, never free.
   const alone = hojeView([carlos], at('2026-12-02', '10:20'));
   expect(alone.kind).toBe('over');
+});
+
+it('weekSteps leads seven days back and ahead', () => {
+  expect(weekSteps('2026-11-30')).toEqual({
+    previous: '/semana?de=2026-11-23',
+    next: '/semana?de=2026-12-07',
+  });
+});
+
+it('nowIn and todayIn build one formatter per time zone', async () => {
+  vi.resetModules();
+  const fresh = await import('./rules.js');
+  const dates = await import('../../../shared/local-date.js');
+  const built = vi.spyOn(Intl, 'DateTimeFormat');
+  try {
+    const at = new Date('2026-12-02T13:05:00Z');
+    for (let i = 0; i < 3; i++) {
+      expect(fresh.nowIn('America/Sao_Paulo', at)).toEqual({ day: '2026-12-02', minutes: 605 });
+      expect(dates.todayIn('America/Sao_Paulo', at)).toBe('2026-12-02');
+    }
+    expect(fresh.nowIn('America/Manaus', at)).toEqual({ day: '2026-12-02', minutes: 545 });
+    expect(dates.todayIn('America/Manaus', at)).toBe('2026-12-02');
+    // One clock formatter and one date formatter for each of the two zones.
+    expect(built).toHaveBeenCalledTimes(4);
+  } finally {
+    built.mockRestore();
+  }
 });

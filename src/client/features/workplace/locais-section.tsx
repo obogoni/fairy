@@ -1,15 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { type SubmitEvent, useRef, useState } from 'react';
-import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
-import {
-  ALL_WORKPLACES_KEY,
-  archiveWorkplace,
-  createWorkplace,
-  isNameTaken,
-  isSignedOut,
-  WORKPLACES_KEY,
-} from './api.js';
+import { type SubmitEvent, useState } from 'react';
+import type { Workplace } from '../../../shared/workplace.js';
+import { PlaceDot } from '../../common/place.js';
+import { useSingleFlight } from '../../common/single-flight.js';
+import { WORKPLACES_KEY } from '../../common/workplaces.js';
+import { archiveWorkplace, isSignedOut } from './api.js';
 import { ArchiveSheet } from './archive-sheet.js';
+import { useCreateWorkplace } from './use-create-workplace.js';
 
 /** The place "Arquivar" was used on, and its count once the server answered. */
 interface Asking {
@@ -25,8 +22,8 @@ export function LocaisSection({ workplaces }: { workplaces: Workplace[] }) {
   const queryClient = useQueryClient();
   const [asking, setAsking] = useState<Asking | null>(null);
   const [archiveError, setArchiveError] = useState<string | null>(null);
-  const archiving = useRef(false);
-  // Unconfirmed it only counts; confirmed it archives. Either way the lists are read again.
+  const once = useSingleFlight();
+  // Unconfirmed it only counts; confirmed it archives the place and the lists are read again.
   const archive = useMutation({
     mutationFn: ({ workplace, confirmed }: { workplace: Workplace; confirmed: boolean }) =>
       archiveWorkplace(workplace.id, confirmed),
@@ -43,50 +40,35 @@ export function LocaisSection({ workplaces }: { workplaces: Workplace[] }) {
         setArchiveError('Não foi possível arquivar. Tente de novo.');
       }
     },
-    onSettled: () => {
-      archiving.current = false;
-    },
   });
 
   function startArchive(workplace: Workplace, confirmed: boolean) {
-    if (archiving.current) {
-      return;
-    }
-    archiving.current = true;
-    setArchiveError(null);
-    archive.mutate({ workplace, confirmed });
+    void once(() => {
+      setArchiveError(null);
+      return archive.mutateAsync({ workplace, confirmed });
+    });
   }
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
-  // A double tap reaches the handler twice before the disabled state renders.
-  const sending = useRef(false);
-  const create = useMutation({
-    mutationFn: createWorkplace,
-    onSuccess: (workplace) => {
-      queryClient.setQueryData<Workplace[]>(WORKPLACES_KEY, (list = []) => [...list, workplace]);
-      void queryClient.invalidateQueries({ queryKey: ALL_WORKPLACES_KEY });
+  const add = useCreateWorkplace({
+    onCreated: () => {
       setName('');
     },
-    onError: (failure) => {
-      if (isNameTaken(failure)) {
-        setError('Já existe um local com esse nome.');
-      } else if (!isSignedOut(failure)) {
-        setError('Não foi possível salvar. Tente de novo.');
-      }
+    onNameTaken: () => {
+      setError('Já existe um local com esse nome.');
     },
-    onSettled: () => {
-      sending.current = false;
+    onFailed: () => {
+      setError('Não foi possível salvar. Tente de novo.');
     },
   });
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (sending.current || name.trim() === '') {
+    if (name.trim() === '') {
       return;
     }
     setError(null);
-    sending.current = true;
-    create.mutate(name);
+    add.create(name);
   }
 
   return (
@@ -95,11 +77,7 @@ export function LocaisSection({ workplaces }: { workplaces: Workplace[] }) {
       <ul className="locais">
         {workplaces.map((workplace) => (
           <li key={workplace.id} className="locais__item">
-            <span
-              className="locais__dot"
-              data-testid="workplace-dot"
-              style={{ background: workplaceColor(workplace.position) }}
-            />
+            <PlaceDot workplace={workplace} large />
             <span className="locais__name">{workplace.name}</span>
             <button
               type="button"
@@ -132,7 +110,7 @@ export function LocaisSection({ workplaces }: { workplaces: Workplace[] }) {
             setName(event.target.value);
           }}
         />
-        <button type="submit" className="button-small" disabled={create.isPending}>
+        <button type="submit" className="button-small" disabled={add.pending}>
           Adicionar
         </button>
       </form>

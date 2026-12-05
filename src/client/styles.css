@@ -358,13 +358,6 @@ p {
   color: var(--indigo);
 }
 
-.locais__dot {
-  flex-shrink: 0;
-  width: 10px;
-  height: 10px;
-  border-radius: 5px;
-}
-
 .locais__name {
   flex-grow: 1;
   font-size: 16px;

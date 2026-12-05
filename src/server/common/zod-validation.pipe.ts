@@ -1,13 +1,16 @@
 import type { PipeTransform } from '@nestjs/common';
-import type { z } from 'zod';
+import * as z from 'zod/mini';
 import { ProblemException } from './problem.exception.js';
 
 /** Validates with a shared Zod schema. Errors carry paths and codes, never the rejected values. */
-export class ZodValidationPipe<S extends z.ZodType> implements PipeTransform<unknown, z.infer<S>> {
+export class ZodValidationPipe<S extends z.core.$ZodType> implements PipeTransform<
+  unknown,
+  z.output<S>
+> {
   constructor(private readonly schema: S) {}
 
-  transform(value: unknown): z.infer<S> {
-    const result = this.schema.safeParse(value);
+  transform(value: unknown): z.output<S> {
+    const result = z.safeParse(this.schema, value);
     if (result.success) {
       return result.data;
     }

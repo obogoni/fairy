@@ -1,0 +1,45 @@
+import { readFileSync } from 'node:fs';
+import { ESLint } from 'eslint';
+import { expect, it } from 'vitest';
+
+/** The rules ESLint reports for `code` written at `filePath`, with the repo's own config. */
+async function rulesFor(filePath: string, code: string): Promise<(string | null)[]> {
+  const eslint = new ESLint();
+  const [result] = await eslint.lintText(code, { filePath });
+  return (result?.messages ?? []).map((message) => message.ruleId);
+}
+
+it('lint refuses a slice importing another slice and allows common and its own files', async () => {
+  const file = 'src/client/features/agenda/rules.ts';
+  expect(
+    await rulesFor(
+      file,
+      "import { saveBooking } from '../appointment/api.js';\nvoid saveBooking;\n",
+    ),
+  ).toContain('no-restricted-imports');
+  expect(
+    await rulesFor(file, "import { call } from '../../common/api.js';\nvoid call;\n"),
+  ).not.toContain('no-restricted-imports');
+  expect(
+    await rulesFor(file, "import { useBase } from './use-agenda.js';\nvoid useBase;\n"),
+  ).not.toContain('no-restricted-imports');
+}, 60_000);
+
+it('lint refuses common importing a slice', async () => {
+  expect(
+    await rulesFor(
+      'src/client/common/api.ts',
+      "import { weekSteps } from '../features/agenda/rules.js';\nvoid weekSteps;\n",
+    ),
+  ).toContain('no-restricted-imports');
+}, 60_000);
+
+it('the conventions state the slice rule and where query options live', () => {
+  const layout = readFileSync('docs/conventions/layout-and-style.md', 'utf8');
+  expect(layout).toMatch(/A client slice imports no other slice/);
+  expect(layout).toMatch(/`no-restricted-imports` enforces both directions/);
+
+  const framework = readFileSync('docs/conventions/framework.md', 'utf8');
+  expect(framework).toMatch(/one `queryOptions` factory in `client\/common\/<resource>\.ts`/);
+  expect(framework).toMatch(/never write a `queryFn`/);
+});

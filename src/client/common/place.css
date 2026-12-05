@@ -1,0 +1,13 @@
+/* A workplace's colour dot; the name always stands beside it. */
+.place-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.place-dot--large {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+}
