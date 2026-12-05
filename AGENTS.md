@@ -13,6 +13,7 @@ Fairy is a dentist business management app.
 
 - Use tickets to track work. Every PR closes its Issue.
 - Before creating or triaging a ticket, read [docs/ai/tickets.md](docs/ai/tickets.md).
+- Before planning, building or reviewing, load /fairy: it says which installed skill applies and what to do with tech debt.
 - After implementation, once the Verifier finishes and all gates have passed, push the branch and open the PR without asking.
 - Use /pr for opening PRs.
 - Right after a PR is published, run /the-judge on it in a fresh subagent, which posts its review on the PR. Then stop: the human reads the review and decides what happens to each finding.
