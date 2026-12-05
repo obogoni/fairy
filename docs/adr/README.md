@@ -47,3 +47,4 @@ Product and architecture decisions D1 to D10 live in [the first version's design
 | [0015](0015-terraform-creates-the-vm.md) | Terraform creates the VM and hands it the Tunnel token | Accepted |
 | [0016](0016-tlc-skills-with-a-thin-fairy-layer.md) | Tech Leads Club skills, with a thin Fairy layer | Accepted |
 | [0017](0017-client-slices-apart-and-zod-mini.md) | Client slices kept apart by lint, and `zod/mini` in shared schemas | Accepted |
+| [0018](0018-a-database-per-worktree.md) | A database per worktree, made by `pnpm worktree` | Accepted |

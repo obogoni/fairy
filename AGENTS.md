@@ -34,3 +34,4 @@ Every spec and implementation follows these. The reasons are in the linked ADRs.
 - [Observability: metrics, dashboards and alerts](docs/conventions/observability.md)
 - [Server and deploys](docs/conventions/server.md)
 - [Cloudflare](docs/conventions/cloudflare.md)
+- [Worktrees](docs/conventions/worktrees.md)
