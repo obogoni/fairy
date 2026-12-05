@@ -53,7 +53,7 @@ Proof: run unit | ✓ tests/repo/skills.test.ts > the coupling dry run ends with
 
 **C14** - `AGENTS.md` `## Workflow` holds one line loading `/fairy` before planning, building or reviewing, and it is the only `AGENTS.md` line this feature's commit adds or changes (AC 14)
 Proof: run unit | ✓ tests/repo/skills.test.ts > AGENTS.md loads /fairy from the Workflow
-Proof: `test "$(git diff d9da9c3~1 d9da9c3 -- AGENTS.md | grep -cE '^[+-][^+-]')" = 1`
+Proof: `test "$(git diff d9da9c3~1 d9da9c3 -- AGENTS.md | grep -vE '^(\+\+\+|---) ' | grep -cE '^[+-]')" = 1`
 
 **C15** - `docs/adr/0016-tlc-skills-with-a-thin-fairy-layer.md` records the three options, the choice, commit `4d424cb` and the always-on cost, and the ADR index lists it (AC 15)
 Proof: run unit | ✓ tests/repo/skills.test.ts > ADR 0016 records the options, the commit and the cost
@@ -90,4 +90,4 @@ Proof: `git diff --exit-code d93318f HEAD -- .claude/skills/tlc-plan .claude/ski
 - **Settled mid-build:** C13 (the no-debt answer) dropped - asked how to prove it after three real areas each found debt, user chose "Drop C13"
 - **Dispatched:** dry run C12 (coupling in `src/server/features`) and dry run C13 (coupling in `src/server/features/health`: found one item, so it is kept as an extra run; C13 redispatched on `src/shared/text.ts`, which also found one item; both kept as extra runs; C13 dropped by the user), three fresh sub-agents, all returned at the working tree after `79fab9c`; open issues before: 20
 - **Boundary:** -
-- **Abandoned:** -
+- **Abandoned:** C14's first git-diff proof (`grep -cE '^[+-][^+-]'`) counted 0, because the added line itself starts with `+-`; replaced by one that drops only the `+++`/`---` headers
