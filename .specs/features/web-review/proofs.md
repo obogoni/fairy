@@ -1,9 +1,9 @@
 # web-review proofs
 
-**HEAD**: e3d5a66
+**HEAD**: 1575876
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 50 pass, 0 fail
+**Result**: 52 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -53,6 +53,8 @@
 | C28 | `run unit / ✓ a call whose body stalls after the headers rejects with the abort at the timeout` | pass |
 | C29 | `run e2e / ✓ [desktop] › changes-editar.spec.ts › on the desktop a form that cannot load shows Tentar de novo i` | pass |
 | C30 | `run unit / ✓ tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/` | pass |
+| C31 | `run unit / ✓ singleFlight passes a job's rejection to its caller` | pass |
+| C32 | `run unit / ✓ tests/repo/client-layout.test.ts > ADR 0017 records the slice rule and zod/mini, indexed and link` | pass |
 | Build | `pnpm format:check` | pass |
 | Build | `pnpm lint` | pass |
 | Build | `pnpm typecheck` | pass |
@@ -63,37 +65,37 @@
 `Run unit` - exit 0
 
 ```
- ✓ |unit| src/shared/workplace.test.ts > normaliseWorkplaceName > trims and collapses inner whitespace 1ms
- ✓ |unit| src/shared/workplace.test.ts > normaliseWorkplaceName > composes accents and drops invisible format characters 0ms
- ✓ |unit| src/shared/workplace.test.ts > normaliseTypedName drops control characters and keeps tabs as spaces 0ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 3365ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/ 70ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses common importing a slice 32ms
- ✓ |unit| tests/repo/client-layout.test.ts > the conventions state the slice rule and where query options live 1ms
+ ✓ |unit| src/client/features/workplace/archive-text.test.ts > futureLine counts one future appointment in the singular and more in the plural 4ms
+ ✓ |unit| src/client/common/queries.test.ts > the agenda's reads refetch on mount, on visibility and offline, and session and active workplaces keep the defaults 4ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 2752ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/ 51ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses common importing a slice 24ms
+ ✓ |unit| tests/repo/client-layout.test.ts > the conventions state the slice rule and where query options live 0ms
+ ✓ |unit| tests/repo/client-layout.test.ts > ADR 0017 records the slice rule and zod/mini, indexed and linked from the conventions 0ms
 
  Test Files  27 passed (27)
-      Tests  94 passed (94)
-   Start at  11:35:34
-   Duration  3.95s (tests 66%, import 25%, transform 5%, worker 3%)
+      Tests  96 passed (96)
+   Start at  11:58:08
+   Duration  3.20s (tests 65%, import 26%, transform 5%, worker 3%)
 
-    Isolate  27 workers spawned · ~197ms startup each (spawn + environment, per file)
-             at least ~287ms faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  27 workers spawned · ~177ms startup each (spawn + environment, per file)
+             at least ~258ms faster with isolate: false — reuses workers across files instead of one per file
 ```
 
 `Run e2e` - exit 0
 
 ```
-  ✓  260 [desktop] › tests/e2e/workplace.spec.ts:425:1 › a failed setting goes back and says so (784ms)
-  ✓  257 [desktop] › tests/e2e/appointment.spec.ts:687:1 › signing in again brings the form back for the same dentist (2.9s)
-  ✓  261 [desktop] › tests/e2e/appointment.spec.ts:737:1 › another dentist signing in in the tab gets an empty form (1.9s)
-  ✓  262 [desktop] › tests/e2e/appointment.spec.ts:757:1 › Sair de todos os aparelhos forgets the draft (1.1s)
+  ✓  260 [desktop] › tests/e2e/workplace.spec.ts:425:1 › a failed setting goes back and says so (661ms)
+  ✓  257 [desktop] › tests/e2e/appointment.spec.ts:687:1 › signing in again brings the form back for the same dentist (2.8s)
+  ✓  261 [desktop] › tests/e2e/appointment.spec.ts:737:1 › another dentist signing in in the tab gets an empty form (1.7s)
+  ✓  262 [desktop] › tests/e2e/appointment.spec.ts:757:1 › Sair de todos os aparelhos forgets the draft (1.0s)
 
   52 skipped
-  210 passed (1.3m)
+  210 passed (1.1m)
  Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
- Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
+ Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Healthy 
  Container fairy-db-1 Healthy 
 $ nest build && vite build --config vite.config.mts
@@ -104,18 +106,18 @@ $ nest build && vite build --config vite.config.mts
 
 ```
  ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 30ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > a web manifest under /assets/app/ is served as application/manifest+json 5ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 3ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > a web manifest under /assets/app/ is served as application/manifest+json 3ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 2ms
 
  Test Files  15 passed (15)
       Tests  124 passed (124)
-   Start at  11:37:01
-   Duration  22.80s (tests 65%, import 35%, transform 1%)
+   Start at  11:59:20
+   Duration  22.23s (tests 64%, import 35%, transform 1%)
 
  Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
- Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Waiting 
+ Container fairy-oidc-1 Waiting 
  Container fairy-oidc-1 Healthy 
  Container fairy-db-1 Healthy
 ```
@@ -170,6 +172,6 @@ RUN  v5.1.1 /home/obogoni/projects/fairy
 
  Test Files  3 passed (3)
       Tests  9 passed (9)
-   Start at  11:37:36
-   Duration  189ms (import 60%, tests 20%, transform 13%, worker 7%)
+   Start at  11:59:53
+   Duration  185ms (import 63%, transform 14%, tests 14%, worker 9%)
 ```
