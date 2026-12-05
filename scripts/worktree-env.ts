@@ -108,13 +108,30 @@ export function worktreeEnv(source: string, options: { slot: number; slug: strin
   return `${[...lines, ...tail].join('\n')}\n`;
 }
 
+/** The first value that is set and not empty: an empty `E2E_PORT=` counts as unset. */
+function firstSet(...values: (string | undefined)[]): string | undefined {
+  return values.find((value) => value !== undefined && value !== '');
+}
+
 /** Where the end-to-end run listens and which database it recreates: shell, then `.env`, then the defaults. */
 export function e2eSettings(
   env: Record<string, string | undefined>,
   dotenv: string | undefined,
 ): { port: number; database: string } {
   const file = dotenv === undefined ? {} : parseEnv(dotenv);
-  const port = env.E2E_PORT ?? file.E2E_PORT ?? '3100';
-  const database = env.E2E_DATABASE ?? file.E2E_DATABASE ?? 'fairy_e2e';
-  return { port: Number(port), database };
+  return {
+    port: Number(firstSet(env.E2E_PORT, file.E2E_PORT) ?? '3100'),
+    database: firstSet(env.E2E_DATABASE, file.E2E_DATABASE) ?? 'fairy_e2e',
+  };
+}
+
+/** The ports `pnpm dev` uses, read the same way: shell, then `.env`, then 3000 and 5173. */
+export function devPorts(
+  env: Record<string, string | undefined>,
+  dotenv: Record<string, string | undefined>,
+): { port: number; vitePort: number } {
+  return {
+    port: Number(firstSet(env.PORT, dotenv.PORT) ?? '3000'),
+    vitePort: Number(firstSet(env.VITE_PORT, dotenv.VITE_PORT) ?? '5173'),
+  };
 }

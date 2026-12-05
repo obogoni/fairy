@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { e2eSettings, pickSlot, worktreeEnv, worktreeNames } from '../../scripts/worktree-env.ts';
+import {
+  devPorts,
+  e2eSettings,
+  pickSlot,
+  worktreeEnv,
+  worktreeNames,
+} from '../../scripts/worktree-env.ts';
 
 const example = readFileSync('.env.example', 'utf8');
 
@@ -97,6 +103,50 @@ describe('e2e settings', () => {
   });
 });
 
+describe('empty values', () => {
+  it('an empty value counts as unset', () => {
+    const dotenv = 'E2E_PORT=3105\nE2E_DATABASE=fairy_e2e_wt_a\n';
+    expect(e2eSettings({ E2E_PORT: '', E2E_DATABASE: '' }, dotenv)).toEqual({
+      port: 3105,
+      database: 'fairy_e2e_wt_a',
+    });
+    expect(e2eSettings({}, 'E2E_PORT=\nE2E_DATABASE=\n')).toEqual({
+      port: 3100,
+      database: 'fairy_e2e',
+    });
+    expect(devPorts({ PORT: '', VITE_PORT: '' }, { PORT: '3004', VITE_PORT: '5177' })).toEqual({
+      port: 3004,
+      vitePort: 5177,
+    });
+    expect(devPorts({}, { PORT: '', VITE_PORT: '' })).toEqual({ port: 3000, vitePort: 5173 });
+  });
+});
+
+describe('dev ports', () => {
+  it('the dev ports come from the shell, then .env, then 3000 and 5173', () => {
+    expect(devPorts({}, {})).toEqual({ port: 3000, vitePort: 5173 });
+    expect(devPorts({}, { PORT: '3004', VITE_PORT: '5177' })).toEqual({
+      port: 3004,
+      vitePort: 5177,
+    });
+    expect(
+      devPorts({ PORT: '3300', VITE_PORT: '5300' }, { PORT: '3004', VITE_PORT: '5177' }),
+    ).toEqual({ port: 3300, vitePort: 5300 });
+    expect(devPorts({ VITE_PORT: '5300' }, { PORT: '3004', VITE_PORT: '5177' })).toEqual({
+      port: 3004,
+      vitePort: 5300,
+    });
+  });
+
+  it('the Vite config takes its port and proxy target from devPorts', () => {
+    const config = readFileSync('vite.config.mts', 'utf8');
+    expect(config).toMatch(/devPorts\(process\.env, loadEnv\(/);
+    expect(config).toContain('port: ports.vitePort');
+    expect(config).toContain('`http://localhost:${String(ports.port)}`');
+    expect(config).not.toMatch(/process\.env\.(PORT|VITE_PORT)/);
+  });
+});
+
 describe('docs', () => {
   it('the worktree convention documents the command and AGENTS.md links it', () => {
     const doc = readFileSync('docs/conventions/worktrees.md', 'utf8');
@@ -111,7 +161,9 @@ describe('docs', () => {
     ]) {
       expect(doc, text).toContain(text);
     }
-    expect(doc).toMatch(/cookies/i);
+    expect(doc).toContain(
+      'Browsers keep cookies per host, not per port, so the main checkout and every worktree on `localhost` share their session cookies.',
+    );
     const agents = readFileSync('AGENTS.md', 'utf8');
     const conventions = agents.slice(agents.indexOf('## Conventions'));
     expect(conventions).toContain('(docs/conventions/worktrees.md)');
@@ -119,9 +171,14 @@ describe('docs', () => {
 
   it('ADR 0018 records the options and is linked', () => {
     const adr = readFileSync('docs/adr/0018-a-database-per-worktree.md', 'utf8');
-    expect(adr).toMatch(/share/i);
-    expect(adr).toContain('.worktreeinclude');
-    expect(adr).toMatch(/## Decision/);
+    const alternatives = adr.slice(
+      adr.indexOf('## Alternatives considered'),
+      adr.indexOf('## Consequences'),
+    );
+    expect(alternatives).toContain('**Share the `fairy` dev database across worktrees.**');
+    expect(alternatives).toContain("**Claude Code's `.worktreeinclude`.**");
+    const decision = adr.slice(adr.indexOf('## Decision'), adr.indexOf('## Alternatives'));
+    expect(decision).toContain('its own dev and end-to-end databases');
     expect(readFileSync('docs/adr/README.md', 'utf8')).toContain(
       '(0018-a-database-per-worktree.md)',
     );

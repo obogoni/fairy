@@ -179,12 +179,16 @@ async function remove(branch: string): Promise<void> {
   }
   const env = readEnv(join(target, '.env'));
   const admin = adminUrl(Object.keys(env).length > 0 ? env : readEnv(join(main, '.env')));
-  // Without --force, git refuses a worktree with changes, and the databases stay with it.
-  const removed = spawnSync('git', ['worktree', 'remove', target], { cwd: main, stdio: 'inherit' });
-  if (removed.status !== 0) {
-    throw new Refused(`git kept ${target}: commit or discard its changes first`);
-  }
+  // Connected first, so a Postgres that is down leaves the worktree and its databases together.
   await withAdmin(admin, async (client) => {
+    // Without --force, git refuses a worktree with changes, and the databases stay with it.
+    const removed = spawnSync('git', ['worktree', 'remove', target], {
+      cwd: main,
+      stdio: 'inherit',
+    });
+    if (removed.status !== 0) {
+      throw new Refused(`git kept ${target}: commit or discard its changes first`);
+    }
     for (const database of [names.database, names.e2eDatabase]) {
       await client.query(`drop database if exists ${database} with (force)`);
     }

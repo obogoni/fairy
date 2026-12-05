@@ -15,7 +15,7 @@ and its own end-to-end port and database, sharing the one compose Postgres and m
 worktree remove <branch>` takes all of it away again. The main checkout and CI keep today's
 defaults.
 
-14 checks in 4 slices · 0 one-way doors · 0 open, of which 0 block
+20 checks in 4 slices · 0 one-way doors · 0 open, of which 0 block
 
 ## Checks
 
@@ -38,6 +38,13 @@ Proof: run unit | ✓ tests/repo/worktree.test.ts > a key already in the source 
 
 **C5** - The end-to-end port and database come from the shell first, then `.env`, then `3100` and `fairy_e2e`: no setting gives `3100`/`fairy_e2e`; `.env` with `E2E_PORT=3105` and `E2E_DATABASE=fairy_e2e_wt_a` gives those; the shell's `E2E_PORT=3200` beats `.env`'s `3105`
 Proof: run unit | ✓ tests/repo/worktree.test.ts > the e2e port and database come from the shell, then .env, then the defaults
+
+**C19** - An empty value counts as unset: shell `E2E_PORT=` and `E2E_DATABASE=` fall through to `.env`'s `3105` and `fairy_e2e_wt_a`, and empty values in `.env` to `3100` and `fairy_e2e`; the same for `PORT` and `VITE_PORT`
+Proof: run unit | ✓ tests/repo/worktree.test.ts > an empty value counts as unset
+
+**C20** - `pnpm dev`'s ports come from the shell, then `.env`, then `3000` and `5173`: `.env` `PORT=3004` `VITE_PORT=5177` gives those; shell `PORT=3300` `VITE_PORT=5300` beats them; each key falls back on its own; and the Vite config takes its port and proxy target from that rule
+Proof: run unit | ✓ tests/repo/worktree.test.ts > the dev ports come from the shell, then .env, then 3000 and 5173
+Proof: run unit | ✓ tests/repo/worktree.test.ts > the Vite config takes its port and proxy target from devPorts
 
 ### S3 - `pnpm worktree`
 
@@ -62,6 +69,18 @@ Proof: `scripts/test-worktree.sh rollback`
 **C14** - When a migration fails after the worktree and its database exist, `add proof/c14` exits 1 and rolls back: no `../fairy-proof-c14` directory, no `proof/c14` branch, no worktree registered, no `fairy_wt_proof_c14` database
 Proof: `scripts/test-worktree.sh rollback-migrate`
 
+**C15** - When Postgres can't be reached, `remove proof/c15` exits 1 and keeps the directory and `fairy_wt_proof_c15`; once Postgres answers, `remove` takes both
+Proof: `scripts/test-worktree.sh remove-offline`
+
+**C16** - When `add` of a branch that already existed fails and rolls back, the branch is kept at the commit it had
+Proof: `scripts/test-worktree.sh rollback-existing`
+
+**C17** - `add proof/c17` of a branch that exists only as `origin/proof/c17` checks out a local `proof/c17` at that commit, tracking `origin/proof/c17`
+Proof: `scripts/test-worktree.sh add-remote`
+
+**C18** - `remove` of a worktree whose `.env` is gone drops its database with the main checkout's credentials, exit 0
+Proof: `scripts/test-worktree.sh remove-no-env`
+
 ### S4 - Documented
 
 **C12** - `docs/conventions/worktrees.md` names `pnpm worktree add` and `pnpm worktree remove`, the slot's ports (`3000 + slot`, `5173 + slot`, `3100 + slot`), the databases `fairy_wt_<slug>` and `fairy_e2e_wt_<slug>`, and that sessions share cookies across ports on `localhost`; `AGENTS.md` links it under Conventions
@@ -76,6 +95,9 @@ Proof: run unit | ✓ tests/repo/worktree.test.ts > ADR 0018 records the options
 | --- | --- | --- |
 | collisions from the ticket (5) | `.env` C3 C6 · dev ports C3 C7 · compose project C3 · dev database C3 C6 · e2e port and database C5 C8 | - |
 | subcommands (3) | `add` C6 · `remove` C9 · unknown C10 | - |
+| where `add` finds the branch (3) | local C16 · `origin` only C17 · new from `main` C6 | - |
+| where `remove` finds credentials (2) | worktree `.env` C9 · main checkout `.env` C18 | - |
+| dev ports sources (3) | shell C20 · `.env` C20 C7 · default C20 | - |
 | keys written to the worktree `.env` (10) | `PORT` C3 · `VITE_PORT` C3 · `PUBLIC_URL` C3 · `E2E_PORT` C3 · `E2E_DATABASE` C3 · `COMPOSE_PROJECT_NAME` C3 · `WORKTREE_SLOT` C3 · `DATABASE_URL` C3 · `DATABASE_OWNER_URL` C3 · `DATABASE_ADMIN_URL` C3 | - |
 | e2e settings sources (3) | shell C5 · `.env` C5 · default C5 | - |
 | slug rule (4 examples) | slash and case C1 · over 40 C1 · no letter or digit C1 · directory and database names C1 | - |
@@ -83,13 +105,13 @@ Proof: run unit | ✓ tests/repo/worktree.test.ts > ADR 0018 records the options
 
 ## Swept
 
-- validation: C1, C10
-- failure modes: C11, C14
+- validation: C1, C10, C19
+- failure modes: C11, C14, C15, C16
 - idempotency: C10
 - authorization: n/a - a local developer command; it uses the local Postgres superuser from `.env`, as `pnpm db:migrate` already does
 - concurrency: C7, C8
 - data lifecycle: C9
-- dependency failure: C11
+- dependency failure: C11, C15
 - state transitions: C9, C10
 - observability: n/a - a local command; it prints each step and the error that stopped it
 
@@ -101,6 +123,6 @@ Proof: run unit | ✓ tests/repo/worktree.test.ts > ADR 0018 records the options
 ## Handoff
 
 - **Settled mid-build:** none
-- **Dispatched:** none
-- **Boundary:** none yet
-- **Abandoned:** none
+- **Dispatched:** Verifier at `7d53d49` - returned, FAIL with 8 findings; C15-C20 appended for them
+- **Boundary:** C1-C14 closed at `7d53d49`
+- **Abandoned:** branching new worktrees from a bare `main`: in a clone without a local `main`, git checked out `main` instead of creating the branch; now `--no-track` from `main` or `origin/main`

@@ -3,8 +3,9 @@
 # compose Postgres and mock issuer. Its worktrees and databases are named proof-*, and the clone
 # and everything it made are removed at the end.
 # Usage: scripts/test-worktree.sh add | dev | e2e | remove | refuse | rollback | rollback-migrate
+#        | rollback-existing | add-remote | remove-offline | remove-no-env
 set -euo pipefail
-scenario="${1:?usage: scripts/test-worktree.sh add|dev|e2e|remove|refuse|rollback|rollback-migrate}"
+scenario="${1:?usage: scripts/test-worktree.sh <scenario>, see the header}"
 repo="$(git rev-parse --show-toplevel)"
 work="$(mktemp -d)"
 clone="$work/fairy"
@@ -163,6 +164,57 @@ case "$scenario" in
     [[ "$(git worktree list --porcelain | grep -c '^worktree ')" == 1 ]] || die "worktree still registered"
     [[ -z "$(sql "select 1 from pg_database where datname = 'fairy_wt_${slug//-/_}'")" ]] || die "database left behind"
     echo "$scenario: nothing left behind"
+    ;;
+
+  remove-offline)
+    wt add proof/c15
+    dir="$work/fairy-proof-c15"
+    cp "$dir/.env" "$work/env.saved"
+    sed -i 's/localhost:5432/localhost:1/g' "$dir/.env"
+    status=0
+    wt remove proof/c15 || status=$?
+    [[ $status == 1 ]] || die "remove with Postgres down exited $status, not 1"
+    [[ -d "$dir" ]] || die "directory was removed though its database could not be dropped"
+    [[ -n "$(sql "select 1 from pg_database where datname = 'fairy_wt_proof_c15'")" ]] || die "database is gone"
+    cp "$work/env.saved" "$dir/.env"
+    wt remove proof/c15
+    [[ ! -e "$dir" ]] || die "second remove left the directory"
+    [[ -z "$(sql "select 1 from pg_database where datname = 'fairy_wt_proof_c15'")" ]] || die "second remove left the database"
+    echo "remove-offline: kept everything, then removed it once Postgres answered"
+    ;;
+
+  rollback-existing)
+    printf -- '-- migrate:up\nselect no_such_function();\n\n-- migrate:down\n' \
+      >db/migrations/99999999999999_proof_fails.sql
+    git add db/migrations && git -c user.name=proof -c user.email=proof@example.invalid commit -qm 'failing migration'
+    git branch proof/c16
+    before="$(git rev-parse proof/c16)"
+    status=0
+    wt add proof/c16 || status=$?
+    [[ $status == 1 ]] || die "add exited $status, not 1"
+    [[ ! -e "$work/fairy-proof-c16" ]] || die "directory left behind"
+    [[ "$(git rev-parse proof/c16 2>/dev/null)" == "$before" ]] || die "branch proof/c16 was deleted or moved"
+    echo "rollback-existing: the branch that existed before is kept"
+    ;;
+
+  add-remote)
+    # A branch only on origin, as after someone else pushed it.
+    git update-ref refs/remotes/origin/proof/c17 HEAD
+    wt add proof/c17
+    dir="$work/fairy-proof-c17"
+    [[ "$(git -C "$dir" branch --show-current)" == proof/c17 ]] || die "wrong branch"
+    [[ "$(git rev-parse --abbrev-ref proof/c17@{upstream})" == origin/proof/c17 ]] || die "does not track origin/proof/c17"
+    [[ "$(git rev-parse proof/c17)" == "$(git rev-parse origin/proof/c17)" ]] || die "not at origin/proof/c17"
+    echo "add-remote: proof/c17 tracks origin/proof/c17"
+    ;;
+
+  remove-no-env)
+    wt add proof/c18
+    rm "$work/fairy-proof-c18/.env"
+    wt remove proof/c18
+    [[ ! -e "$work/fairy-proof-c18" ]] || die "directory still there"
+    [[ -z "$(sql "select 1 from pg_database where datname = 'fairy_wt_proof_c18'")" ]] || die "database still there"
+    echo "remove-no-env: dropped with the main checkout's credentials"
     ;;
 
   *)
