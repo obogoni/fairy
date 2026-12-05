@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 44,
+  "next_id": 49,
   "lessons": [
     {
       "id": "L-001",
@@ -778,6 +778,96 @@
       ],
       "created": "2026-12-05T14:38:10Z",
       "last_seen": "2026-12-05T14:38:10Z"
+    },
+    {
+      "id": "L-044",
+      "key": "ac_gap::a command that removes several things checks every dependency postgres before removing the first so a failure leaves them together",
+      "text": "A command that removes several things checks every dependency (Postgres) before removing the first, so a failure leaves them together.",
+      "signal": "ac_gap",
+      "scope": "scripts",
+      "status": "candidate",
+      "features": [
+        "worktrees"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "scripts/worktree.mts (scripts)"
+      ],
+      "created": "2026-12-05T20:48:19Z",
+      "last_seen": "2026-12-05T20:48:19Z"
+    },
+    {
+      "id": "L-045",
+      "key": "ac_gap::every rollback guard that protects user state an existing branch gets a proof that fails without the guard",
+      "text": "Every rollback guard that protects user state (an existing branch) gets a proof that fails without the guard.",
+      "signal": "ac_gap",
+      "scope": "scripts",
+      "status": "candidate",
+      "features": [
+        "worktrees"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C16 (scripts)"
+      ],
+      "created": "2026-12-05T20:48:19Z",
+      "last_seen": "2026-12-05T20:48:19Z"
+    },
+    {
+      "id": "L-046",
+      "key": "weak_test::a proof that a ref lands on a commit uses a commit no other path would produce never head or main",
+      "text": "A proof that a ref lands on a commit uses a commit no other path would produce, never HEAD or main.",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "worktrees"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C17 (tests)"
+      ],
+      "created": "2026-12-05T20:48:19Z",
+      "last_seen": "2026-12-05T20:48:19Z"
+    },
+    {
+      "id": "L-047",
+      "key": "weak_test::a doc check asserts the sentence that holds the claim not a keyword another sentence also matches",
+      "text": "A doc check asserts the sentence that holds the claim, not a keyword another sentence also matches.",
+      "signal": "weak_test",
+      "scope": "docs",
+      "status": "candidate",
+      "features": [
+        "worktrees"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C12 (docs)"
+      ],
+      "created": "2026-12-05T20:48:19Z",
+      "last_seen": "2026-12-05T20:48:19Z"
+    },
+    {
+      "id": "L-048",
+      "key": "ac_gap::env precedence treats an empty value as unset lets an empty shell var win",
+      "text": "Env precedence treats an empty value as unset; ?? lets an empty shell var win.",
+      "signal": "ac_gap",
+      "scope": "config",
+      "status": "candidate",
+      "features": [
+        "worktrees"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "scripts/worktree-env.ts (config)"
+      ],
+      "created": "2026-12-05T20:48:19Z",
+      "last_seen": "2026-12-05T20:48:19Z"
     }
   ]
 }
