@@ -233,8 +233,8 @@ What needs somebody before this ships, each with an owner.
 |---|---|---|---|
 | Zero retention from Anthropic, and the standard retention without it. Even with zero retention, flagged inputs may be kept up to 2 years | pending with obogoni: ask Anthropic sales, and read the commercial retention policy | go-live of every slice | [Assistant](#assistant) |
 | ADR 0016, and Anthropic in the dentist's terms and the international transfer | pending with obogoni, with go-live's legal items (#11) | go-live of every slice | [Assistant](#assistant) |
-| Screens: message box, conversation, question choices, proposal hand-off, choosing an appointment, attaching a screenshot, assistant unavailable, share landing | needs design | the spec of Message box, Move and cancel, Screenshots, Share target | [Message box](#message-box) |
-| Whether WhatsApp on Android shares one text message to another app, and what arrives | spike | the spec of Share target | [Share target](#share-target) |
+| Screens: message box, conversation, question choices, proposal hand-off, choosing an appointment, attaching a screenshot, assistant unavailable, share landing | needs design (#39) | the spec of Message box, Move and cancel, Screenshots, Share target | [Message box](#message-box) |
+| Whether WhatsApp on Android shares one text message to another app, and what arrives | spike (#40) | the spec of Share target | [Share target](#share-target) |
 | Requests arriving mostly on WhatsApp is obogoni's account, not observed | pending with obogoni: ask the pilot dentist | nothing; the review reads it | [Context and problem](#context-and-problem) |
 | The workspace spend limit was seen in Anthropic's API reference, not in the Console | not verified: obogoni checks in the Console | go-live of every slice | [Assistant](#assistant) |
 
