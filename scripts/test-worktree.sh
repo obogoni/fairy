@@ -18,7 +18,7 @@ sql() {
 cleanup() {
   for pid in "${pids[@]}"; do kill -- "-$pid" 2>/dev/null || true; done
   if [[ -d "$clone" ]]; then
-    git -C "$clone" worktree list --porcelain | sed -n 's/^worktree //p' | grep -v "^$clone\$" |
+    git -C "$clone" worktree list --porcelain | sed -n 's/^worktree //p' | { grep -v "^$clone\$" || true; } |
       while read -r path; do git -C "$clone" worktree remove --force "$path" || true; done
   fi
   for db in $(sql "select datname from pg_database where datname like 'fairy\_wt\_proof\_%' or datname like 'fairy\_e2e\_wt\_proof\_%'"); do
