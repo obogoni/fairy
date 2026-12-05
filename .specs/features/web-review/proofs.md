@@ -1,6 +1,6 @@
 # web-review proofs
 
-**HEAD**: 7e5245f
+**HEAD**: dda3713
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 50 pass, 0 fail
@@ -63,28 +63,28 @@
 `Run unit` - exit 0
 
 ```
- ✓ |unit| src/shared/appointment.test.ts > normalisePhone keeps 10 or 11 digits with an area code 4ms
- ✓ |unit| src/shared/appointment.test.ts > updateAppointmentRequestSchema takes either every field or a status 8ms
- ✓ |unit| src/shared/appointment.test.ts > appointmentsQuerySchema takes status=cancelled only 1ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 3308ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/ 58ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses common importing a slice 27ms
+ ✓ |unit| src/shared/workplace.test.ts > normaliseTypedName drops control characters and keeps tabs as spaces 0ms
+ ✓ |unit| src/client/common/queries.test.ts > the agenda's reads refetch on mount, on visibility and offline, and session and active workplaces keep the defaults 5ms
+ ✓ |unit| src/client/features/workplace/settings-options.test.ts > settings options map each label to its stored value 4ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 3489ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/ 68ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses common importing a slice 28ms
  ✓ |unit| tests/repo/client-layout.test.ts > the conventions state the slice rule and where query options live 0ms
 
  Test Files  27 passed (27)
       Tests  94 passed (94)
-   Start at  11:29:21
-   Duration  3.83s (tests 64%, import 26%, transform 6%, worker 3%)
+   Start at  11:32:54
+   Duration  4.06s (tests 67%, import 25%, transform 4%, worker 3%)
 
     Isolate  27 workers spawned · ~208ms startup each (spawn + environment, per file)
-             at least ~303ms faster with isolate: false — reuses workers across files instead of one per file
+             at least ~302ms faster with isolate: false — reuses workers across files instead of one per file
 ```
 
 `Run e2e` - exit 0
 
 ```
-  ✓  257 [desktop] › tests/e2e/appointment.spec.ts:687:1 › signing in again brings the form back for the same dentist (3.0s)
-  ✓  260 [desktop] › tests/e2e/workplace.spec.ts:425:1 › a failed setting goes back and says so (956ms)
+  ✓  256 [desktop] › tests/e2e/appointment.spec.ts:687:1 › signing in again brings the form back for the same dentist (3.0s)
+  ✓  260 [desktop] › tests/e2e/workplace.spec.ts:425:1 › a failed setting goes back and says so (855ms)
   ✓  261 [desktop] › tests/e2e/appointment.spec.ts:737:1 › another dentist signing in in the tab gets an empty form (1.8s)
   ✓  262 [desktop] › tests/e2e/appointment.spec.ts:757:1 › Sair de todos os aparelhos forgets the draft (1.1s)
 
@@ -94,8 +94,8 @@
  Container fairy-db-1 Running 
  Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
- Container fairy-oidc-1 Healthy 
  Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Healthy 
 $ nest build && vite build --config vite.config.mts
 [WebServer] $ dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schema --wait up --strict
 ```
@@ -103,14 +103,14 @@ $ nest build && vite build --config vite.config.mts
 `Run int` - exit 0
 
 ```
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 36ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > a web manifest under /assets/app/ is served as application/manifest+json 5ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 3ms
+ ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: validation errors list paths and codes without values 6ms
+ ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: other client errors answer bad_request, malformed JSON validation_error 10ms
+ ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: unknown routes answer 404 not_found 3ms
 
  Test Files  15 passed (15)
       Tests  124 passed (124)
-   Start at  11:30:48
-   Duration  24.86s (tests 65%, import 34%, transform 1%)
+   Start at  11:34:18
+   Duration  27.62s (tests 63%, import 36%, transform 1%)
 
  Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
@@ -170,6 +170,6 @@ RUN  v5.1.1 /home/obogoni/projects/fairy
 
  Test Files  3 passed (3)
       Tests  9 passed (9)
-   Start at  11:31:25
-   Duration  195ms (import 65%, tests 16%, transform 11%, worker 7%)
+   Start at  11:35:00
+   Duration  236ms (import 67%, tests 13%, transform 12%, worker 8%)
 ```
