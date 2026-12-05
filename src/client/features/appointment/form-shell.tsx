@@ -1,4 +1,4 @@
-import { type ReactNode, type SubmitEvent, useRef, useState } from 'react';
+import { type ReactNode, type SubmitEvent, useState } from 'react';
 import {
   type Appointment,
   type bookingDurations,
@@ -6,13 +6,14 @@ import {
   normalisePhone,
 } from '../../../shared/appointment.js';
 import type { Workplace } from '../../../shared/workplace.js';
+import type { ChangeOutcome } from '../../common/appointments.js';
+import { useShowBackdrop } from '../../common/backdrop.js';
 import { CloseMark } from '../../common/brand.js';
-import { Agenda } from '../agenda/agenda-page.js';
-import { type Target, useIsDesktop } from '../agenda/use-agenda.js';
-import type { ChangeOutcome, SaveOutcome } from './api.js';
+import { formatPhone, formDay } from '../../common/format.js';
+import { NotConfirmedSheet, OverlapSheet, SessionEndedSheet } from '../../common/sheets.js';
+import { useSingleFlight } from '../../common/single-flight.js';
+import type { SaveOutcome } from './api.js';
 import type { Fields } from './fields.js';
-import { formatPhone, formDay } from './format.js';
-import { NotConfirmedSheet, OverlapSheet, SessionEndedSheet } from './sheets.js';
 
 export type FormPhase =
   | { name: 'editing' }
@@ -57,21 +58,15 @@ export function useFormSend({
 }) {
   const [phase, setPhase] = useState<FormPhase>({ name: 'editing' });
   const [refused, setRefused] = useState(false);
-  // A double tap reaches the handler twice before the disabled state renders.
-  const sending = useRef(false);
+  const once = useSingleFlight();
 
-  async function send(overlapConfirmed: boolean) {
-    if (sending.current) {
-      return;
-    }
-    sending.current = true;
+  async function sendOnce(overlapConfirmed: boolean) {
     setRefused(false);
     setPhase((current) => ({
       name: 'saving',
       over: current.name === 'saving' ? current.over : current,
     }));
     const outcome = await save(overlapConfirmed);
-    sending.current = false;
     switch (outcome.kind) {
       case 'overlap':
         setPhase({ name: 'overlap', collisions: outcome.collisions });
@@ -96,17 +91,21 @@ export function useFormSend({
     }
   }
 
+  function send(overlapConfirmed: boolean) {
+    void once(() => sendOnce(overlapConfirmed));
+  }
+
   return {
     saving: phase.name === 'saving',
     /** The phase on screen: while saving, the one the save was sent from. */
     shown: phase.name === 'saving' ? phase.over : phase,
     refused,
-    send: (overlapConfirmed: boolean) => void send(overlapConfirmed),
+    send,
     /** Validates first; nothing is sent while a save is in flight or a field is wrong. */
     submit: (event: SubmitEvent, valid: () => boolean) => {
       event.preventDefault();
-      if (!sending.current && valid()) {
-        void send(false);
+      if (valid()) {
+        send(false);
       }
     },
     back: () => {
@@ -124,7 +123,6 @@ export type FormSend = ReturnType<typeof useFormSend>;
 export function FormShell({
   titleId,
   title,
-  backdrop,
   form,
   today,
   workplaces,
@@ -139,8 +137,6 @@ export function FormShell({
 }: {
   titleId: string;
   title: string;
-  /** The agenda page behind the dialog on the desktop. */
-  backdrop: Target;
   form: Fields;
   today: string;
   /** Every workplace, archived ones included: an overlap may be at an archived place. */
@@ -156,7 +152,7 @@ export function FormShell({
   /** The fields. */
   children: ReactNode;
 }) {
-  const desktop = useIsDesktop();
+  useShowBackdrop();
   const { shown, saving } = send;
 
   let sheet: ReactNode = null;
@@ -190,70 +186,63 @@ export function FormShell({
   }
 
   return (
-    <div className="booking">
-      {desktop ? (
-        <div className="booking__backdrop" aria-hidden="true" inert>
-          <Agenda target={backdrop} />
-        </div>
-      ) : null}
-      <div className={sheet === null ? 'booking__layer' : 'booking__layer booking__layer--sheet'}>
-        {sheet === null ? (
-          <form
-            className="booking__form"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            onSubmit={onSubmit}
-            noValidate
-          >
-            <div className="booking__fields">
-              <div className="booking__head">
-                <h1 id={titleId} className="booking__title">
-                  {title}
-                </h1>
-                <button
-                  type="button"
-                  className="booking__close"
-                  aria-label="Fechar"
-                  onClick={onClose}
-                >
-                  <CloseMark />
-                </button>
-              </div>
-              {children}
-            </div>
-
-            <div className="booking__footer">
-              {summary === null ? null : <p className="booking__summary">{summary}</p>}
-              {send.refused ? (
-                <p role="alert" className="error booking__refused">
-                  Não foi possível salvar. Confira os campos.
-                </p>
-              ) : null}
-              <button type="submit" className="button button--primary" disabled={saving}>
-                {submitLabel}
+    <div className={sheet === null ? 'booking__layer' : 'booking__layer booking__layer--sheet'}>
+      {sheet === null ? (
+        <form
+          className="booking__form"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          onSubmit={onSubmit}
+          noValidate
+        >
+          <div className="booking__fields">
+            <div className="booking__head">
+              <h1 id={titleId} className="booking__title">
+                {title}
+              </h1>
+              <button
+                type="button"
+                className="booking__close"
+                aria-label="Fechar"
+                onClick={onClose}
+              >
+                <CloseMark />
               </button>
             </div>
-          </form>
-        ) : (
-          <>
-            <div className="booking__compact" aria-hidden="true">
-              <p className="booking__title">{title}</p>
-              <div className="booking__box">{form.patientName}</div>
-              <div className="booking__box">
-                {normalisePhone(form.patientPhone)
-                  ? formatPhone(form.patientPhone.replace(/\D/g, ''))
-                  : ''}
-              </div>
-              <div className="booking__box">
-                {formDay(form.day, today)} · {form.localStart} · {form.durationMinutes} min
-              </div>
+            {children}
+          </div>
+
+          <div className="booking__footer">
+            {summary === null ? null : <p className="booking__summary">{summary}</p>}
+            {send.refused ? (
+              <p role="alert" className="error booking__refused">
+                Não foi possível salvar. Confira os campos.
+              </p>
+            ) : null}
+            <button type="submit" className="button button--primary" disabled={saving}>
+              {submitLabel}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <div className="booking__compact" aria-hidden="true">
+            <p className="booking__title">{title}</p>
+            <div className="booking__box">{form.patientName}</div>
+            <div className="booking__box">
+              {normalisePhone(form.patientPhone)
+                ? formatPhone(form.patientPhone.replace(/\D/g, ''))
+                : ''}
             </div>
-            <div className="booking__dim" />
-            {sheet}
-          </>
-        )}
-      </div>
+            <div className="booking__box">
+              {formDay(form.day, today)} · {form.localStart} · {form.durationMinutes} min
+            </div>
+          </div>
+          <div className="booking__dim" />
+          {sheet}
+        </>
+      )}
     </div>
   );
 }

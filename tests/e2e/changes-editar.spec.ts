@@ -17,6 +17,7 @@ import {
   isDesktop,
   nameFirstWorkplace,
   newIdentity,
+  desktopOnly,
   phoneOnly,
   pinClock,
   seed,
@@ -437,4 +438,33 @@ test('an archived place stays selectable for its own appointment only', async ({
   await expect(page).toHaveURL(new RegExp(`/consulta/${id}\\?dia=${MONDAY}$`));
   await expect(consulta(page).locator('.consulta__place')).toHaveText('Odonto Centro');
   expect(await stored(id)).toMatchObject({ local_start: '12:00', workplace_id: odonto });
+});
+
+test('on the desktop a form that cannot load shows Tentar de novo in view, with no agenda behind', async ({
+  page,
+}) => {
+  desktopOnly();
+  await runClock(page, '10:20:00');
+  const { ids } = await monday(page, null);
+  const id = ids['Juliana Rocha'] ?? '';
+  const reads = '**/appointments?*';
+  await page.route(reads, async (route: Route) => {
+    await route.fulfill({
+      status: 503,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ type: 'service_unavailable', title: 'Unavailable', status: 503 }),
+    });
+  });
+  await page.goto(editPathOf(id, MONDAY));
+
+  const retry = page.getByRole('button', { name: 'Tentar de novo' });
+  await expect(retry).toBeInViewport();
+  await expect(page.locator('.booking__backdrop')).toHaveCount(0);
+
+  await page.unroute(reads);
+  await retry.click();
+  await editShown(page);
+  const behind = page.locator('.booking__backdrop');
+  await expect(behind).toHaveAttribute('aria-hidden', 'true');
+  await expect(behind).toHaveAttribute('inert', '');
 });

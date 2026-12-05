@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { forgetBooking } from '../appointment/draft.js';
-import { AgendaSection } from '../workplace/agenda-section.js';
-import { fetchSettings, fetchWorkplaces, SETTINGS_KEY, WORKPLACES_KEY } from '../workplace/api.js';
-import { LoadState } from '../workplace/load-state.js';
-import { LocaisSection } from '../workplace/locais-section.js';
-import { endAllSessions, signedOut } from './api.js';
+import { ChevronMark } from '../../common/brand.js';
+import { LoadState } from '../../common/reads.js';
+import { endAllSessions, signedOut } from '../../common/session.js';
+import { settingsQuery } from '../../common/settings.js';
 import { Topbar } from '../../common/topbar.js';
+import { workplacesQuery } from '../../common/workplaces.js';
+import { AgendaSection } from './agenda-section.js';
+import { LocaisSection } from './locais-section.js';
 
 /**
  * Ajustes (captures 18 and 36): LOCAIS with "Arquivar", AGENDA and CONTA. On the desktop, the
@@ -14,26 +15,17 @@ import { Topbar } from '../../common/topbar.js';
  */
 export function AjustesPage() {
   const queryClient = useQueryClient();
-  const workplaces = useQuery({ queryKey: WORKPLACES_KEY, queryFn: fetchWorkplaces });
-  const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: fetchSettings });
+  const workplaces = useQuery(workplacesQuery());
+  const settings = useQuery(settingsQuery());
   const signOut = useMutation({
     mutationFn: endAllSessions,
     onSuccess: () => {
-      forgetBooking();
       signedOut(queryClient);
     },
   });
 
   if (workplaces.isPending || settings.isPending || workplaces.isError || settings.isError) {
-    return (
-      <LoadState
-        failed={workplaces.isError || settings.isError}
-        onRetry={() => {
-          void workplaces.refetch();
-          void settings.refetch();
-        }}
-      />
-    );
+    return <LoadState reads={[workplaces, settings]} />;
   }
 
   return (
@@ -41,19 +33,7 @@ export function AjustesPage() {
       <Topbar />
       <main className="settings">
         <Link className="back" to="/">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
+          <ChevronMark direction="left" />
           Agenda
         </Link>
         <h1 className="title title--settings">Ajustes</h1>

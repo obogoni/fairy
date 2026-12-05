@@ -2,12 +2,14 @@ import { Link } from 'react-router';
 import './cancelados.css';
 import { addDays } from '../../../shared/local-date.js';
 import { ChevronMark, InfoMark } from '../../common/brand.js';
-import { longDate } from '../appointment/format.js';
-import { OverlapSheet, SheetOverlay, TapFailure, TapRefused } from '../appointment/sheets.js';
-import { useStatusChange } from '../appointment/use-status-change.js';
-import { Failure, Loader, PlaceDot } from './parts.js';
+import { longDate } from '../../common/format.js';
+import { Place } from '../../common/place.js';
+import { stateOf } from '../../common/reads.js';
+import { OverlapSheet, SheetOverlay, TapFailure, TapRefused } from '../../common/sheets.js';
+import { AgendaWaiting } from './parts.js';
 import { canceladosPath } from './rules.js';
-import { retryAll, stateOf, useCancelledRows, type Ready } from './use-agenda.js';
+import { useCancelledRows, type Ready } from './use-agenda.js';
+import { useStatusChange } from './use-status-change.js';
 
 /**
  * Cancelados (captures 16 and 34): one day's cancelled appointments, each with "Desfazer", and
@@ -21,18 +23,7 @@ export function Cancelados({ ready, day }: { ready: Ready; day: string }) {
 
   let content;
   if (state !== 'ready' || rows.data === undefined) {
-    content =
-      state === 'failed' ? (
-        <Failure
-          onRetry={() => {
-            retryAll(reads);
-          }}
-        />
-      ) : (
-        <div className="cancelados__loading">
-          <Loader />
-        </div>
-      );
+    content = <AgendaWaiting reads={reads} at="cancelados" />;
   } else {
     content = (
       <>
@@ -52,8 +43,7 @@ export function Cancelados({ ready, day }: { ready: Ready; day: string }) {
                   <span className="cancelados__who">
                     <span className="cancelados__name">{appointment.patientName}</span>
                     <span className="cancelados__place">
-                      <PlaceDot workplace={workplace} />
-                      {workplace?.name}
+                      <Place workplace={workplace} />
                     </span>
                   </span>
                   <button

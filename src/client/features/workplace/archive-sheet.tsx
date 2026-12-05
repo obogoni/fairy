@@ -1,5 +1,5 @@
 import { ArchiveMark } from '../../common/brand.js';
-import { Sheet, SheetOverlay } from '../appointment/sheets.js';
+import { Sheet, SheetOverlay } from '../../common/sheets.js';
 import { futureLine } from './archive-text.js';
 
 /**

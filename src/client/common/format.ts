@@ -1,4 +1,4 @@
-import { addDays, weekday } from '../../../shared/local-date.js';
+import { addDays, weekday } from '../../shared/local-date.js';
 
 export const WEEKDAYS = [
   'Domingo',

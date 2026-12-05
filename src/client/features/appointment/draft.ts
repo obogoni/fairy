@@ -1,7 +1,9 @@
+import { readStored, readText, writeStored, writeText } from '../../common/tab-storage.js';
+
 /**
- * The booking form kept in this tab's sessionStorage (door 4, D4): it survives a reload and the
- * full-page sign-in, and leaves with the tab. Only for the tenant who typed it. Every read and
- * write tolerates storage being unavailable: the form then lives in memory only.
+ * The booking form kept in this tab's storage (door 4, D4): it survives a reload and the
+ * full-page sign-in, and leaves with the tab. Only for the tenant who typed it. Signing out
+ * forgets it with every other `fairy.` key.
  */
 
 export const DRAFT_KEY = 'fairy.booking-draft';
@@ -17,26 +19,6 @@ export interface Draft {
   localStart: string;
   durationMinutes: number;
   workplaceId: string | null;
-}
-
-function read(key: string): string | null {
-  try {
-    return sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string | null): void {
-  try {
-    if (value === null) {
-      sessionStorage.removeItem(key);
-    } else {
-      sessionStorage.setItem(key, value);
-    }
-  } catch {
-    // Storage refused: nothing to keep.
-  }
 }
 
 function isDraft(value: unknown): value is Draft {
@@ -55,38 +37,27 @@ function isDraft(value: unknown): value is Draft {
 
 /** The tab's draft when `tenantId` typed it; another tenant's draft is removed. */
 export function readDraft(tenantId: string): Draft | undefined {
-  const raw = read(DRAFT_KEY);
-  if (raw === null) {
-    return undefined;
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    parsed = undefined;
-  }
-  if (isDraft(parsed) && parsed.tenantId === tenantId) {
-    return parsed;
-  }
-  write(DRAFT_KEY, null);
-  return undefined;
+  return readStored(
+    DRAFT_KEY,
+    (value): value is Draft => isDraft(value) && value.tenantId === tenantId,
+  );
 }
 
 export function writeDraft(draft: Draft): void {
-  write(DRAFT_KEY, JSON.stringify(draft));
+  writeStored(DRAFT_KEY, draft);
 }
 
 export function clearDraft(): void {
-  write(DRAFT_KEY, null);
+  writeStored(DRAFT_KEY, undefined);
 }
 
 /** The workplace of the last booking saved in this tab (AD-012). */
 export function readLastWorkplace(): string | null {
-  return read(LAST_WORKPLACE_KEY);
+  return readText(LAST_WORKPLACE_KEY);
 }
 
 export function writeLastWorkplace(workplaceId: string): void {
-  write(LAST_WORKPLACE_KEY, workplaceId);
+  writeText(LAST_WORKPLACE_KEY, workplaceId);
 }
 
 /** A change typed in "Editar consulta", kept like the booking draft. */
@@ -110,34 +81,17 @@ function isEditDraft(value: unknown): value is EditDraft {
  * change to another appointment of the same tenant is left for that appointment's form.
  */
 export function readEditDraft(tenantId: string, appointmentId: string): EditDraft | undefined {
-  const raw = read(EDIT_DRAFT_KEY);
-  if (raw === null) {
-    return undefined;
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    parsed = undefined;
-  }
-  if (!isEditDraft(parsed) || parsed.tenantId !== tenantId) {
-    write(EDIT_DRAFT_KEY, null);
-    return undefined;
-  }
-  return parsed.appointmentId === appointmentId ? parsed : undefined;
+  const draft = readStored(
+    EDIT_DRAFT_KEY,
+    (value): value is EditDraft => isEditDraft(value) && value.tenantId === tenantId,
+  );
+  return draft?.appointmentId === appointmentId ? draft : undefined;
 }
 
 export function writeEditDraft(draft: EditDraft): void {
-  write(EDIT_DRAFT_KEY, JSON.stringify(draft));
+  writeStored(EDIT_DRAFT_KEY, draft);
 }
 
 export function clearEditDraft(): void {
-  write(EDIT_DRAFT_KEY, null);
-}
-
-/** Signing out in this tab forgets the forms and the remembered workplace. */
-export function forgetBooking(): void {
-  write(DRAFT_KEY, null);
-  write(EDIT_DRAFT_KEY, null);
-  write(LAST_WORKPLACE_KEY, null);
+  writeStored(EDIT_DRAFT_KEY, undefined);
 }

@@ -1,26 +1,21 @@
 import { type ReactNode, useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import type { Appointment } from '../../../shared/appointment.js';
-import { addDays, parseDay } from '../../../shared/local-date.js';
-import {
-  ChatMark,
-  ChevronMark,
-  PhoneMark,
-  PlusMark,
-  SettingsMark,
-  ToothMark,
-} from '../../common/brand.js';
-import { longDate } from '../appointment/format.js';
+import { parseDay } from '../../../shared/local-date.js';
+import { ChevronMark, PlusMark, SettingsMark, ToothMark } from '../../common/brand.js';
+import { longDate } from '../../common/format.js';
+import { appointmentPath } from '../../common/paths.js';
+import { Place, PlaceDot } from '../../common/place.js';
+import { stateOf } from '../../common/reads.js';
 import { Cancelados } from './cancelados.js';
 import {
+  AgendaWaiting,
   Consulta,
+  ContactLinks,
   DayOver,
-  Failure,
   FaltouTag,
   FreeDay,
-  Loader,
   NextLine,
-  PlaceDot,
   TodayCard,
   UpdatedAt,
   useBookingOrigin,
@@ -28,27 +23,23 @@ import {
   type Workplaces,
 } from './parts.js';
 import {
-  appointmentPath,
   canceladosPath,
   cancelledLabel,
-  contactLinks,
   earlierLine,
   hojeView,
   weekDays,
   weekLabel,
   weekOf,
+  weekSteps,
 } from './rules.js';
 import { CancelledMessage } from './toast-view.js';
 import {
-  retryAll,
-  stateOf,
   useCancelledRows,
   useDayRows,
   useHojeRows,
   useWeekRows,
   type Base,
   type Ready,
-  type ReadState,
   type Target,
 } from './use-agenda.js';
 
@@ -108,27 +99,12 @@ function Shell({
   );
 }
 
-function State({ state, onRetry }: { state: Exclude<ReadState, 'ready'>; onRetry: () => void }) {
-  return state === 'failed' ? (
-    <Failure onRetry={onRetry} />
-  ) : (
-    <div className="agenda__loading">
-      <Loader />
-    </div>
-  );
-}
-
 /** The phone before the settings and workplaces are read, or when they could not be. */
 export function PhoneWaiting({ target, base }: { target: Target; base: Base }) {
-  const state = stateOf(base.reads);
-  const waiting = state === 'ready' ? 'loading' : state;
-  const retry = () => {
-    retryAll(base.reads);
-  };
   if (target.view === 'consulta' || target.view === 'cancelados') {
     return (
       <main className="consulta">
-        <State state={waiting} onRetry={retry} />
+        <AgendaWaiting reads={base.reads} at="phone" />
       </main>
     );
   }
@@ -142,7 +118,7 @@ export function PhoneWaiting({ target, base }: { target: Target; base: Base }) {
         : weekLabel(weekOf(target.de, base.now.day));
   return (
     <Shell title={hoje ? 'Hoje' : 'Semana'} line={line} tab={hoje ? 'hoje' : 'semana'}>
-      <State state={waiting} onRetry={retry} />
+      <AgendaWaiting reads={base.reads} at="phone" />
     </Shell>
   );
 }
@@ -198,7 +174,7 @@ function Row({
   ended?: boolean;
 }) {
   const workplace = workplaces.get(appointment.workplaceId);
-  const links = appointment.patientPhone === null ? null : contactLinks(appointment.patientPhone);
+  const phone = appointment.patientPhone;
   return (
     <li className={ended === true ? 'row row--ended' : 'row'}>
       <span className="row__time">{appointment.localStart}</span>
@@ -207,31 +183,13 @@ function Row({
           {appointment.patientName}
         </Link>
         <span className="row__place">
-          <PlaceDot workplace={workplace} />
-          {workplace?.name}
-          {links === null ? ' · sem telefone' : null}
+          <Place workplace={workplace} />
+          {phone === null ? ' · sem telefone' : null}
         </span>
       </span>
       <FaltouTag appointment={appointment} />
-      {links === null ? null : (
-        <>
-          <a
-            className="row__contact"
-            href={links.tel}
-            aria-label={`Ligar para ${appointment.patientName}`}
-          >
-            <PhoneMark />
-          </a>
-          <a
-            className="row__contact"
-            href={links.whatsapp}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Abrir WhatsApp de ${appointment.patientName}`}
-          >
-            <ChatMark />
-          </a>
-        </>
+      {phone === null ? null : (
+        <ContactLinks name={appointment.patientName} phone={phone} look="row" />
       )}
     </li>
   );
@@ -274,14 +232,7 @@ function Hoje({ ready }: { ready: Ready }) {
   const state = stateOf(reads);
   let content;
   if (state !== 'ready' || rows.data === undefined) {
-    content = (
-      <State
-        state={state === 'failed' ? 'failed' : 'loading'}
-        onRetry={() => {
-          retryAll(reads);
-        }}
-      />
-    );
+    content = <AgendaWaiting reads={reads} at="phone" />;
   } else {
     const view = hojeView(rows.data, now);
     const after = (
@@ -342,14 +293,7 @@ function Semana({ ready, de }: { ready: Ready; de: string | null }) {
   const state = stateOf(reads);
   let content;
   if (state !== 'ready' || rows.data === undefined) {
-    content = (
-      <State
-        state={state === 'failed' ? 'failed' : 'loading'}
-        onRetry={() => {
-          retryAll(reads);
-        }}
-      />
-    );
+    content = <AgendaWaiting reads={reads} at="phone" />;
   } else {
     content = (
       <>
@@ -413,20 +357,13 @@ function Semana({ ready, de }: { ready: Ready; de: string | null }) {
 
 /** "Semana anterior" and "Próxima semana": 7 days at a time, at `/semana?de=<Monday>`. */
 function WeekSteps({ monday }: { monday: string }) {
+  const steps = weekSteps(monday);
   return (
     <div className="steps">
-      <Link
-        className="steps__step"
-        to={`/semana?de=${addDays(monday, -7)}`}
-        aria-label="Semana anterior"
-      >
+      <Link className="steps__step" to={steps.previous} aria-label="Semana anterior">
         <ChevronMark direction="left" />
       </Link>
-      <Link
-        className="steps__step"
-        to={`/semana?de=${addDays(monday, 7)}`}
-        aria-label="Próxima semana"
-      >
+      <Link className="steps__step" to={steps.next} aria-label="Próxima semana">
         <ChevronMark direction="right" />
       </Link>
     </div>
@@ -451,12 +388,7 @@ function ConsultaOfDay({ ready, id, dia }: { ready: Ready; id: string; dia: stri
   return (
     <main className="consulta">
       {state !== 'ready' || rows.data === undefined ? (
-        <State
-          state={state === 'failed' ? 'failed' : 'loading'}
-          onRetry={() => {
-            retryAll(reads);
-          }}
-        />
+        <AgendaWaiting reads={reads} at="phone" />
       ) : (
         <Consulta
           appointment={rows.data.find((a) => a.id === id && a.localDate === dia)}

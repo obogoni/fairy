@@ -5,23 +5,17 @@ import type { Appointment } from '../../../shared/appointment.js';
 import { parseDay, todayIn } from '../../../shared/local-date.js';
 import './appointment.css';
 import type { Workplace } from '../../../shared/workplace.js';
-import { readAppointments } from '../agenda/api.js';
-import { appointmentPath, editPath } from '../agenda/rules.js';
-import { fetchSession, SESSION_KEY } from '../tenant/api.js';
-import {
-  activeOnly,
-  ALL_WORKPLACES_KEY,
-  fetchAllWorkplaces,
-  fetchSettings,
-  SETTINGS_KEY,
-  WORKPLACES_KEY,
-} from '../workplace/api.js';
-import { LoadState } from '../workplace/load-state.js';
-import { APPOINTMENTS_KEY, rangeKey, saveChange, storeChanged } from './api.js';
+import { APPOINTMENTS_KEY, appointmentsQuery, storeChanged } from '../../common/appointments.js';
+import { changeLine, editDay, formatPhone } from '../../common/format.js';
+import { appointmentPath, editPath } from '../../common/paths.js';
+import { LoadState } from '../../common/reads.js';
+import { sessionQuery } from '../../common/session.js';
+import { settingsQuery } from '../../common/settings.js';
+import { activeOnly, allWorkplacesQuery, WORKPLACES_KEY } from '../../common/workplaces.js';
+import { saveChange } from './api.js';
 import { clearEditDraft, readEditDraft, writeEditDraft } from './draft.js';
 import { AppointmentFields, type Errors, type Fields, validate } from './fields.js';
 import { FormShell, requestOf, useFormSend } from './form-shell.js';
-import { changeLine, editDay, formatPhone } from './format.js';
 
 /**
  * Editar consulta at `/consulta/<id>/editar?dia=` (captures 14 and 28): "Mover para outro horário"
@@ -34,14 +28,10 @@ export function EditPage() {
   const [search] = useSearchParams();
   const id = params.id ?? '';
   const dia = parseDay(search.get('dia'));
-  const session = useQuery({ queryKey: SESSION_KEY, queryFn: fetchSession });
-  const workplaces = useQuery({ queryKey: ALL_WORKPLACES_KEY, queryFn: fetchAllWorkplaces });
-  const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: fetchSettings });
-  const day = useQuery({
-    queryKey: rangeKey(dia ?? '', dia ?? ''),
-    queryFn: () => readAppointments(dia ?? '', dia ?? ''),
-    enabled: dia !== undefined,
-  });
+  const session = useQuery(sessionQuery());
+  const workplaces = useQuery(allWorkplacesQuery());
+  const settings = useQuery(settingsQuery());
+  const day = useQuery({ ...appointmentsQuery(dia ?? '', dia ?? ''), enabled: dia !== undefined });
   const tenantId = session.data?.tenantId;
   // Once found, the appointment stays the one edited: a save moves it out of this day's read
   // before the address changes.
@@ -59,16 +49,7 @@ export function EditPage() {
     tenantId === undefined ||
     tenantId === null
   ) {
-    return (
-      <LoadState
-        failed={workplaces.isError || settings.isError || day.isError}
-        onRetry={() => {
-          void workplaces.refetch();
-          void settings.refetch();
-          void day.refetch();
-        }}
-      />
-    );
+    return <LoadState reads={[session, workplaces, settings, day]} />;
   }
   const current = day.data.find((a) => a.id === id && a.localDate === dia);
   const stored = kept ?? current;
@@ -184,7 +165,6 @@ function EditForm({
     <FormShell
       titleId="editar-consulta"
       title="Editar consulta"
-      backdrop={{ view: 'semana', de: stored.localDate }}
       form={form}
       today={today}
       workplaces={byId}

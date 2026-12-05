@@ -392,6 +392,7 @@ test('the booking dialog sits over the agenda page', async ({ page }) => {
   // The page behind is inert, so it is read by its text, not by its roles.
   const behind = page.locator('.booking__backdrop');
   await expect(behind).toHaveAttribute('inert', '');
+  await expect(behind).toHaveAttribute('aria-hidden', 'true');
   await expect(behind.locator('h1')).toHaveText('30 nov – 5 dez');
   await expect(behind.locator('aside')).toContainText('Marcos Pereira');
   await expect(behind.locator('main section').first()).toContainText('Seg 30');

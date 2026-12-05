@@ -47,18 +47,48 @@ export async function call(
   return response;
 }
 
-/** How long a read may go unanswered before it counts as failed. */
-export const READ_TIMEOUT_MS = 15_000;
-
-/** One GET that fails when it gets no answer in 15 seconds, so a dead connection never looks free. */
-export async function read(path: string): Promise<unknown> {
+/**
+ * One call whose whole answer, body included, must arrive within `timeoutMs`; otherwise it is
+ * aborted and rejects with the abort, never an `ApiError`, so a dead connection never looks like
+ * an answer.
+ */
+export async function callWithin(
+  timeoutMs: number,
+  path: string,
+  method = 'GET',
+  body?: unknown,
+): Promise<{ status: number; json: unknown }> {
   const controller = new AbortController();
   const timer = setTimeout(() => {
     controller.abort();
-  }, READ_TIMEOUT_MS);
+  }, timeoutMs);
   try {
-    return (await (await call(path, 'GET', undefined, controller.signal)).json()) as unknown;
+    const response = await call(path, method, body, controller.signal);
+    return { status: response.status, json: (await response.json()) as unknown };
   } finally {
     clearTimeout(timer);
   }
 }
+
+/** How long a read may go unanswered before it counts as failed. */
+export const READ_TIMEOUT_MS = 15_000;
+
+/** How long a save may go unanswered before it counts as not confirmed. */
+export const SAVE_TIMEOUT_MS = 15_000;
+
+/** One GET that fails when it gets no answer in 15 seconds, so a dead connection never looks free. */
+export async function read(path: string): Promise<unknown> {
+  return (await callWithin(READ_TIMEOUT_MS, path)).json;
+}
+
+/**
+ * The agenda's refresh rule (framework.md): a read is repeated when its view opens and when the
+ * page becomes visible again (TanStack Query's focus is the page's visibility), so the screen is
+ * never older than the last attempt. It runs even when the browser says it is offline: a paused
+ * read would leave older data on screen, where a failed one shows the failure.
+ */
+export const ALWAYS_FRESH = {
+  refetchOnMount: 'always',
+  refetchOnWindowFocus: 'always',
+  networkMode: 'always',
+} as const;

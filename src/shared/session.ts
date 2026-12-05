@@ -1,7 +1,7 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 
 /** `GET /session`: the signed-in tenant, or null when signed out. The id is opaque. */
-export const sessionResponseSchema = z.object({ tenantId: z.uuid().nullable() });
+export const sessionResponseSchema = z.object({ tenantId: z.nullable(z.uuid()) });
 
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
 

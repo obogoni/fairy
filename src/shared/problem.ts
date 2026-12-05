@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 
 /**
  * Stable problem codes (RFC 9457 `type`). Clients branch on these, never on `title`.
@@ -35,8 +35,8 @@ export type ProblemType = (typeof problemTypes)[number];
 export const problemSchema = z.object({
   type: z.enum(problemTypes),
   title: z.string(),
-  status: z.number().int(),
-  errors: z.array(z.object({ path: z.string(), code: z.string() })).optional(),
+  status: z.int(),
+  errors: z.optional(z.array(z.object({ path: z.string(), code: z.string() }))),
 });
 
 export type Problem = z.infer<typeof problemSchema>;

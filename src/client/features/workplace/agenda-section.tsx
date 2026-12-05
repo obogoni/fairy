@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { Settings, UpdateSettingsRequest } from '../../../shared/settings.js';
-import { isSignedOut, SETTINGS_KEY, updateSettings } from './api.js';
+import { SETTINGS_KEY } from '../../common/settings.js';
+import { isSignedOut, updateSettings } from './api.js';
 import { durationChoices, timeZoneChoices } from './settings-options.js';
 
 type Field = keyof Settings;

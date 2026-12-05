@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { Appointment, AppointmentStatus } from '../../../shared/appointment.js';
-import { signedOut } from '../tenant/api.js';
-import { APPOINTMENTS_KEY, changeStatus, storeChanged } from './api.js';
+import { APPOINTMENTS_KEY, changeAppointment, storeChanged } from '../../common/appointments.js';
+import { signedOut } from '../../common/session.js';
+import { useSingleFlight } from '../../common/single-flight.js';
 
 /** One tap: which appointment, to which status, and whether an overlap was confirmed. */
 export interface Tap {
@@ -33,17 +34,14 @@ export function useStatusChange(
 ) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<TapState>({ name: 'idle' });
-  // A double tap reaches the handler twice before the disabled state renders.
-  const sending = useRef(false);
+  const once = useSingleFlight();
 
-  async function send(tap: Tap, failed = false) {
-    if (sending.current) {
-      return;
-    }
-    sending.current = true;
+  async function apply(tap: Tap, failed: boolean) {
     setState({ name: 'sending', tap, failed });
-    const outcome = await changeStatus(tap.id, tap.status, tap.overlapConfirmed);
-    sending.current = false;
+    const outcome = await changeAppointment(tap.id, {
+      status: tap.status,
+      overlapConfirmed: tap.overlapConfirmed,
+    });
     switch (outcome.kind) {
       case 'saved':
         setState({ name: 'idle' });
@@ -67,6 +65,10 @@ export function useStatusChange(
     }
   }
 
+  function send(tap: Tap, failed = false) {
+    void once(() => apply(tap, failed));
+  }
+
   return {
     state,
     busy: state.name === 'sending',
@@ -74,15 +76,17 @@ export function useStatusChange(
     failed: state.name === 'failed' || (state.name === 'sending' && state.failed),
     /** True while "Esta consulta já tinha mudado" is shown. */
     refused: state.name === 'refused',
-    send: (tap: Tap) => void send(tap),
+    send: (tap: Tap) => {
+      send(tap);
+    },
     retry: () => {
       if (state.name === 'failed') {
-        void send(state.tap, true);
+        send(state.tap, true);
       }
     },
     confirmOverlap: () => {
       if (state.name === 'overlap') {
-        void send({ ...state.tap, overlapConfirmed: true });
+        send({ ...state.tap, overlapConfirmed: true });
       }
     },
     dismiss: () => {

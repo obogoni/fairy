@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router';
 import type { Appointment, AppointmentStatus } from '../../../shared/appointment.js';
-import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
+import type { Workplace } from '../../../shared/workplace.js';
 import {
   CalendarMark,
   CancelMark,
@@ -19,24 +19,24 @@ import {
   TOOTH_PATH,
   UndoMark,
 } from '../../common/brand.js';
-import { formatPhone, timeRange } from '../appointment/format.js';
-import { TapFailure, TapRefused } from '../appointment/sheets.js';
-import { useStatusChange } from '../appointment/use-status-change.js';
+import { formatPhone, timeRange } from '../../common/format.js';
+import { agendaPath, appointmentPath, editPath } from '../../common/paths.js';
+import { PlaceDot } from '../../common/place.js';
+import { type Read, retryAll, stateOf } from '../../common/reads.js';
+import { TapFailure, TapRefused } from '../../common/sheets.js';
 import {
-  agendaPath,
   appointmentLine,
-  appointmentPath,
   backLink,
   type Card,
   clockTime,
   contactLinks,
-  editPath,
   isPast,
   nextLine,
   type Now,
   nowIn,
 } from './rules.js';
 import { showCancelled } from './toast.js';
+import { useStatusChange } from './use-status-change.js';
 
 export type Workplaces = Map<string, Workplace>;
 
@@ -69,7 +69,7 @@ export function ViewSwitch({ selected }: { selected: 'hoje' | 'semana' }) {
 }
 
 /** The tooth floating, in a 1.6 s loop; still when the system asks for reduced motion. */
-export function Loader() {
+function Loader() {
   return (
     <div role="status" className="loader">
       <svg width="120" height="130" viewBox="-4 -8 72 80" aria-hidden="true">
@@ -112,7 +112,7 @@ export function Loader() {
 }
 
 /** A read failed: never a free day, never an older agenda (capture 07). */
-export function Failure({ onRetry }: { onRetry: () => void }) {
+function Failure({ onRetry }: { onRetry: () => void }) {
   return (
     <>
       <div role="alert" className="failure">
@@ -134,6 +134,88 @@ export function Failure({ onRetry }: { onRetry: () => void }) {
       </p>
     </>
   );
+}
+
+/**
+ * Where a waiting agenda sits: the phone's views, the desktop page, its week column (whose read
+ * failing fails the whole page) or Cancelados.
+ */
+const WAITING = {
+  phone: { loading: 'agenda__loading', failure: null },
+  desk: { loading: 'desk__loading', failure: 'desk__failure' },
+  week: { loading: null, failure: null },
+  cancelados: { loading: 'cancelados__loading', failure: null },
+} as const;
+
+/**
+ * Agenda reads that are not ready: the tooth while they load, the failure with "Tentar de novo"
+ * (every read again) once one failed.
+ */
+export function AgendaWaiting({ reads, at }: { reads: Read[]; at: keyof typeof WAITING }) {
+  const place = WAITING[at];
+  if (stateOf(reads) !== 'failed') {
+    return place.loading === null ? (
+      <Loader />
+    ) : (
+      <div className={place.loading}>
+        <Loader />
+      </div>
+    );
+  }
+  const failure = (
+    <Failure
+      onRetry={() => {
+        retryAll(reads);
+      }}
+    />
+  );
+  return place.failure === null ? (
+    failure
+  ) : (
+    <div className={place.failure}>
+      <div className={`${place.failure}-column`}>{failure}</div>
+    </div>
+  );
+}
+
+/** "Ligar" and "WhatsApp" for a stored phone: on the card, on a row, or on the appointment. */
+export function ContactLinks({
+  name,
+  phone,
+  look,
+}: {
+  /** The patient's name, for the row's labels. */
+  name: string;
+  /** The stored digits with area code. */
+  phone: string;
+  look: 'now-card' | 'row' | 'consulta';
+}) {
+  const links = contactLinks(phone);
+  const row = look === 'row';
+  const size = look === 'consulta' ? 20 : 18;
+  const anchors = (
+    <>
+      <a
+        className={row ? 'row__contact' : `${look}__action`}
+        href={links.tel}
+        aria-label={row ? `Ligar para ${name}` : undefined}
+      >
+        <PhoneMark size={size} />
+        {row ? null : 'Ligar'}
+      </a>
+      <a
+        className={row ? 'row__contact' : `${look}__action`}
+        href={links.whatsapp}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={row ? `Abrir WhatsApp de ${name}` : undefined}
+      >
+        <ChatMark size={size} />
+        {row ? null : 'WhatsApp'}
+      </a>
+    </>
+  );
+  return row ? anchors : <div className={`${look}__actions`}>{anchors}</div>;
 }
 
 /** A day with no appointment, after a successful read (capture 06). */
@@ -181,7 +263,7 @@ export function UpdatedAt({ at, timeZone }: { at: number; timeZone: string }) {
 /** The purple card: the appointment in progress, or the next one (AD-014). */
 export function TodayCard({ card, workplaces }: { card: Card; workplaces: Workplaces }) {
   const { appointment, badge } = card;
-  const links = appointment.patientPhone === null ? null : contactLinks(appointment.patientPhone);
+  const phone = appointment.patientPhone;
   return (
     <article className="now-card">
       <div className="now-card__head">
@@ -194,43 +276,12 @@ export function TodayCard({ card, workplaces }: { card: Card; workplaces: Workpl
         {appointment.patientName}
       </Link>
       <p className="now-card__place">{workplaces.get(appointment.workplaceId)?.name}</p>
-      {links === null ? (
+      {phone === null ? (
         <p className="now-card__place">sem telefone</p>
       ) : (
-        <div className="now-card__actions">
-          <a className="now-card__action" href={links.tel}>
-            <PhoneMark />
-            Ligar
-          </a>
-          <a
-            className="now-card__action"
-            href={links.whatsapp}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <ChatMark />
-            WhatsApp
-          </a>
-        </div>
+        <ContactLinks name={appointment.patientName} phone={phone} look="now-card" />
       )}
     </article>
-  );
-}
-
-/** A workplace's colour dot; the name always stands beside it. */
-export function PlaceDot({
-  workplace,
-  large,
-}: {
-  workplace: Workplace | undefined;
-  large?: boolean;
-}) {
-  return (
-    <span
-      className={large === true ? 'place-dot place-dot--large' : 'place-dot'}
-      data-testid="workplace-dot"
-      style={{ background: workplaceColor(workplace?.position ?? 1) }}
-    />
   );
 }
 
@@ -267,7 +318,7 @@ export function Consulta({
   const workplace = workplaces.get(appointment.workplaceId);
   const line = appointmentLine(appointment);
   const back = backLink(appointment.localDate, now.day);
-  const links = appointment.patientPhone === null ? null : contactLinks(appointment.patientPhone);
+  const phone = appointment.patientPhone;
   const missed = appointment.status === 'missed';
   return (
     <>
@@ -289,26 +340,12 @@ export function Consulta({
         {missed ? <p className="consulta__badge">Faltou</p> : null}
       </div>
       <div className="consulta__contact">
-        {links === null || appointment.patientPhone === null ? (
+        {phone === null ? (
           <p className="consulta__phone">sem telefone</p>
         ) : (
           <>
-            <p className="consulta__phone">{formatPhone(appointment.patientPhone)}</p>
-            <div className="consulta__actions">
-              <a className="consulta__action" href={links.tel}>
-                <PhoneMark size={20} />
-                Ligar
-              </a>
-              <a
-                className="consulta__action"
-                href={links.whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ChatMark size={20} />
-                WhatsApp
-              </a>
-            </div>
+            <p className="consulta__phone">{formatPhone(phone)}</p>
+            <ContactLinks name={appointment.patientName} phone={phone} look="consulta" />
             <p className="consulta__note">Abre o telefone ou o WhatsApp, sem mensagem pronta.</p>
           </>
         )}

@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 40,
+  "next_id": 44,
   "lessons": [
     {
       "id": "L-001",
@@ -706,6 +706,78 @@
       ],
       "created": "2026-12-05T13:29:52Z",
       "last_seen": "2026-12-05T13:29:52Z"
+    },
+    {
+      "id": "L-040",
+      "key": "ac_gap::when moving a fetch timeout into a helper keep the timer running until the response body is read and test a body that stalls after the headers",
+      "text": "When moving a fetch timeout into a helper, keep the timer running until the response body is read, and test a body that stalls after the headers.",
+      "signal": "ac_gap",
+      "scope": "client-api",
+      "status": "candidate",
+      "features": [
+        "web-review"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/client/common/api.ts callWithin (Verifier finding 1) (client-api)"
+      ],
+      "created": "2026-12-05T14:38:10Z",
+      "last_seen": "2026-12-05T14:38:10Z"
+    },
+    {
+      "id": "L-041",
+      "key": "ac_gap::when a layout route draws something beside its outlet check the child s loading and failure states still render in view at every width",
+      "text": "When a layout route draws something beside its Outlet, check the child's loading and failure states still render in view at every width.",
+      "signal": "ac_gap",
+      "scope": "client-routes",
+      "status": "candidate",
+      "features": [
+        "web-review"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "AgendaBehind (Verifier finding 2) (client-routes)"
+      ],
+      "created": "2026-12-05T14:38:10Z",
+      "last_seen": "2026-12-05T14:38:10Z"
+    },
+    {
+      "id": "L-042",
+      "key": "weak_test::an import restriction lint rule needs a test for every spelling of the forbidden path including longer relative routes back into the same folder",
+      "text": "An import-restriction lint rule needs a test for every spelling of the forbidden path, including longer relative routes back into the same folder.",
+      "signal": "weak_test",
+      "scope": "lint",
+      "status": "candidate",
+      "features": [
+        "web-review"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "eslint.config.mjs slice rule (Verifier finding 3) (lint)"
+      ],
+      "created": "2026-12-05T14:38:10Z",
+      "last_seen": "2026-12-05T14:38:10Z"
+    },
+    {
+      "id": "L-043",
+      "key": "weak_test::assert every attribute a criterion names inert and aria hidden not just the first one",
+      "text": "Assert every attribute a criterion names (inert and aria-hidden), not just the first one.",
+      "signal": "weak_test",
+      "scope": "e2e",
+      "status": "candidate",
+      "features": [
+        "web-review"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C5 appointment.spec.ts (Verifier finding 4) (e2e)"
+      ],
+      "created": "2026-12-05T14:38:10Z",
+      "last_seen": "2026-12-05T14:38:10Z"
     }
   ]
 }

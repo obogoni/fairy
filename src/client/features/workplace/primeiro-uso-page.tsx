@@ -1,45 +1,30 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type SubmitEvent, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { type SubmitEvent, useState } from 'react';
 import { Navigate } from 'react-router';
-import type { Workplace } from '../../../shared/workplace.js';
 import { ToothMark } from '../../common/brand.js';
-import {
-  createWorkplace,
-  fetchWorkplaces,
-  isNameTaken,
-  isSignedOut,
-  WORKPLACES_KEY,
-} from './api.js';
-import { LoadState } from './load-state.js';
+import { LoadState } from '../../common/reads.js';
+import { WORKPLACES_KEY, workplacesQuery } from '../../common/workplaces.js';
+import { useCreateWorkplace } from './use-create-workplace.js';
 
 /** Primeiro uso (captures 03 and 23): one field, no tour, then the week. */
 export function PrimeiroUsoPage() {
   const queryClient = useQueryClient();
-  const workplaces = useQuery({ queryKey: WORKPLACES_KEY, queryFn: fetchWorkplaces });
+  const workplaces = useQuery(workplacesQuery());
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
-  // A double tap reaches the handler twice before the disabled state renders.
-  const sending = useRef(false);
-  const create = useMutation({
-    mutationFn: createWorkplace,
-    onSuccess: (workplace) => {
-      queryClient.setQueryData<Workplace[]>(WORKPLACES_KEY, (list = []) => [...list, workplace]);
+  const add = useCreateWorkplace({
+    onCreated: () => undefined,
+    // A resent form whose first send was saved: the workplace exists, so first use is done.
+    onNameTaken: () => {
+      void queryClient.invalidateQueries({ queryKey: WORKPLACES_KEY });
     },
-    onError: (failure) => {
-      if (isNameTaken(failure)) {
-        // A resent form whose first send was saved: the workplace exists, so first use is done.
-        void queryClient.invalidateQueries({ queryKey: WORKPLACES_KEY });
-      } else if (!isSignedOut(failure)) {
-        setError('Não foi possível salvar. Tente de novo.');
-      }
-    },
-    onSettled: () => {
-      sending.current = false;
+    onFailed: () => {
+      setError('Não foi possível salvar. Tente de novo.');
     },
   });
 
   if (workplaces.isPending || workplaces.isError) {
-    return <LoadState failed={workplaces.isError} onRetry={() => void workplaces.refetch()} />;
+    return <LoadState reads={[workplaces]} />;
   }
   if (workplaces.data.length > 0) {
     return <Navigate to="/" replace />;
@@ -47,16 +32,12 @@ export function PrimeiroUsoPage() {
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (sending.current) {
-      return;
-    }
     if (name.trim() === '') {
       setError('Dê um nome ao local.');
       return;
     }
     setError(null);
-    sending.current = true;
-    create.mutate(name);
+    add.create(name);
   }
 
   return (
@@ -93,7 +74,7 @@ export function PrimeiroUsoPage() {
           )}
         </div>
       </div>
-      <button type="submit" className="button button--primary" disabled={create.isPending}>
+      <button type="submit" className="button button--primary" disabled={add.pending}>
         Continuar
       </button>
     </form>

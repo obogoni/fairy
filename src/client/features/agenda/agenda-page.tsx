@@ -1,8 +1,13 @@
-import { Navigate, useLocation, useParams, useSearchParams } from 'react-router';
+import { useState } from 'react';
+import { Navigate, Outlet, useLocation, useParams, useSearchParams } from 'react-router';
 import './agenda.css';
+import type { ShowBackdrop } from '../../common/backdrop.js';
+import { originOf } from '../../common/paths.js';
+import { stateOf } from '../../common/reads.js';
+import { useIsDesktop } from '../../common/use-is-desktop.js';
 import { DesktopAgenda, DesktopWaiting } from './desktop.js';
 import { PhoneAgenda, PhoneWaiting } from './phone.js';
-import { stateOf, type Target, useBase, useIsDesktop } from './use-agenda.js';
+import { type Target, useBase } from './use-agenda.js';
 
 /**
  * The agenda at `/` (Hoje), `/semana?de=`, `/consulta/<id>?dia=` and `/cancelados?dia=`; any other
@@ -49,5 +54,42 @@ export function Agenda({ target }: { target: Target }) {
     <DesktopAgenda target={target} ready={ready} />
   ) : (
     <PhoneAgenda target={target} ready={ready} />
+  );
+}
+
+/** The agenda page behind a form: the week the booking form was opened from, else this week. */
+function backdropOf(origin: string): Target {
+  const url = new URL(origin, 'http://localhost');
+  return url.pathname === '/semana'
+    ? { view: 'semana', de: url.searchParams.get('de') }
+    : { view: 'hoje' };
+}
+
+/**
+ * The layout of Nova consulta and Editar consulta: on the desktop the agenda sits behind the
+ * dialog, inert and hidden from assistive technology (captures 27 and 28). It is a route of its
+ * own, so the form's state never reaches it: typing in the form does not draw the agenda again.
+ * Behind Nova consulta, the week it was opened from; behind Editar consulta, the week of `dia`.
+ * The agenda is drawn only while the form is on screen: a form still loading, or failing to,
+ * shows its own screen alone, in view.
+ */
+export function AgendaBehind() {
+  const desktop = useIsDesktop();
+  const [formShown, setFormShown] = useState(false);
+  const location = useLocation();
+  const [search] = useSearchParams();
+  const target: Target =
+    location.pathname === '/agendar'
+      ? backdropOf(originOf(location.state))
+      : { view: 'semana', de: search.get('dia') };
+  return (
+    <div className="booking">
+      {desktop && formShown ? (
+        <div className="booking__backdrop" aria-hidden="true" inert>
+          <Agenda target={target} />
+        </div>
+      ) : null}
+      <Outlet context={setFormShown satisfies ShowBackdrop} />
+    </div>
   );
 }

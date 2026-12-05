@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { daysBetween, parseDay } from './local-date.js';
 import { problemSchema } from './problem.js';
 import { normaliseTypedName } from './text.js';
@@ -25,30 +25,34 @@ export function normalisePhone(value: string): string | null | undefined {
   return /^[1-9]{2}\d{8,9}$/.test(digits) ? digits : undefined;
 }
 
-const daySchema = z.string().refine((value) => parseDay(value) !== undefined, {
-  error: 'Not a calendar date',
-});
-
-const startSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
-
-const phoneSchema = z
+const daySchema = z
   .string()
-  .nullish()
-  .transform((value, context) => {
+  .check(z.refine((value) => parseDay(value) !== undefined, { error: 'Not a calendar date' }));
+
+const startSchema = z.string().check(z.regex(/^([01]\d|2[0-3]):[0-5]\d$/));
+
+const phoneSchema = z.pipe(
+  z.nullish(z.string()),
+  z.transform((value: string | null | undefined, context) => {
     const phone = normalisePhone(value ?? '');
     if (phone === undefined) {
-      context.addIssue({ code: 'custom', message: 'Not a Brazilian phone with area code' });
+      context.issues.push({
+        code: 'custom',
+        message: 'Not a Brazilian phone with area code',
+        input: value,
+      });
       return z.NEVER;
     }
     return phone;
-  });
+  }),
+);
 
 /** An appointment's fields as the dentist types them, with the rules of the booking form. */
 const fieldsShape = {
-  patientName: z
-    .string()
-    .transform(normaliseTypedName)
-    .pipe(z.string().min(1).max(PATIENT_NAME_MAX)),
+  patientName: z.pipe(
+    z.pipe(z.string(), z.transform(normaliseTypedName)),
+    z.string().check(z.minLength(1), z.maxLength(PATIENT_NAME_MAX)),
+  ),
   patientPhone: phoneSchema,
   workplaceId: z.uuid(),
   localDate: daySchema,
@@ -96,17 +100,17 @@ export const appointmentSchema = z.object({
   id: z.uuid(),
   workplaceId: z.uuid(),
   patientName: z.string(),
-  patientPhone: z.string().nullable(),
+  patientPhone: z.nullable(z.string()),
   localDate: z.string(),
   localStart: z.string(),
-  durationMinutes: z.number().int(),
+  durationMinutes: z.int(),
   status: z.enum(appointmentStatuses),
 });
 
 export type Appointment = z.infer<typeof appointmentSchema>;
 
 /** `409 overlap`: nothing was saved; `collisions` are the appointments it intersects, in order. */
-export const overlapProblemSchema = problemSchema.extend({
+export const overlapProblemSchema = z.extend(problemSchema, {
   type: z.literal('overlap'),
   collisions: z.array(appointmentSchema),
 });
@@ -121,15 +125,17 @@ export const appointmentResponseSchema = z.object({ appointment: appointmentSche
  * `status` the cancelled ones are left out; with it, only they are read.
  */
 export const appointmentsQuerySchema = z
-  .strictObject({ from: daySchema, to: daySchema, status: z.literal('cancelled').optional() })
-  .refine((query) => daysBetween(query.from, query.to) >= 0, {
-    error: '`to` is before `from`',
-    path: ['to'],
-  })
-  .refine((query) => daysBetween(query.from, query.to) < APPOINTMENTS_RANGE_MAX_DAYS, {
-    error: 'Range over 42 days',
-    path: ['to'],
-  });
+  .strictObject({ from: daySchema, to: daySchema, status: z.optional(z.literal('cancelled')) })
+  .check(
+    z.refine((query) => daysBetween(query.from, query.to) >= 0, {
+      error: '`to` is before `from`',
+      path: ['to'],
+    }),
+    z.refine((query) => daysBetween(query.from, query.to) < APPOINTMENTS_RANGE_MAX_DAYS, {
+      error: 'Range over 42 days',
+      path: ['to'],
+    }),
+  );
 
 export type AppointmentsQuery = z.infer<typeof appointmentsQuerySchema>;
 
