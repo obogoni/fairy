@@ -248,6 +248,30 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: C15 docs/adr/0016 (tests/repo)
 - last seen: 2026-12-05T13:29:52Z
 
+### L-040 - When moving a fetch timeout into a helper, keep the timer running until the response body is read, and test a body that stalls after the headers.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `client-api` · harmful: 0
+- features: web-review
+- evidence: src/client/common/api.ts callWithin (Verifier finding 1) (client-api)
+- last seen: 2026-12-05T14:38:10Z
+
+### L-041 - When a layout route draws something beside its Outlet, check the child's loading and failure states still render in view at every width.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `client-routes` · harmful: 0
+- features: web-review
+- evidence: AgendaBehind (Verifier finding 2) (client-routes)
+- last seen: 2026-12-05T14:38:10Z
+
+### L-042 - An import-restriction lint rule needs a test for every spelling of the forbidden path, including longer relative routes back into the same folder.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `lint` · harmful: 0
+- features: web-review
+- evidence: eslint.config.mjs slice rule (Verifier finding 3) (lint)
+- last seen: 2026-12-05T14:38:10Z
+
+### L-043 - Assert every attribute a criterion names (inert and aria-hidden), not just the first one.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `e2e` · harmful: 0
+- features: web-review
+- evidence: C5 appointment.spec.ts (Verifier finding 4) (e2e)
+- last seen: 2026-12-05T14:38:10Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
