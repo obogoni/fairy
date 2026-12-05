@@ -36,11 +36,17 @@ it('singleFlight runs one job at a time and the next after it settles', async ()
     return second.promise;
   });
   second.settle.reject(new Error('refused'));
-  await secondRun;
+  await expect(secondRun).rejects.toThrow('refused');
 
   await once(() => {
     ran.push('after a rejection');
     return Promise.resolve();
   });
   expect(ran).toEqual(['first', 'second', 'after a rejection']);
+});
+
+it("singleFlight passes a job's rejection to its caller", async () => {
+  const once = singleFlight();
+  await expect(once(() => Promise.reject(new Error('unexpected')))).rejects.toThrow('unexpected');
+  await expect(once(() => Promise.resolve('next'))).resolves.toBeUndefined();
 });

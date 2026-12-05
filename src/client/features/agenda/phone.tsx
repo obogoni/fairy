@@ -189,7 +189,7 @@ function Row({
       </span>
       <FaltouTag appointment={appointment} />
       {phone === null ? null : (
-        <ContactLinks appointment={{ ...appointment, patientPhone: phone }} look="row" />
+        <ContactLinks name={appointment.patientName} phone={phone} look="row" />
       )}
     </li>
   );

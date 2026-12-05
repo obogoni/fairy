@@ -1,6 +1,9 @@
 import { useState } from 'react';
 
-/** Runs one job at a time: a job started while another runs does nothing. */
+/**
+ * Runs one job at a time: a job started while another runs does nothing. A job's rejection
+ * reaches its caller, so an unexpected error still shows; the guard only lets the next job run.
+ */
 export function singleFlight(): (job: () => Promise<unknown>) => Promise<void> {
   let running = false;
   return async (job) => {
@@ -10,8 +13,6 @@ export function singleFlight(): (job: () => Promise<unknown>) => Promise<void> {
     running = true;
     try {
       await job();
-    } catch {
-      // The job reports its own failure; the guard only lets the next one run.
     } finally {
       running = false;
     }

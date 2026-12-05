@@ -59,3 +59,17 @@ it('the conventions state the slice rule and where query options live', () => {
   expect(framework).toMatch(/one `queryOptions` factory in `client\/common\/<resource>\.ts`/);
   expect(framework).toMatch(/never write a `queryFn`/);
 });
+
+it('ADR 0017 records the slice rule and zod/mini, indexed and linked from the conventions', () => {
+  const adr = readFileSync('docs/adr/0017-client-slices-apart-and-zod-mini.md', 'utf8');
+  expect(adr).toMatch(/^# 0017\. /);
+  expect(adr).toMatch(/No client slice imports another/);
+  expect(adr).toMatch(/`src\/shared\/` imports `zod\/mini`/);
+  expect(adr).toMatch(/## Alternatives considered/);
+  expect(readFileSync('docs/adr/README.md', 'utf8')).toContain(
+    '[0017](0017-client-slices-apart-and-zod-mini.md)',
+  );
+  expect(readFileSync('docs/conventions/layout-and-style.md', 'utf8')).toContain(
+    '../adr/0017-client-slices-apart-and-zod-mini.md',
+  );
+});

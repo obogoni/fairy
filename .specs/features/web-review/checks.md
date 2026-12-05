@@ -6,7 +6,7 @@ Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integ
 Run e2e: `docker compose up -d --wait db oidc && pnpm build && pnpm exec playwright test --reporter=list`
 Plan: `.specs/features/web-review/plan.md`
 
-30 checks in 7 slices · 2 one-way doors · 0 open, of which 0 block
+32 checks in 7 slices · 2 one-way doors · 0 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` and Docker available. Nothing on screen changes, so no check takes a picture: the existing e2e suite, at both widths, is the proof that every screen behaves as before, and the checks below name the tests that cover the code each finding moved.
 
@@ -133,6 +133,14 @@ Proof: run e2e | ✓ [desktop] › changes-editar.spec.ts › on the desktop a f
 
 **C30** - ESLint refuses `../../features/appointment/api.js` and `../../../client/features/agenda/rules.js` imported from `src/client/features/agenda/` (AC 1)
 Proof: run unit | ✓ tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/
+
+### Added from the Judge's review of #51
+
+**C31** - A job that rejects passes its rejection to the caller of `singleFlight`, and the next job still runs (AC 12)
+Proof: run unit | ✓ singleFlight passes a job's rejection to its caller
+
+**C32** - ADR 0017 records the slice rule and `zod/mini` with their alternatives, is in the ADR index, and `layout-and-style.md` links it (AGENTS.md, ADR rule)
+Proof: run unit | ✓ tests/repo/client-layout.test.ts > ADR 0017 records the slice rule and zod/mini, indexed and linked from the conventions
 
 ## Coverage
 

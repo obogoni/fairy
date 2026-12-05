@@ -180,13 +180,17 @@ export function AgendaWaiting({ reads, at }: { reads: Read[]; at: keyof typeof W
 
 /** "Ligar" and "WhatsApp" for a stored phone: on the card, on a row, or on the appointment. */
 export function ContactLinks({
-  appointment,
+  name,
+  phone,
   look,
 }: {
-  appointment: Appointment & { patientPhone: string };
+  /** The patient's name, for the row's labels. */
+  name: string;
+  /** The stored digits with area code. */
+  phone: string;
   look: 'now-card' | 'row' | 'consulta';
 }) {
-  const links = contactLinks(appointment.patientPhone);
+  const links = contactLinks(phone);
   const row = look === 'row';
   const size = look === 'consulta' ? 20 : 18;
   const anchors = (
@@ -194,7 +198,7 @@ export function ContactLinks({
       <a
         className={row ? 'row__contact' : `${look}__action`}
         href={links.tel}
-        aria-label={row ? `Ligar para ${appointment.patientName}` : undefined}
+        aria-label={row ? `Ligar para ${name}` : undefined}
       >
         <PhoneMark size={size} />
         {row ? null : 'Ligar'}
@@ -204,7 +208,7 @@ export function ContactLinks({
         href={links.whatsapp}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={row ? `Abrir WhatsApp de ${appointment.patientName}` : undefined}
+        aria-label={row ? `Abrir WhatsApp de ${name}` : undefined}
       >
         <ChatMark size={size} />
         {row ? null : 'WhatsApp'}
@@ -275,7 +279,7 @@ export function TodayCard({ card, workplaces }: { card: Card; workplaces: Workpl
       {phone === null ? (
         <p className="now-card__place">sem telefone</p>
       ) : (
-        <ContactLinks appointment={{ ...appointment, patientPhone: phone }} look="now-card" />
+        <ContactLinks name={appointment.patientName} phone={phone} look="now-card" />
       )}
     </article>
   );
@@ -341,7 +345,7 @@ export function Consulta({
         ) : (
           <>
             <p className="consulta__phone">{formatPhone(phone)}</p>
-            <ContactLinks appointment={{ ...appointment, patientPhone: phone }} look="consulta" />
+            <ContactLinks name={appointment.patientName} phone={phone} look="consulta" />
             <p className="consulta__note">Abre o telefone ou o WhatsApp, sem mensagem pronta.</p>
           </>
         )}

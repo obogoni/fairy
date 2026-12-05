@@ -45,7 +45,8 @@ export function LocaisSection({ workplaces }: { workplaces: Workplace[] }) {
   function startArchive(workplace: Workplace, confirmed: boolean) {
     void once(() => {
       setArchiveError(null);
-      return archive.mutateAsync({ workplace, confirmed });
+      // A failed archive is already reported by `onError`.
+      return archive.mutateAsync({ workplace, confirmed }).catch(() => undefined);
     });
   }
   const [name, setName] = useState('');

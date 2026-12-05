@@ -37,7 +37,8 @@ export function useCreateWorkplace({
   return {
     pending: create.isPending,
     create: (name: string) => {
-      void once(() => create.mutateAsync(name));
+      // A failed create is already reported by `onError`; the rejection itself says nothing more.
+      void once(() => create.mutateAsync(name).catch(() => undefined));
     },
   };
 }
