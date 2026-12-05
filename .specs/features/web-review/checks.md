@@ -151,7 +151,7 @@ Proof: `pnpm vitest run --project unit src/shared`
 ## Handoff
 
 - **Settled mid-build:** none
-- **Dispatched:** none
-- **Boundary:** none yet
-- **Abandoned:** none
-- **Walked:** none yet
+- **Dispatched:** Verifier at `58f4934` (no screens sub-agent: no criterion cites a capture)
+- **Boundary:** C1-C27 closed at `58f4934`; `check_proofs.py` 47 pass, 0 fail
+- **Abandoned:** `memo` around the backdrop agenda: redundant once it is a layout route, which re-renders only on a location change. `last-workplace` as JSON: e2e stores it as a raw id, so it stays raw text
+- **Walked:** none - no screen changes; the e2e suite (209 passed, 51 skipped by width) drives every screen at both widths
