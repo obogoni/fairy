@@ -88,6 +88,6 @@ Proof: `git diff --exit-code d93318f HEAD -- .claude/skills/tlc-plan .claude/ski
 ## Handoff
 
 - **Settled mid-build:** C13 (the no-debt answer) dropped - asked how to prove it after three real areas each found debt, user chose "Drop C13"
-- **Dispatched:** dry run C12 (coupling in `src/server/features`) and dry run C13 (coupling in `src/server/features/health`: found one item, so it is kept as an extra run; C13 redispatched on `src/shared/text.ts`, which also found one item; both kept as extra runs; C13 dropped by the user), three fresh sub-agents, all returned at the working tree after `79fab9c`; open issues before: 20
-- **Boundary:** -
+- **Dispatched:** dry run C12 (coupling in `src/server/features`) and dry run C13 (coupling in `src/server/features/health`: found one item, so it is kept as an extra run; C13 redispatched on `src/shared/text.ts`, which also found one item; both kept as extra runs; C13 dropped by the user), three fresh sub-agents, all returned at the working tree after `79fab9c`; open issues before: 20; Verifier at `88faf9a`
+- **Boundary:** C1-C16 (C13 dropped) closed at `88faf9a`
 - **Abandoned:** C14's first git-diff proof (`grep -cE '^[+-][^+-]'`) counted 0, because the added line itself starts with `+-`; replaced by one that drops only the `+++`/`---` headers

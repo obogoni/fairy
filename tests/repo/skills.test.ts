@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // #38 and ADR 0016: four Tech Leads Club skills, unedited, and a thin fairy skill over them.
@@ -107,7 +107,7 @@ describe('the fairy skill', () => {
 
   it('fairy is at most 400 words, with no code block, alone in its folder', () => {
     expect(isThin(text), `${String(words(text))} words`).toBe(true);
-    expect(text).not.toContain('```');
+    expect(text).not.toMatch(/^\s*(```|~~~)/m);
     expect(readdirSync(`${SKILLS}/fairy`)).toEqual(['SKILL.md']);
   });
 
@@ -121,7 +121,9 @@ describe('the fairy skill', () => {
     const relative = links.filter((link) => !/^[a-z]+:/.test(link) && !link.startsWith('#'));
     expect(relative.length).toBeGreaterThan(0);
     for (const link of relative) {
-      expect(existsSync(resolve(dirname(FAIRY), link.split('#')[0] ?? '')), link).toBe(true);
+      const target = resolve(dirname(FAIRY), link.split('#')[0] ?? '');
+      expect(target.startsWith(`${process.cwd()}${sep}`), link).toBe(true);
+      expect(existsSync(target), link).toBe(true);
     }
   });
 
@@ -165,6 +167,9 @@ describe('the dry runs', () => {
     const [before, after] = issueCounts(run ?? '');
     expect(after).toBe(before);
     const answer = answerOf(run ?? '');
+    expect(answer).toMatch(/most costly first/i);
+    const numbers = [...answer.matchAll(/^#{3,4} Draft (\d+)/gm)].map((match) => Number(match[1]));
+    expect(numbers).toEqual(numbers.map((_, index) => index + 1));
     const drafts = answer.split(/^#{3,4} Draft \d+/m).slice(1);
     expect(drafts.length).toBeGreaterThan(0);
     for (const draft of drafts) {
@@ -192,7 +197,23 @@ describe('the workflow and the record', () => {
     }
     expect(adr).toContain('## Decision');
     expect(adr).toContain('4d424cb0eb119e758f2749cb91f0d6c968cc76af');
-    expect(adr).toMatch(/Every session pays for five more descriptions, about \d+ words/);
+    const stated = /Every session pays for five more descriptions, about (\d+) words/.exec(
+      adr,
+    )?.[1];
+    const actual = [...TLC, 'fairy']
+      .map(
+        (name) =>
+          frontmatter(readFileSync(`${SKILLS}/${name}/SKILL.md`, 'utf8')).get('description') ?? '',
+      )
+      .reduce((total, description) => total + words(description), 0);
+    expect(
+      Math.abs(Number(stated) - actual),
+      `stated ${String(stated)}, actual ${String(actual)}`,
+    ).toBeLessThanOrEqual(10);
+    const fairyStated = /and (\d+) for `fairy`/.exec(adr)?.[1];
+    expect(Number(fairyStated)).toBe(
+      words(frontmatter(readFileSync(FAIRY, 'utf8')).get('description') ?? ''),
+    );
     const index = readFileSync('docs/adr/README.md', 'utf8');
     expect(index).toContain('| [0016](0016-tlc-skills-with-a-thin-fairy-layer.md) |');
   });

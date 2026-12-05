@@ -28,7 +28,7 @@ Claude Code loads every skill's name and description into every session and the 
 
 ## Consequences
 
-- Every session pays for five more descriptions, about 240 words: about 50 for each TLC skill and 38 for `fairy`.
+- Every session pays for five more descriptions, about 240 words: about 50 for each TLC skill and 40 for `fairy`.
 - Updating a TLC skill means running its installer again, then running `scripts/check-tlc-skills.sh` with the new commit and updating the commit here.
 - Where a TLC skill is wrong for Fairy, the fix goes in `fairy`, never in the copy.
 - `react-best-practices` is mostly about Next.js and server rendering; `fairy` tells agents to skip those rules, and only part of it applies.
