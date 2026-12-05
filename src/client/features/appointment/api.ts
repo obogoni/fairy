@@ -4,7 +4,7 @@ import {
   type ChangeAppointmentRequest,
   type CreateAppointmentRequest,
 } from '../../../shared/appointment.js';
-import { call, SAVE_TIMEOUT_MS } from '../../common/api.js';
+import { callWithin, SAVE_TIMEOUT_MS } from '../../common/api.js';
 import {
   changeAppointment,
   type ChangeOutcome,
@@ -26,9 +26,9 @@ export type SaveOutcome =
  */
 export async function saveBooking(body: CreateAppointmentRequest): Promise<SaveOutcome> {
   try {
-    const response = await call('/appointments', 'POST', body, SAVE_TIMEOUT_MS);
-    const { appointment } = appointmentResponseSchema.parse(await response.json());
-    return { kind: response.status === 200 ? 'repeated' : 'created', appointment };
+    const answer = await callWithin(SAVE_TIMEOUT_MS, '/appointments', 'POST', body);
+    const { appointment } = appointmentResponseSchema.parse(answer.json);
+    return { kind: answer.status === 200 ? 'repeated' : 'created', appointment };
   } catch (error) {
     return outcomeOf(error);
   }

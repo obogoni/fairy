@@ -64,6 +64,11 @@ export default tseslint.config(
               message:
                 'A slice imports no other slice: move what both use to client/common/ (layout-and-style.md).',
             },
+            {
+              regex: '(^|/)features/',
+              message:
+                'A slice imports no other slice: move what both use to client/common/ (layout-and-style.md).',
+            },
           ],
         },
       ],

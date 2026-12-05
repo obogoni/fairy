@@ -6,7 +6,7 @@ Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integ
 Run e2e: `docker compose up -d --wait db oidc && pnpm build && pnpm exec playwright test --reporter=list`
 Plan: `.specs/features/web-review/plan.md`
 
-27 checks in 7 slices · 2 one-way doors · 0 open, of which 0 block
+30 checks in 7 slices · 2 one-way doors · 0 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` and Docker available. Nothing on screen changes, so no check takes a picture: the existing e2e suite, at both widths, is the proof that every screen behaves as before, and the checks below name the tests that cover the code each finding moved.
 
@@ -123,28 +123,39 @@ Proof: run int | ✓ POST /workplaces refuses a name of invisible characters onl
 **C27** - The shared schemas' own rules hold (phone, names, day, range) (AC 19)
 Proof: `pnpm vitest run --project unit src/shared`
 
+### Added from the Verifier's findings
+
+**C28** - A call whose headers arrive at once but whose body never ends rejects with the abort, not an `ApiError`, at 15 seconds and not before (AC 11)
+Proof: run unit | ✓ a call whose body stalls after the headers rejects with the abort at the timeout
+
+**C29** - On the desktop, an edit form whose day read answers 503 shows "Tentar de novo" in the viewport with no agenda behind it; once it loads, the agenda behind is inert and `aria-hidden="true"` (AC 4, AC 7)
+Proof: run e2e | ✓ [desktop] › changes-editar.spec.ts › on the desktop a form that cannot load shows Tentar de novo in view, with no agenda behind
+
+**C30** - ESLint refuses `../../features/appointment/api.js` and `../../../client/features/agenda/rules.js` imported from `src/client/features/agenda/` (AC 1)
+Proof: run unit | ✓ tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/
+
 ## Coverage
 
 | Set (size) | Member -> proof | Unproven |
 | --- | --- | --- |
 | findings of #50 (7) | D1 C1-C4 · D2 C5-C7 · D3 C8-C10 · D4 C11-C13 · D5 C14-C20 · D6 C21-C23 · D7 C24-C27 | - |
-| import directions refused (2) | slice to slice C1 · common to slice C2 | - |
+| import directions refused (3) | slice to slice C1 · slice through `features/` C30 · common to slice C2 | - |
 | save outcomes (5) | `not-confirmed` C14 · `signed-out` C14 · `overlap` C14 · `refused` C14 · stored: existing e2e C20, C22 | - |
 | reads with the refresh rule (4) | settings C11 · every workplace C11 · range C11 · cancelled C11 | - |
 | reads with the defaults (2) | session C11 · active workplaces C11 | - |
 | tab storage keys (3) | `fairy.booking-draft` C18 · `fairy.edit-draft` C18 · `fairy.last-workplace` C18 | - |
-| forms over the agenda on the desktop (2) | Nova consulta C5 · Editar consulta C6 | - |
+| forms over the agenda on the desktop (3) | Nova consulta C5 · Editar consulta C6 · a form that cannot load C29 | - |
 | contact links (3 places) | card C22 · row C22 · appointment screen C22, one source C21 | - |
 
 ## Swept
 
 - validation: C26, C27
-- failure modes: C14, C15, C9
+- failure modes: C14, C15, C28, C9, C29
 - idempotency: C16, C20
 - authorization: existing - unchanged server guards; C20 sign-out
 - concurrency: C16
 - data lifecycle: C17, C18
-- dependency failure: C15
+- dependency failure: C15, C28
 - state transitions: n/a - no status rule changes
 - observability: n/a - no log or metric changes
 

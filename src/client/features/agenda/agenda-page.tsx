@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Navigate, Outlet, useLocation, useParams, useSearchParams } from 'react-router';
 import './agenda.css';
+import type { ShowBackdrop } from '../../common/backdrop.js';
 import { originOf } from '../../common/paths.js';
 import { stateOf } from '../../common/reads.js';
 import { useIsDesktop } from '../../common/use-is-desktop.js';
@@ -68,9 +70,12 @@ function backdropOf(origin: string): Target {
  * dialog, inert and hidden from assistive technology (captures 27 and 28). It is a route of its
  * own, so the form's state never reaches it: typing in the form does not draw the agenda again.
  * Behind Nova consulta, the week it was opened from; behind Editar consulta, the week of `dia`.
+ * The agenda is drawn only while the form is on screen: a form still loading, or failing to,
+ * shows its own screen alone, in view.
  */
 export function AgendaBehind() {
   const desktop = useIsDesktop();
+  const [formShown, setFormShown] = useState(false);
   const location = useLocation();
   const [search] = useSearchParams();
   const target: Target =
@@ -79,12 +84,12 @@ export function AgendaBehind() {
       : { view: 'semana', de: search.get('dia') };
   return (
     <div className="booking">
-      {desktop ? (
+      {desktop && formShown ? (
         <div className="booking__backdrop" aria-hidden="true" inert>
           <Agenda target={target} />
         </div>
       ) : null}
-      <Outlet />
+      <Outlet context={setFormShown satisfies ShowBackdrop} />
     </div>
   );
 }

@@ -5,7 +5,7 @@ import {
   appointmentsResponseSchema,
   overlapProblemSchema,
 } from '../../shared/appointment.js';
-import { ALWAYS_FRESH, ApiError, call, read, SAVE_TIMEOUT_MS } from './api.js';
+import { ALWAYS_FRESH, ApiError, callWithin, read, SAVE_TIMEOUT_MS } from './api.js';
 
 export const APPOINTMENTS_KEY = ['appointments'] as const;
 
@@ -87,13 +87,13 @@ export type ChangeOutcome = { kind: 'saved'; appointment: Appointment } | Failur
  */
 export async function changeAppointment(id: string, body: unknown): Promise<ChangeOutcome> {
   try {
-    const response = await call(
+    const { json } = await callWithin(
+      SAVE_TIMEOUT_MS,
       `/appointments/${encodeURIComponent(id)}`,
       'PATCH',
       body,
-      SAVE_TIMEOUT_MS,
     );
-    return { kind: 'saved', ...appointmentResponseSchema.parse(await response.json()) };
+    return { kind: 'saved', ...appointmentResponseSchema.parse(json) };
   } catch (error) {
     return outcomeOf(error);
   }

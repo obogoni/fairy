@@ -25,6 +25,22 @@ it('lint refuses a slice importing another slice and allows common and its own f
   ).not.toContain('no-restricted-imports');
 }, 60_000);
 
+it('lint refuses a slice reaching another slice through features/', async () => {
+  const file = 'src/client/features/agenda/rules.ts';
+  expect(
+    await rulesFor(
+      file,
+      "import { saveBooking } from '../../features/appointment/api.js';\nvoid saveBooking;\n",
+    ),
+  ).toContain('no-restricted-imports');
+  expect(
+    await rulesFor(
+      file,
+      "import { weekOf } from '../../../client/features/agenda/rules.js';\nvoid weekOf;\n",
+    ),
+  ).toContain('no-restricted-imports');
+}, 60_000);
+
 it('lint refuses common importing a slice', async () => {
   expect(
     await rulesFor(

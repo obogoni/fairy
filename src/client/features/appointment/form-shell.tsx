@@ -7,6 +7,7 @@ import {
 } from '../../../shared/appointment.js';
 import type { Workplace } from '../../../shared/workplace.js';
 import type { ChangeOutcome } from '../../common/appointments.js';
+import { useShowBackdrop } from '../../common/backdrop.js';
 import { CloseMark } from '../../common/brand.js';
 import { formatPhone, formDay } from '../../common/format.js';
 import { NotConfirmedSheet, OverlapSheet, SessionEndedSheet } from '../../common/sheets.js';
@@ -151,6 +152,7 @@ export function FormShell({
   /** The fields. */
   children: ReactNode;
 }) {
+  useShowBackdrop();
   const { shown, saving } = send;
 
   let sheet: ReactNode = null;
