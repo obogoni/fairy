@@ -195,9 +195,9 @@ These are the hard-to-reverse decisions. Slices cite them by code.
 
 ### D4 — The loop runs inside Fairy
 
-**Rule.** The tool loop runs in Fairy's server process. Every tool reads through the tenant transaction of the session that sent the turn. The provider never calls Fairy.
+**Rule.** The tool loop runs in Fairy's server process. Each tool call reads in its own short tenant transaction, for the session that sent the turn. No transaction stays open while the provider is called. The provider never calls Fairy.
 
-**Consequence.** Tenant isolation applies to the assistant unchanged, and the VM only makes outbound calls.
+**Consequence.** Tenant isolation applies to the assistant unchanged, and the VM only makes outbound calls. A slow provider never holds one of the pool's few connections.
 
 ### D5 — The assistant answers in the form's terms
 
@@ -213,7 +213,7 @@ These are the hard-to-reverse decisions. Slices cite them by code.
 
 ### D7 — A fixed eval gates the assistant
 
-**Rule.** A versioned set of fake PT-BR WhatsApp messages, each with its expected outcome, must pass before a change to the assistant's instructions, tools or model merges. The bar is 90% of cases with every field right, and no wrong date proposed where a question was expected. The model is the cheapest that passes.
+**Rule.** A versioned set of fake PT-BR WhatsApp messages, each with its expected outcome, must pass before a change to the assistant's instructions, tools or model merges. The bar is 90% of cases with every field right, and no wrong date proposed where a question was expected. The model is the cheapest that passes among those eligible for zero retention, so models that require 30-day retention are out (D2).
 
 **Consequence.** The eval runs in CI against the real provider, with its own key and spend limit, separate from production's. Each run costs money and its result is recorded with the change. No real patient message enters the set.
 
@@ -255,7 +255,7 @@ What needs somebody before this ships, each with an owner.
 - an overlapping proposal → the overlap warning on save
 - a double tap or retry on a booking → the booking form's submission id
 - a cancel by mistake → the existing undo
-- a proposal left unsaved on the booking screen → the tab's unsaved form, until save, sign-out or closing the tab
+- a proposal left unsaved on the booking or edit screen → the tab's unsaved form, until save, sign-out or closing the tab
 
 **Left to the spec** (derivable from the repository, all as the appointment slice does them): module layout, Zod contracts in the shared folder, problem types, log fields chosen one by one. Metric names follow observability.md.
 
@@ -292,8 +292,8 @@ Metrics: turns by outcome, turn duration, proposals by kind. No attribute holds 
 **Open — defaults taken**
 
 1. Monthly spend limit. **Default: US$5 for production, US$5 for the eval.** Together under the VM's worst-case R$ 56,75 a month; a model that passes the eval but would exceed it goes back to obogoni.
-2. Daily turn cap per tenant. **Default: 100, counted in the server's memory.** A busy day is about 20 requests; a deploy resets the count, and the monthly limit stays the hard bound.
-3. Model. **Default: the cheapest that passes the eval, starting with Claude Haiku 5.5.** Prices per million tokens differ 40-fold across the current models.
+2. Daily turn cap per tenant. **Default: 50, counted in the server's memory.** A busy day is about 20 requests of one or two turns. At about US$0.0025 a turn (Claude Haiku 5.5, about 20,000 input tokens across a turn's calls), a tenant at the cap for a month spends about US$3.90, under the US$5 limit. The limit is shared by every tenant, so a second dentist reopens both values. A deploy resets the count, and the monthly limit stays the hard bound.
+3. Model. **Default: the cheapest that passes the eval and is eligible for zero retention, starting with Claude Haiku 5.5.** Prices per million tokens differ 40-fold across the current models.
 4. Turn timeout. **Default: 30 s.** Past it, the dentist uses the form.
 
 ---
@@ -309,7 +309,8 @@ Metrics: turns by outcome, turn duration, proposals by kind. No attribute holds 
 |---|---|---|
 | The dentist pastes a message on Hoje or the week | a turn starts and the box shows it is reading | — |
 | The assistant asks a question | choices as taps, or a typed answer in the same box | — |
-| A booking proposal arrives | the booking screen opens filled in, with the weekday beside the date | — |
+| A booking proposal arrives | the booking screen opens filled in, with the weekday beside the date and a new submission id | — |
+| An unsaved booking is already in the tab | the dentist chooses to replace it with the proposal or keep it; nothing they typed is lost silently | — |
 | The dentist saves it | saved by the existing endpoint and counted as from a proposal, with whether a field changed | `201` |
 | The assistant is unavailable or capped | the message stays in the box, with a link to the plain form | — |
 
@@ -333,6 +334,7 @@ Metrics: turns by outcome, turn duration, proposals by kind. No attribute holds 
 | Situation | What happens | Response |
 |---|---|---|
 | One scheduled appointment matches the name | the edit screen opens with the new date and time | outcome `proposal`, `kind: 'move'` |
+| An unsaved edit is already in the tab | as in Message box: the dentist chooses to replace it or keep it | — |
 | Several match | a question listing them by name, day, time and place | outcome `question` |
 | None match | a question asking which appointment, with a link to the agenda | outcome `question` |
 | The patient cancels | the appointment screen opens; the dentist taps "Cancelar consulta", with undo as today | outcome `proposal`, `kind: 'cancel'` |
@@ -371,7 +373,7 @@ The turn's `message` gains `image`, base64 inside the JSON body. That route alon
 
 **Open — defaults taken**
 
-1. Size sent. **Default: longest edge 1,568 px, JPEG, under 2 MB.** Larger costs more without reading better.
+1. Size sent. **Default: longest edge within the chosen model's image limit, JPEG, under 2 MB, and the eval sets the size.** Larger images cost more tokens; the eval shows where reading stops improving.
 2. Images in the transcript. **Default: kept in the tab's memory and sent again on later turns of the conversation.** Conversations are short.
 
 **Needs design**
