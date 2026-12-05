@@ -224,6 +224,30 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: C59 locais-section.tsx (client)
 - last seen: 2026-12-04T22:39:53Z
 
+### L-036 - A 'no code block' check must match both backtick and tilde fences at line start, not one fence string.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests/repo` · harmful: 0
+- features: skills
+- evidence: C6 tests/repo/skills.test.ts (tests/repo)
+- last seen: 2026-12-05T13:29:52Z
+
+### L-037 - A link check that says 'in the repo' must also assert the resolved path stays under the repo root, not only that it exists.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests/repo` · harmful: 0
+- features: skills
+- evidence: C7 tests/repo/skills.test.ts (tests/repo)
+- last seen: 2026-12-05T13:29:52Z
+
+### L-038 - When a criterion says 'ranked', assert the order or its stated basis, not only that the items exist.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests/repo` · harmful: 0
+- features: skills
+- evidence: C12 tests/repo/skills.test.ts (tests/repo)
+- last seen: 2026-12-05T13:29:52Z
+
+### L-039 - A number written in prose that the repo can compute (word counts, totals) gets a test that recomputes it, not a regex accepting any digits.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests/repo` · harmful: 0
+- features: skills
+- evidence: C15 docs/adr/0016 (tests/repo)
+- last seen: 2026-12-05T13:29:52Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

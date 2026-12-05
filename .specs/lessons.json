@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 36,
+  "next_id": 40,
   "lessons": [
     {
       "id": "L-001",
@@ -634,6 +634,78 @@
       ],
       "created": "2026-12-04T22:39:53Z",
       "last_seen": "2026-12-04T22:39:53Z"
+    },
+    {
+      "id": "L-036",
+      "key": "weak_test::a no code block check must match both backtick and tilde fences at line start not one fence string",
+      "text": "A 'no code block' check must match both backtick and tilde fences at line start, not one fence string.",
+      "signal": "weak_test",
+      "scope": "tests/repo",
+      "status": "candidate",
+      "features": [
+        "skills"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C6 tests/repo/skills.test.ts (tests/repo)"
+      ],
+      "created": "2026-12-05T13:29:52Z",
+      "last_seen": "2026-12-05T13:29:52Z"
+    },
+    {
+      "id": "L-037",
+      "key": "weak_test::a link check that says in the repo must also assert the resolved path stays under the repo root not only that it exists",
+      "text": "A link check that says 'in the repo' must also assert the resolved path stays under the repo root, not only that it exists.",
+      "signal": "weak_test",
+      "scope": "tests/repo",
+      "status": "candidate",
+      "features": [
+        "skills"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C7 tests/repo/skills.test.ts (tests/repo)"
+      ],
+      "created": "2026-12-05T13:29:52Z",
+      "last_seen": "2026-12-05T13:29:52Z"
+    },
+    {
+      "id": "L-038",
+      "key": "weak_test::when a criterion says ranked assert the order or its stated basis not only that the items exist",
+      "text": "When a criterion says 'ranked', assert the order or its stated basis, not only that the items exist.",
+      "signal": "weak_test",
+      "scope": "tests/repo",
+      "status": "candidate",
+      "features": [
+        "skills"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C12 tests/repo/skills.test.ts (tests/repo)"
+      ],
+      "created": "2026-12-05T13:29:52Z",
+      "last_seen": "2026-12-05T13:29:52Z"
+    },
+    {
+      "id": "L-039",
+      "key": "weak_test::a number written in prose that the repo can compute word counts totals gets a test that recomputes it not a regex accepting any digits",
+      "text": "A number written in prose that the repo can compute (word counts, totals) gets a test that recomputes it, not a regex accepting any digits.",
+      "signal": "weak_test",
+      "scope": "tests/repo",
+      "status": "candidate",
+      "features": [
+        "skills"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C15 docs/adr/0016 (tests/repo)"
+      ],
+      "created": "2026-12-05T13:29:52Z",
+      "last_seen": "2026-12-05T13:29:52Z"
     }
   ]
 }

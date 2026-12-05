@@ -45,3 +45,4 @@ Product and architecture decisions D1 to D10 live in [the first version's design
 | [0013](0013-personal-domain-for-now.md) | A personal domain until Fairy has a commercial name | Accepted |
 | [0014](0014-postgres-19.md) | Postgres 19 | Accepted |
 | [0015](0015-terraform-creates-the-vm.md) | Terraform creates the VM and hands it the Tunnel token | Accepted |
+| [0016](0016-tlc-skills-with-a-thin-fairy-layer.md) | Tech Leads Club skills, with a thin Fairy layer | Accepted |

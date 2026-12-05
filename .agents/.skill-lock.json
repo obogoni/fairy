@@ -48,6 +48,54 @@
       ],
       "method": "copy",
       "global": false
+    },
+    "react-best-practices": {
+      "name": "react-best-practices",
+      "source": "local",
+      "contentHash": "e96f99e13dc2acc75efc1793aee08fe244802a97a4e190af38bd5a871a5c9636",
+      "installedAt": "2026-12-05T13:08:15.035Z",
+      "updatedAt": "2026-12-05T13:08:15.035Z",
+      "agents": [
+        "claude-code"
+      ],
+      "method": "copy",
+      "global": false
+    },
+    "security-best-practices": {
+      "name": "security-best-practices",
+      "source": "local",
+      "contentHash": "6fec09f7e43bb297ad6097e13469e85aa5b5d671a839b4f7e7871ef8eaa76c4e",
+      "installedAt": "2026-12-05T13:08:15.043Z",
+      "updatedAt": "2026-12-05T13:08:15.043Z",
+      "agents": [
+        "claude-code"
+      ],
+      "method": "copy",
+      "global": false
+    },
+    "coupling-analysis": {
+      "name": "coupling-analysis",
+      "source": "local",
+      "contentHash": "a33a142a73ac2e6b8db300acb3d13dba5077e225cbfad7599b0ac431290ab5c7",
+      "installedAt": "2026-12-05T13:08:15.045Z",
+      "updatedAt": "2026-12-05T13:08:15.045Z",
+      "agents": [
+        "claude-code"
+      ],
+      "method": "copy",
+      "global": false
+    },
+    "accessibility": {
+      "name": "accessibility",
+      "source": "local",
+      "contentHash": "706129400c8c91a9264582940b36007116faffcaf27bb0780bdab87337b4f881",
+      "installedAt": "2026-12-05T13:08:26.599Z",
+      "updatedAt": "2026-12-05T13:08:26.599Z",
+      "agents": [
+        "claude-code"
+      ],
+      "method": "copy",
+      "global": false
     }
   }
 }
