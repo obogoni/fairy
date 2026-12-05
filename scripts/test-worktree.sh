@@ -46,6 +46,8 @@ wait_for() {
 docker compose --project-directory "$repo" -p fairy up -d --wait db oidc >/dev/null
 git clone --quiet "$repo" "$clone"
 cd "$clone"
+# New worktrees branch from main: make it HEAD, so they carry the code under test.
+git checkout -q -B main
 cp .env.example .env
 pnpm install --frozen-lockfile --silent
 

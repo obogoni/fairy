@@ -81,6 +81,14 @@ async function databaseExists(client: pg.Client, name: string): Promise<boolean>
   return result.rowCount === 1;
 }
 
+/** `main`, or `origin/main` in a clone that never checked it out. */
+function baseRef(main: string): string {
+  const local = spawnSync('git', ['show-ref', '--verify', '--quiet', 'refs/heads/main'], {
+    cwd: main,
+  });
+  return local.status === 0 ? 'main' : 'origin/main';
+}
+
 async function add(branch: string): Promise<void> {
   const names = worktreeNames(branch);
   if (spawnSync('git', ['check-ref-format', '--branch', branch]).status !== 0) {
@@ -125,7 +133,7 @@ async function add(branch: string): Promise<void> {
     ? ['worktree', 'add', target, branch]
     : remoteExists
       ? ['worktree', 'add', '--track', '-b', branch, target, `origin/${branch}`]
-      : ['worktree', 'add', '-b', branch, target, 'main'];
+      : ['worktree', 'add', '--no-track', '-b', branch, target, baseRef(main)];
 
   let createdDatabase = false;
   run('git', worktreeArgs, main);
