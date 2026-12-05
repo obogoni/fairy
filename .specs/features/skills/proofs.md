@@ -1,6 +1,6 @@
 # skills proofs
 
-**HEAD**: 88faf9a
+**HEAD**: 7b5f886
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 20 pass, 0 fail
@@ -41,13 +41,13 @@
  ✓ |unit| tests/repo/skills.test.ts > the fairy skill > fairy defers to the conventions 0ms
  ✓ |unit| tests/repo/skills.test.ts > the fairy skill > fairy drafts debt as tickets and opens only those picked 0ms
  ✓ |unit| tests/repo/skills.test.ts > the dry runs > the coupling dry run ends with ranked drafts and opens nothing 1ms
- ✓ |unit| tests/repo/skills.test.ts > the workflow and the record > AGENTS.md loads /fairy from the Workflow 0ms
+ ✓ |unit| tests/repo/skills.test.ts > the workflow and the record > AGENTS.md loads /fairy from the Workflow 1ms
  ✓ |unit| tests/repo/skills.test.ts > the workflow and the record > ADR 0016 records the options, the commit and the cost 1ms
 
  Test Files  1 passed (1)
       Tests  14 passed (14)
-   Start at  10:26:05
-   Duration  131ms (tests 36%, import 35%, worker 15%, transform 13%)
+   Start at  10:29:25
+   Duration  123ms (import 42%, tests 29%, worker 15%, transform 14%)
 ```
 
 `scripts/check-tlc-skills.sh 4d424cb0eb119e758f2749cb91f0d6c968cc76af` - exit 0
