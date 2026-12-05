@@ -1,12 +1,24 @@
 import { readFileSync } from 'node:fs';
-import { ESLint } from 'eslint';
+import { ESLint, Linter } from 'eslint';
 import { expect, it } from 'vitest';
 
-/** The rules ESLint reports for `code` written at `filePath`, with the repo's own config. */
+/**
+ * The rules that fire on `code` written at `filePath`: the repo's own `no-restricted-imports`
+ * options for that path, as `eslint.config.mjs` resolves them, run on their own. The type-aware
+ * rules are left out, since they need `code` to be the file's real content.
+ */
 async function rulesFor(filePath: string, code: string): Promise<(string | null)[]> {
-  const eslint = new ESLint();
-  const [result] = await eslint.lintText(code, { filePath });
-  return (result?.messages ?? []).map((message) => message.ruleId);
+  const config = (await new ESLint().calculateConfigForFile(filePath)) as {
+    rules?: Record<string, Linter.RuleEntry>;
+  };
+  const restricted = config.rules?.['no-restricted-imports'];
+  expect(restricted, `no-restricted-imports for ${filePath}`).toBeDefined();
+  const messages = new Linter().verify(
+    code,
+    [{ files: ['**/*.ts'], rules: { 'no-restricted-imports': restricted ?? 'off' } }],
+    filePath,
+  );
+  return messages.map((message) => message.ruleId);
 }
 
 it('lint refuses a slice importing another slice and allows common and its own files', async () => {
