@@ -199,12 +199,15 @@ case "$scenario" in
 
   add-remote)
     # A branch only on origin, as after someone else pushed it.
-    git update-ref refs/remotes/origin/proof/c17 HEAD
+    # Its commit is not main's, so a branch made from main would be told apart.
+    remote="$(git -c user.name=proof -c user.email=proof@example.invalid commit-tree -p HEAD -m 'only on origin' 'HEAD^{tree}')"
+    git update-ref refs/remotes/origin/proof/c17 "$remote"
     wt add proof/c17
     dir="$work/fairy-proof-c17"
     [[ "$(git -C "$dir" branch --show-current)" == proof/c17 ]] || die "wrong branch"
     [[ "$(git rev-parse --abbrev-ref proof/c17@{upstream})" == origin/proof/c17 ]] || die "does not track origin/proof/c17"
-    [[ "$(git rev-parse proof/c17)" == "$(git rev-parse origin/proof/c17)" ]] || die "not at origin/proof/c17"
+    [[ "$(git -C "$dir" rev-parse HEAD)" == "$remote" ]] || die "not at origin/proof/c17's commit"
+    [[ "$remote" != "$(git rev-parse main)" ]] || die "origin/proof/c17 is main's commit"
     echo "add-remote: proof/c17 tracks origin/proof/c17"
     ;;
 
