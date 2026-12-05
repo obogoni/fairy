@@ -5,7 +5,7 @@ description: Fairy's layer over the general skills. Load before planning, buildi
 
 # Fairy
 
-Fairy's own rules are [docs/conventions/](../../../docs/conventions/) and the [ADRs](../../../docs/adr/README.md). Where a skill below disagrees with them, the convention wins.
+Fairy's own rules are [docs/conventions/](../../../docs/conventions/) and the [ADRs](../../../docs/adr/README.md). Where a skill below disagrees with them, the convention wins. Why these skills, and how to update them: [ADR 0016](../../../docs/adr/0016-tlc-skills-with-a-thin-fairy-layer.md).
 
 ## Which skill, when
 

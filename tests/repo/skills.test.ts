@@ -1,0 +1,199 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// #38 and ADR 0016: four Tech Leads Club skills, unedited, and a thin fairy skill over them.
+
+const SKILLS = '.claude/skills';
+const TLC = [
+  'accessibility',
+  'react-best-practices',
+  'security-best-practices',
+  'coupling-analysis',
+];
+const LEFT_OUT = [
+  'best-practices',
+  'web-best-practices',
+  'core-web-vitals',
+  'tactical-ddd',
+  'modular-design-principles',
+  'domain-analysis',
+];
+const FAIRY = `${SKILLS}/fairy/SKILL.md`;
+const MAX_WORDS = 400;
+const MAX_DESCRIPTION_WORDS = 60;
+
+const words = (text: string): number => text.split(/\s+/).filter(Boolean).length;
+const isThin = (text: string): boolean => words(text) <= MAX_WORDS;
+
+function frontmatter(text: string): Map<string, string> {
+  const block = /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? '';
+  const fields = new Map<string, string>();
+  for (const line of block.split('\n')) {
+    const match = /^(\w+):\s*(.*)$/.exec(line);
+    if (match?.[1] !== undefined && match[2] !== undefined) {
+      fields.set(match[1], match[2]);
+    }
+  }
+  return fields;
+}
+
+/** The sections of the dry-run record, keyed by their `## ` heading. */
+function dryRuns(): Map<string, string> {
+  const text = readFileSync('.specs/features/skills/dry-runs.md', 'utf8');
+  return new Map(
+    text
+      .split(/^## /m)
+      .slice(1)
+      .map((section) => [section.split('\n')[0] ?? '', section] as const),
+  );
+}
+
+function issueCounts(section: string): [number, number] {
+  const before = /^Open issues before: (\d+)$/m.exec(section)?.[1];
+  const after = /^Open issues after: (\d+)$/m.exec(section)?.[1];
+  expect(before, 'before count').toBeDefined();
+  expect(after, 'after count').toBeDefined();
+  return [Number(before), Number(after)];
+}
+
+function answerOf(section: string): string {
+  const answer = section.split(/^### Answer$/m)[1];
+  expect(answer, 'answer').toBeDefined();
+  return answer ?? '';
+}
+
+describe('the TLC skills', () => {
+  it('the four TLC skills are installed', () => {
+    for (const name of TLC) {
+      expect(existsSync(`${SKILLS}/${name}/SKILL.md`), name).toBe(true);
+    }
+  });
+
+  it('the lock holds the four as local copies for Claude Code', () => {
+    const lock = JSON.parse(readFileSync('.agents/.skill-lock.json', 'utf8')) as {
+      skills: Record<string, { agents: string[]; method: string; global: boolean }>;
+    };
+    for (const name of TLC) {
+      expect(lock.skills[name], name).toMatchObject({
+        agents: ['claude-code'],
+        method: 'copy',
+        global: false,
+      });
+    }
+  });
+
+  it('no other catalog skill is installed', () => {
+    const installed = readdirSync(SKILLS);
+    for (const name of LEFT_OUT) {
+      expect(installed, name).not.toContain(name);
+    }
+  });
+});
+
+describe('the fairy skill', () => {
+  const text = readFileSync(FAIRY, 'utf8');
+  const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
+
+  it('fairy is named and its description is at most 60 words', () => {
+    const fields = frontmatter(text);
+    const description = fields.get('description') ?? '';
+    expect(fields.get('name')).toBe('fairy');
+    expect(words(description)).toBeLessThanOrEqual(MAX_DESCRIPTION_WORDS);
+    for (const trigger of ['planning', 'building', 'reviewing']) {
+      expect(description, trigger).toContain(trigger);
+    }
+  });
+
+  it('fairy is at most 400 words, with no code block, alone in its folder', () => {
+    expect(isThin(text), `${String(words(text))} words`).toBe(true);
+    expect(text).not.toContain('```');
+    expect(readdirSync(`${SKILLS}/fairy`)).toEqual(['SKILL.md']);
+  });
+
+  it('the word limit passes 400 words and fails 401', () => {
+    expect(isThin('word '.repeat(400))).toBe(true);
+    expect(isThin('word '.repeat(401))).toBe(false);
+  });
+
+  it('every relative link in fairy resolves', () => {
+    const links = [...text.matchAll(/\]\(([^)]+)\)/g)].map((match) => match[1] ?? '');
+    const relative = links.filter((link) => !/^[a-z]+:/.test(link) && !link.startsWith('#'));
+    expect(relative.length).toBeGreaterThan(0);
+    for (const link of relative) {
+      expect(existsSync(resolve(dirname(FAIRY), link.split('#')[0] ?? '')), link).toBe(true);
+    }
+  });
+
+  it('fairy says when to load each TLC skill', () => {
+    for (const name of TLC) {
+      const line = body.split('\n').find((candidate) => candidate.startsWith(`- \`${name}\` - `));
+      expect(line, name).toBeDefined();
+    }
+  });
+
+  it('fairy skips the Next.js rules and links ADR 0001', () => {
+    const line = body
+      .split('\n')
+      .find((candidate) => candidate.startsWith('- `react-best-practices`'));
+    expect(line).toContain('Next.js');
+    expect(line).toContain('server rendering');
+    expect(line).toContain('skip');
+    expect(line).toContain('](../../../docs/adr/0001-react-spa-with-json-api.md)');
+  });
+
+  it('fairy defers to the conventions', () => {
+    expect(body).toContain('](../../../docs/conventions/)');
+    expect(body).toContain('the convention wins');
+  });
+
+  it('fairy drafts debt as tickets and opens only those picked', () => {
+    const debt = body.split(/^## Tech debt$/m)[1];
+    expect(debt).toBeDefined();
+    expect(debt).toContain('never fixed in passing');
+    expect(debt).toContain('`gardening` or `risk` ticket');
+    expect(debt).toContain('](../../../docs/ai/tickets.md)');
+    expect(debt).toContain('Rank the drafts');
+    expect(debt).toContain('Open only the drafts the human picks');
+  });
+});
+
+describe('the dry runs', () => {
+  it('the coupling dry run ends with ranked drafts and opens nothing', () => {
+    const run = dryRuns().get('C12: coupling in `src/server/features`');
+    expect(run).toBeDefined();
+    const [before, after] = issueCounts(run ?? '');
+    expect(after).toBe(before);
+    const answer = answerOf(run ?? '');
+    const drafts = answer.split(/^#{3,4} Draft \d+/m).slice(1);
+    expect(drafts.length).toBeGreaterThan(0);
+    for (const draft of drafts) {
+      expect(draft).toMatch(/`(gardening|risk)`/);
+      expect(draft).toContain('Problem');
+      expect(draft).toContain('Done when');
+    }
+  });
+});
+
+describe('the workflow and the record', () => {
+  it('AGENTS.md loads /fairy from the Workflow', () => {
+    const agents = readFileSync('AGENTS.md', 'utf8');
+    const workflow = agents.split(/^## /m).find((section) => section.startsWith('Workflow'));
+    const lines = (workflow ?? '').split('\n').filter((line) => line.includes('/fairy'));
+    expect(lines).toEqual([
+      '- Before planning, building or reviewing, load /fairy: it says which installed skill applies and what to do with tech debt.',
+    ]);
+  });
+
+  it('ADR 0016 records the options, the commit and the cost', () => {
+    const adr = readFileSync('docs/adr/0016-tlc-skills-with-a-thin-fairy-layer.md', 'utf8');
+    for (const option of ['Adopt published skills only', 'Write our own', 'Mix:']) {
+      expect(adr, option).toContain(option);
+    }
+    expect(adr).toContain('## Decision');
+    expect(adr).toContain('4d424cb0eb119e758f2749cb91f0d6c968cc76af');
+    expect(adr).toMatch(/Every session pays for five more descriptions, about \d+ words/);
+    const index = readFileSync('docs/adr/README.md', 'utf8');
+    expect(index).toContain('| [0016](0016-tlc-skills-with-a-thin-fairy-layer.md) |');
+  });
+});

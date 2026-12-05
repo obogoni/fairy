@@ -1,6 +1,6 @@
 # Skills for tech debt and web best practices
 
-**Approved**: <pending>
+**Approved**: 2026-12-05 - user: "Okay, go ahead and build it."
 
 > Build this with **tlc-implement**. Every criterion becomes a check with a proof; nothing under
 > the open questions is settled while building.
@@ -88,7 +88,6 @@ One short skill tells an agent which TLC skill applies and where Fairy differs.
 11. The `fairy` skill SHALL say that debt found outside the task's scope is never fixed in passing: it is drafted as a `gardening` or `risk` ticket in the format of `docs/ai/tickets.md`, the drafts are listed ranked, and only the ones the human picks are opened
 12. WHEN a session is asked "run /fairy and check coupling in `src/server/features`" THEN it SHALL end with a ranked list of drafted tickets, each labelled `gardening` or `risk` with a Problem and a Done when, and the number of open GitHub issues SHALL be unchanged until the human picks
     - proved by the recorded transcript and `gh issue list --state open --json number` before and after
-13. IF the dry run in 12 finds no debt THEN it SHALL say so in one line and draft nothing
 
 ### S3: The workflow points to it, and the choice is recorded (P1)
 
@@ -106,6 +105,7 @@ One short skill tells an agent which TLC skill applies and where Fairy differs.
 | `tactical-ddd`, `modular-design-principles`, `domain-analysis` | user picked `coupling-analysis` only, to keep always-on context small |
 | A full tech-debt sweep of the codebase | the dry run in criterion 12 proves the flow on one area; sweeps are their own sessions |
 | Editing the TLC skills or `tlc-*`/`the-judge` to call `fairy` | user chose the `AGENTS.md` line; edits are lost on `agent-skills update` |
+| A proof of the no-debt answer (was AC 13) | user chose "Drop C13" mid-build: three dry runs on real areas each found debt, so no real area shows that case |
 | Updating the existing `tlc-*` and `the-judge` installs to TLC's latest | separate gardening; mixing it in hides what this change installs |
 
 ## Assumptions
