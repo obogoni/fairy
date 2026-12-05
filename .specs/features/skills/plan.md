@@ -94,7 +94,7 @@ One short skill tells an agent which TLC skill applies and where Fairy differs.
 
 **Acceptance Criteria**
 
-14. The repo's `AGENTS.md` `## Workflow` SHALL gain exactly one line, telling an agent to load `/fairy` before planning, building or reviewing; no other line of `AGENTS.md` changes
+14. The repo's `AGENTS.md` `## Workflow` SHALL hold one line telling an agent to load `/fairy` before planning, building or reviewing; it is the only line of `AGENTS.md` this feature adds or changes (the human's own edits in `55f5881` are not part of it)
 15. The repo SHALL hold `docs/adr/0016-tlc-skills-with-a-thin-fairy-layer.md`, which records the three options of #38, the choice, the TLC commit installed, and the always-on cost (four descriptions plus `fairy`'s), and `docs/adr/README.md` indexes it
 16. The repo SHALL keep `tlc-plan`, `tlc-implement`, `the-judge`, `tlc-discover` and `pr` unchanged by this work
 
