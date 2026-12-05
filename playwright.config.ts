@@ -1,6 +1,12 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
+import { e2eSettings } from './scripts/worktree-env.ts';
 
-const PORT = 3100;
+// 3100 and fairy_e2e, unless a worktree's .env or the shell names its own (worktrees.md).
+const e2e = e2eSettings(process.env, existsSync('.env') ? readFileSync('.env', 'utf8') : undefined);
+const PORT = e2e.port;
+// The server script and the tests' own database helper (tests/e2e/support.ts) read it from here.
+process.env.E2E_DATABASE = e2e.database;
 
 export default defineConfig({
   // testDir is tests/, so the reporter prints e2e/<file>.
