@@ -1,9 +1,9 @@
 # web-review proofs
 
-**HEAD**: 58f4934
+**HEAD**: 7e5245f
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 47 pass, 0 fail
+**Result**: 50 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -50,6 +50,9 @@
 | C26 | `run int / ✓ PATCH /settings rejects values outside the offered ones and changes nothing` | pass |
 | C26 | `run int / ✓ POST /workplaces refuses a name of invisible characters only` | pass |
 | C27 | `pnpm vitest run --project unit src/shared` | pass |
+| C28 | `run unit / ✓ a call whose body stalls after the headers rejects with the abort at the timeout` | pass |
+| C29 | `run e2e / ✓ [desktop] › changes-editar.spec.ts › on the desktop a form that cannot load shows Tentar de novo i` | pass |
+| C30 | `run unit / ✓ tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/` | pass |
 | Build | `pnpm format:check` | pass |
 | Build | `pnpm lint` | pass |
 | Build | `pnpm typecheck` | pass |
@@ -60,39 +63,39 @@
 `Run unit` - exit 0
 
 ```
- ✓ |unit| src/client/common/paths.test.ts > agendaPath is Hoje for today and the week of the date otherwise 3ms
- ✓ |unit| tests/repo/appointment-changes.test.ts > the docs list the new problem types and mark the hidden controls ended by #9 4ms
- ✓ |unit| src/client/features/workplace/settings-options.test.ts > settings options map each label to its stored value 4ms
- ✓ |unit| src/client/common/queries.test.ts > the agenda's reads refetch on mount, on visibility and offline, and session and active workplaces keep the defaults 2ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 2765ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses common importing a slice 45ms
- ✓ |unit| tests/repo/client-layout.test.ts > the conventions state the slice rule and where query options live 1ms
+ ✓ |unit| src/shared/appointment.test.ts > normalisePhone keeps 10 or 11 digits with an area code 4ms
+ ✓ |unit| src/shared/appointment.test.ts > updateAppointmentRequestSchema takes either every field or a status 8ms
+ ✓ |unit| src/shared/appointment.test.ts > appointmentsQuerySchema takes status=cancelled only 1ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 3308ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/ 58ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses common importing a slice 27ms
+ ✓ |unit| tests/repo/client-layout.test.ts > the conventions state the slice rule and where query options live 0ms
 
  Test Files  27 passed (27)
-      Tests  92 passed (92)
-   Start at  11:21:07
-   Duration  3.18s (tests 66%, import 25%, transform 5%, worker 4%)
+      Tests  94 passed (94)
+   Start at  11:29:21
+   Duration  3.83s (tests 64%, import 26%, transform 6%, worker 3%)
 
-    Isolate  27 workers spawned · ~172ms startup each (spawn + environment, per file)
-             at least ~251ms faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  27 workers spawned · ~208ms startup each (spawn + environment, per file)
+             at least ~303ms faster with isolate: false — reuses workers across files instead of one per file
 ```
 
 `Run e2e` - exit 0
 
 ```
-  ✓  258 [desktop] › tests/e2e/workplace.spec.ts:425:1 › a failed setting goes back and says so (721ms)
-  ✓  256 [desktop] › tests/e2e/appointment.spec.ts:686:1 › signing in again brings the form back for the same dentist (2.8s)
-  ✓  259 [desktop] › tests/e2e/appointment.spec.ts:736:1 › another dentist signing in in the tab gets an empty form (1.7s)
-  ✓  260 [desktop] › tests/e2e/appointment.spec.ts:756:1 › Sair de todos os aparelhos forgets the draft (998ms)
+  ✓  257 [desktop] › tests/e2e/appointment.spec.ts:687:1 › signing in again brings the form back for the same dentist (3.0s)
+  ✓  260 [desktop] › tests/e2e/workplace.spec.ts:425:1 › a failed setting goes back and says so (956ms)
+  ✓  261 [desktop] › tests/e2e/appointment.spec.ts:737:1 › another dentist signing in in the tab gets an empty form (1.8s)
+  ✓  262 [desktop] › tests/e2e/appointment.spec.ts:757:1 › Sair de todos os aparelhos forgets the draft (1.1s)
 
-  51 skipped
-  209 passed (1.1m)
- Container fairy-db-1 Running 
+  52 skipped
+  210 passed (1.3m)
  Container fairy-oidc-1 Running 
- Container fairy-oidc-1 Waiting 
+ Container fairy-db-1 Running 
  Container fairy-db-1 Waiting 
- Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Waiting 
  Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Healthy 
 $ nest build && vite build --config vite.config.mts
 [WebServer] $ dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schema --wait up --strict
 ```
@@ -100,21 +103,21 @@ $ nest build && vite build --config vite.config.mts
 `Run int` - exit 0
 
 ```
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 29ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > a web manifest under /assets/app/ is served as application/manifest+json 3ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 2ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 36ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > a web manifest under /assets/app/ is served as application/manifest+json 5ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 3ms
 
  Test Files  15 passed (15)
       Tests  124 passed (124)
-   Start at  11:22:19
-   Duration  22.37s (tests 64%, import 35%, transform 1%)
+   Start at  11:30:48
+   Duration  24.86s (tests 65%, import 34%, transform 1%)
 
- Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
+ Container fairy-oidc-1 Running 
  Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Waiting 
- Container fairy-db-1 Healthy 
- Container fairy-oidc-1 Healthy
+ Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Healthy
 ```
 
 `pnpm lint` - exit 0
@@ -167,6 +170,6 @@ RUN  v5.1.1 /home/obogoni/projects/fairy
 
  Test Files  3 passed (3)
       Tests  9 passed (9)
-   Start at  11:22:52
-   Duration  193ms (import 63%, tests 18%, transform 10%, worker 8%)
+   Start at  11:31:25
+   Duration  195ms (import 65%, tests 16%, transform 11%, worker 7%)
 ```
