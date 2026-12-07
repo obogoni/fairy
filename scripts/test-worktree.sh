@@ -3,7 +3,7 @@
 # compose Postgres and mock issuer. Its worktrees and databases are named proof-*, and the clone
 # and everything it made are removed at the end.
 # Usage: scripts/test-worktree.sh add | dev | e2e | remove | refuse | rollback | rollback-migrate
-#        | rollback-existing | add-remote | remove-offline | remove-no-env
+#        | rollback-existing | add-remote | remove-offline | remove-no-env | add-concurrent
 set -euo pipefail
 scenario="${1:?usage: scripts/test-worktree.sh <scenario>, see the header}"
 repo="$(git rev-parse --show-toplevel)"
@@ -218,6 +218,26 @@ case "$scenario" in
     [[ ! -e "$work/fairy-proof-c18" ]] || die "directory still there"
     [[ -z "$(sql "select 1 from pg_database where datname = 'fairy_wt_proof_c18'")" ]] || die "database still there"
     echo "remove-no-env: dropped with the main checkout's credentials"
+    ;;
+
+  add-concurrent)
+    # Without a lock both read the slots before either writes its .env, and both get slot 1.
+    wt add proof/c21a >"$work/add-a.log" 2>&1 &
+    a_pid=$!
+    wt add proof/c21b >"$work/add-b.log" 2>&1 &
+    b_pid=$!
+    a_status=0 b_status=0
+    wait "$a_pid" || a_status=$?
+    wait "$b_pid" || b_status=$?
+    [[ $a_status == 0 && $b_status == 0 ]] || {
+      cat "$work/add-a.log" "$work/add-b.log" >&2
+      die "add exited $a_status and $b_status"
+    }
+    slots="$(sed -n 's/^WORKTREE_SLOT=//p' "$work/fairy-proof-c21a/.env" "$work/fairy-proof-c21b/.env" | sort | tr '\n' ' ')"
+    [[ "$slots" == "1 2 " ]] || die "slots are '$slots', not '1 2 '"
+    ports="$(sed -n 's/^PORT=//p' "$work/fairy-proof-c21a/.env" "$work/fairy-proof-c21b/.env" | sort -u | wc -l)"
+    [[ $ports == 2 ]] || die "both worktrees have the same PORT"
+    echo "add-concurrent: slots 1 and 2"
     ;;
 
   *)

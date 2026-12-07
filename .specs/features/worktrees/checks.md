@@ -15,7 +15,7 @@ and its own end-to-end port and database, sharing the one compose Postgres and m
 worktree remove <branch>` takes all of it away again. The main checkout and CI keep today's
 defaults.
 
-20 checks in 4 slices · 0 one-way doors · 0 open, of which 0 block
+21 checks in 4 slices · 0 one-way doors · 0 open, of which 0 block
 
 ## Checks
 
@@ -81,6 +81,9 @@ Proof: `scripts/test-worktree.sh add-remote`
 **C18** - `remove` of a worktree whose `.env` is gone drops its database with the main checkout's credentials, exit 0
 Proof: `scripts/test-worktree.sh remove-no-env`
 
+**C21** - Two `add`s started at the same time both exit 0, one on slot 1 and one on slot 2, with different `PORT`s
+Proof: `scripts/test-worktree.sh add-concurrent`
+
 ### S4 - Documented
 
 **C12** - `docs/conventions/worktrees.md` names `pnpm worktree add` and `pnpm worktree remove`, the slot's ports (`3000 + slot`, `5173 + slot`, `3100 + slot`), the databases `fairy_wt_<slug>` and `fairy_e2e_wt_<slug>`, and that sessions share cookies across ports on `localhost`; `AGENTS.md` links it under Conventions
@@ -109,7 +112,7 @@ Proof: run unit | ✓ tests/repo/worktree.test.ts > ADR 0018 records the options
 - failure modes: C11, C14, C15, C16
 - idempotency: C10
 - authorization: n/a - a local developer command; it uses the local Postgres superuser from `.env`, as `pnpm db:migrate` already does
-- concurrency: C7, C8
+- concurrency: C7, C8, C21
 - data lifecycle: C9
 - dependency failure: C11, C15
 - state transitions: C9, C10

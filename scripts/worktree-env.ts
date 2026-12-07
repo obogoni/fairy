@@ -50,7 +50,8 @@ export function slotPorts(slot: number): { port: number; vitePort: number; e2ePo
 
 const DATABASE_KEYS = ['DATABASE_URL', 'DATABASE_OWNER_URL', 'DATABASE_ADMIN_URL'];
 
-function withDatabase(url: string, database: string): string {
+/** The same URL, naming another database. */
+export function withDatabase(url: string, database: string): string {
   const parsed = new URL(url);
   parsed.pathname = `/${database}`;
   return parsed.toString();

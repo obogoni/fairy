@@ -6,11 +6,21 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseEnv } from 'node:util';
 import pg from 'pg';
-import { pickSlot, slotPorts, worktreeEnv, worktreeNames } from './worktree-env.ts';
+import {
+  pickSlot,
+  slotPorts,
+  withDatabase,
+  worktreeEnv,
+  worktreeNames,
+  type WorktreeNames,
+} from './worktree-env.ts';
 
 const USAGE = 'usage: pnpm worktree add <branch> | remove <branch>';
 
 class Refused extends Error {}
+
+/** The advisory lock `add` holds from choosing a slot to writing it in the worktree's `.env`. */
+const ADD_LOCK = 'fairy pnpm worktree add';
 
 function fail(code: number, message: string): never {
   process.stderr.write(`${message}\n`);
@@ -54,9 +64,7 @@ function adminUrl(env: Record<string, string | undefined>): string {
   if (owner === undefined) {
     throw new Refused('DATABASE_OWNER_URL is not set in .env');
   }
-  const url = new URL(owner);
-  url.pathname = '/postgres';
-  return url.toString();
+  return withDatabase(owner, 'postgres');
 }
 
 async function withAdmin<T>(url: string, use: (client: pg.Client) => Promise<T>): Promise<T> {
@@ -95,6 +103,28 @@ async function add(branch: string): Promise<void> {
     throw new Refused(`"${branch}" is not a valid branch name`);
   }
   const main = mainCheckout();
+  const sourcePath = existsSync(join(main, '.env')) ? '.env' : '.env.example';
+  const source = readFileSync(join(main, sourcePath), 'utf8');
+  // One `add` at a time per Postgres: a second waits, so it sees the first one's slot. Postgres
+  // drops the lock with the connection, so a killed `add` leaves none behind.
+  await withAdmin(adminUrl(parseEnv(source)), async (lock) => {
+    const free = await lock.query<{ locked: boolean }>(
+      `select pg_try_advisory_lock(hashtext('${ADD_LOCK}')) as locked`,
+    );
+    if (free.rows[0]?.locked !== true) {
+      say('Waiting for another pnpm worktree add to finish.');
+      await lock.query(`select pg_advisory_lock(hashtext('${ADD_LOCK}'))`);
+    }
+    await addLocked(branch, names, main, { path: sourcePath, text: source });
+  });
+}
+
+async function addLocked(
+  branch: string,
+  names: WorktreeNames,
+  main: string,
+  source: { path: string; text: string },
+): Promise<void> {
   const target = resolve(main, '..', names.directory);
   if (existsSync(target)) {
     throw new Refused(`${target} already exists`);
@@ -105,11 +135,7 @@ async function add(branch: string): Promise<void> {
     .filter((slot) => Number.isInteger(slot));
   const slot = pickSlot(used);
 
-  const sourcePath = existsSync(join(main, '.env')) ? '.env' : '.env.example';
-  const envText = worktreeEnv(readFileSync(join(main, sourcePath), 'utf8'), {
-    slot,
-    slug: names.slug,
-  });
+  const envText = worktreeEnv(source.text, { slot, slug: names.slug });
   const env = parseEnv(envText);
   const admin = adminUrl(env);
   // Checked before anything is created, so a refusal leaves nothing behind.
@@ -139,7 +165,7 @@ async function add(branch: string): Promise<void> {
   run('git', worktreeArgs, main);
   try {
     writeFileSync(join(target, '.env'), envText);
-    say(`Wrote .env from the main checkout's ${sourcePath} (slot ${String(slot)}).`);
+    say(`Wrote .env from the main checkout's ${source.path} (slot ${String(slot)}).`);
     run('pnpm', ['install', '--frozen-lockfile'], target);
     await withAdmin(admin, (client) => client.query(`create database ${names.database}`));
     createdDatabase = true;

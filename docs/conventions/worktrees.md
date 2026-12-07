@@ -9,7 +9,7 @@ pnpm worktree add <branch>      # ../fairy-<slug>, ready for `pnpm dev`
 pnpm worktree remove <branch>   # the folder and its databases; the branch stays
 ```
 
-`add` uses the branch if it exists, locally or on `origin`, and otherwise branches from `main`. It writes the worktree's `.env` from the main checkout's (or `.env.example`), runs `pnpm install`, creates the worktree's database and migrates it. If any step fails it undoes the others. `remove` refuses a worktree with uncommitted changes, as `git worktree remove` does.
+`add` uses the branch if it exists, locally or on `origin`, and otherwise branches from `main`. It writes the worktree's `.env` from the main checkout's (or `.env.example`), runs `pnpm install`, creates the worktree's database and migrates it. If any step fails it undoes the others. Two `add`s at once run one after the other, so each gets its own slot. `remove` refuses a worktree with uncommitted changes, as `git worktree remove` does.
 
 ## What each worktree gets
 
