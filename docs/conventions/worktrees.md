@@ -2,7 +2,7 @@
 
 Why: [ADR 0018](../adr/0018-a-database-per-worktree.md).
 
-Work on two branches at once, or let an agent build one while you work on another, in a git worktree made by the command, never by a bare `git worktree add`.
+Every implementation happens in a worktree made by the command, never by a bare `git worktree add`, so two branches can be worked on at once, or an agent can build one while you work on another.
 
 ```bash
 pnpm worktree add <branch>      # ../fairy-<slug>, ready for `pnpm dev`
