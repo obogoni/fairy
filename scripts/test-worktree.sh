@@ -4,6 +4,7 @@
 # and everything it made are removed at the end.
 # Usage: scripts/test-worktree.sh add | dev | e2e | remove | refuse | rollback | rollback-migrate
 #        | rollback-existing | add-remote | remove-offline | remove-no-env | add-concurrent
+#        | lock-dropped
 set -euo pipefail
 scenario="${1:?usage: scripts/test-worktree.sh <scenario>, see the header}"
 repo="$(git rev-parse --show-toplevel)"
@@ -237,7 +238,29 @@ case "$scenario" in
     [[ "$slots" == "1 2 " ]] || die "slots are '$slots', not '1 2 '"
     ports="$(sed -n 's/^PORT=//p' "$work/fairy-proof-c21a/.env" "$work/fairy-proof-c21b/.env" | sort -u | wc -l)"
     [[ $ports == 2 ]] || die "both worktrees have the same PORT"
+    grep -qh 'Waiting for another pnpm worktree add' "$work/add-a.log" "$work/add-b.log" ||
+      die "neither add waited for the other"
     echo "add-concurrent: slots 1 and 2"
+    ;;
+
+  lock-dropped)
+    # Postgres drops the lock's idle connection while `add` runs `pnpm install`.
+    wt add proof/c22 >"$work/add.log" 2>&1 &
+    add_pid=$!
+    killed=""
+    for _ in $(seq 1 120); do
+      killed="$(sql "select pg_terminate_backend(pid) from pg_stat_activity where query like '%pg_try_advisory_lock(hashtext(''fairy pnpm worktree add''))%' and pid <> pg_backend_pid()")"
+      [[ "$killed" == t ]] && break
+      sleep 0.5
+    done
+    [[ "$killed" == t ]] || die "never saw the lock connection"
+    status=0
+    wait "$add_pid" || status=$?
+    cat "$work/add.log"
+    [[ $status == 0 ]] || die "add exited $status after losing its lock connection"
+    grep -q 'Lost a Postgres connection' "$work/add.log" || die "the lost connection was not reported"
+    [[ -n "$(sql "select 1 from pg_database where datname = 'fairy_wt_proof_c22'")" ]] || die "no database"
+    echo "lock-dropped: add carried on and finished"
     ;;
 
   *)

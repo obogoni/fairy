@@ -69,6 +69,11 @@ function adminUrl(env: Record<string, string | undefined>): string {
 
 async function withAdmin<T>(url: string, use: (client: pg.Client) => Promise<T>): Promise<T> {
   const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 5000 });
+  // A connection Postgres drops while idle (the lock's, during `pnpm install`) emits 'error';
+  // unheard, it would kill the process before `add` could roll back.
+  client.on('error', (error) => {
+    say(`Lost a Postgres connection (${error.message}); carrying on.`);
+  });
   try {
     await client.connect();
   } catch (error) {
@@ -80,7 +85,7 @@ async function withAdmin<T>(url: string, use: (client: pg.Client) => Promise<T>)
   try {
     return await use(client);
   } finally {
-    await client.end();
+    await client.end().catch(() => undefined);
   }
 }
 

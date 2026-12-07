@@ -15,7 +15,7 @@ and its own end-to-end port and database, sharing the one compose Postgres and m
 worktree remove <branch>` takes all of it away again. The main checkout and CI keep today's
 defaults.
 
-21 checks in 4 slices · 0 one-way doors · 0 open, of which 0 block
+22 checks in 4 slices · 0 one-way doors · 0 open, of which 0 block
 
 ## Checks
 
@@ -81,8 +81,11 @@ Proof: `scripts/test-worktree.sh add-remote`
 **C18** - `remove` of a worktree whose `.env` is gone drops its database with the main checkout's credentials, exit 0
 Proof: `scripts/test-worktree.sh remove-no-env`
 
-**C21** - Two `add`s started at the same time both exit 0, one on slot 1 and one on slot 2, with different `PORT`s
+**C21** - Two `add`s started at the same time both exit 0, one on slot 1 and one on slot 2, with different `PORT`s, and one says it waited for the other
 Proof: `scripts/test-worktree.sh add-concurrent`
+
+**C22** - When Postgres drops the lock's connection while `add` runs, `add` says `Lost a Postgres connection` and still exits 0 with its database made
+Proof: `scripts/test-worktree.sh lock-dropped`
 
 ### S4 - Documented
 
@@ -114,7 +117,7 @@ Proof: run unit | ✓ tests/repo/worktree.test.ts > ADR 0018 records the options
 - authorization: n/a - a local developer command; it uses the local Postgres superuser from `.env`, as `pnpm db:migrate` already does
 - concurrency: C7, C8, C21
 - data lifecycle: C9
-- dependency failure: C11, C15
+- dependency failure: C11, C15, C22
 - state transitions: C9, C10
 - observability: n/a - a local command; it prints each step and the error that stopped it
 
