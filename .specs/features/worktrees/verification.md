@@ -1,7 +1,7 @@
 # Worktrees verification
 
 **Verdict**: PASS
-**Proofs**: `proofs.md` at e933233 (round 3; fixes in e0b07dc, c0e68f7, e933233)
+**Proofs**: `proofs.md` at ed9f2b7 (round 4; fixes in e0b07dc, c0e68f7, e933233, fabb18f)
 **Verifier**: independent sub-agent (author != verifier)
 
 ## Checks
@@ -28,7 +28,8 @@
 | C18 | `scripts/test-worktree.sh remove-no-env` | yes - the worktree's `.env` is deleted, `wt remove` runs under `set -e` so a failing fallback exits the scenario, and the directory and `fairy_wt_proof_c18` asserted gone |
 | C19 | `tests/repo/worktree.test.ts` `an empty value counts as unset` | yes - empty shell values fall to `.env` and empty `.env` values to the defaults, for all four keys, by exact `toEqual` |
 | C20 | `tests/repo/worktree.test.ts` `the dev ports come from the shell, then .env, then 3000 and 5173`; `the Vite config takes its port and proxy target from devPorts` | yes - default, `.env`, shell over `.env` and a per-key mix by exact value; the config test matches source text (`devPorts(process.env, loadEnv(` and the port and proxy lines), which I confirmed by loading `vite.config.mts`: shell `PORT=3333` gives proxy `http://localhost:3333`, empty `VITE_PORT` gives 5173 |
-| C21 | `scripts/test-worktree.sh add-concurrent` | yes - both `add`s run in the background together, both exit codes asserted 0, the two `WORKTREE_SLOT`s sorted and compared to exactly `1 2`, and the two `PORT`s asserted distinct. Without the lock it failed with slots `1 1` (builder's run); that failure depends on timing, so a regression is likely but not certain to be caught |
+| C21 | `scripts/test-worktree.sh add-concurrent` | yes - both `add`s run in the background together, both exit codes asserted 0, the slots compared to exactly `1 2`, the two `PORT`s asserted distinct, and one log must say "Waiting for another pnpm worktree add"; without the lock nobody prints that line, so removing it fails the test whatever the timing |
+| C22 | `scripts/test-worktree.sh lock-dropped` | yes - polls `pg_stat_activity` for the backend whose last query was the `pg_try_advisory_lock` call and terminates it while `add` runs (asserts it saw exactly one, `t`), then asserts exit 0, the "Lost a Postgres connection" line and that `fairy_wt_proof_c22` exists; without the `error` listener the process dies with 57P01 and exit 1 |
 
 ## Findings
 

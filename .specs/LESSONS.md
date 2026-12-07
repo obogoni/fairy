@@ -302,6 +302,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: scripts/worktree-env.ts (config)
 - last seen: 2026-12-05T20:48:19Z
 
+### L-049 - A pg.Client held open across long steps gets an 'error' listener; an idle connection Postgres drops otherwise kills the process.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `scripts` · harmful: 0
+- features: worktrees
+- evidence: scripts/worktree.mts (scripts)
+- last seen: 2026-12-07T11:16:01Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

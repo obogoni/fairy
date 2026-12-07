@@ -1,9 +1,9 @@
 # worktrees proofs
 
-**HEAD**: b89de03
+**HEAD**: ed9f2b7
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 25 pass, 0 fail
+**Result**: 27 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -27,6 +27,8 @@
 | C16 | `scripts/test-worktree.sh rollback-existing` | pass |
 | C17 | `scripts/test-worktree.sh add-remote` | pass |
 | C18 | `scripts/test-worktree.sh remove-no-env` | pass |
+| C21 | `scripts/test-worktree.sh add-concurrent` | pass |
+| C22 | `scripts/test-worktree.sh lock-dropped` | pass |
 | C12 | `run unit / ✓ tests/repo/worktree.test.ts > the worktree convention documents the command and AGENTS.md links i` | pass |
 | C13 | `run unit / ✓ tests/repo/worktree.test.ts > ADR 0018 records the options and is linked` | pass |
 | Build | `pnpm format:check` | pass |
@@ -47,29 +49,29 @@
  ✓ |unit| tests/repo/worktree.test.ts > dev ports > the dev ports come from the shell, then .env, then 3000 and 5173 0ms
  ✓ |unit| tests/repo/worktree.test.ts > dev ports > the Vite config takes its port and proxy target from devPorts 0ms
  ✓ |unit| tests/repo/worktree.test.ts > docs > the worktree convention documents the command and AGENTS.md links it 0ms
- ✓ |unit| tests/repo/worktree.test.ts > docs > ADR 0018 records the options and is linked 0ms
+ ✓ |unit| tests/repo/worktree.test.ts > docs > ADR 0018 records the options and is linked 1ms
 
  Test Files  1 passed (1)
       Tests  11 passed (11)
-   Start at  17:46:05
-   Duration  122ms (import 38%, tests 31%, transform 17%, worker 13%)
+   Start at  08:13:04
+   Duration  149ms (import 35%, tests 28%, transform 22%, worker 15%)
 ```
 
 `scripts/test-worktree.sh add` - exit 0
 
 ```
-Worktree ready: /tmp/tmp.uBcJJi3DYc/fairy-proof-c6 (branch proof/c6, slot 1)
+Worktree ready: /tmp/tmp.MeWExfxsUn/fairy-proof-c6 (branch proof/c6, slot 1)
   pnpm dev   -> http://localhost:5174 (API on 3001)
   pnpm e2e   -> port 3101, database fairy_e2e_wt_proof_c6
   database   -> fairy_wt_proof_c6
 Remove it with: pnpm worktree remove proof/c6
 add: worktree on slot 1 with 5 migrations
- Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
+ Container fairy-oidc-1 Running 
  Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Waiting 
- Container fairy-oidc-1 Healthy 
  Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Healthy 
 $ tsx scripts/worktree.mts add proof/c6
 Preparing worktree (new branch 'proof/c6')
 $ dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schema --wait up --strict
@@ -78,14 +80,14 @@ $ dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schem
 `scripts/test-worktree.sh dev` - exit 0
 
 ```
-Worktree ready: /tmp/tmp.jLSQ2xD67i/fairy-proof-c7 (branch proof/c7, slot 1)
+Worktree ready: /tmp/tmp.9qxRL2HOtX/fairy-proof-c7 (branch proof/c7, slot 1)
   pnpm dev   -> http://localhost:5174 (API on 3001)
   pnpm e2e   -> port 3101, database fairy_e2e_wt_proof_c7
   database   -> fairy_wt_proof_c7
 Remove it with: pnpm worktree remove proof/c7
 dev: worktree on 5174 and main on 5173 both answer
- Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
+ Container fairy-oidc-1 Running 
  Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
  Container fairy-oidc-1 Healthy 
@@ -120,12 +122,12 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 ```
 Remove it with: pnpm worktree remove proof/c9b
 remove: directory and databases gone, branch kept, slot 1 free
- Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
+ Container fairy-oidc-1 Running 
  Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Waiting 
- Container fairy-db-1 Healthy 
  Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Healthy 
 $ tsx scripts/worktree.mts add proof/c9
 Preparing worktree (new branch 'proof/c9')
 $ dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schema --wait up --strict
@@ -144,11 +146,11 @@ $ tsx scripts/worktree.mts add proof/c10
 Preparing worktree (new branch 'proof/c10')
 $ dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schema --wait up --strict
 $ tsx scripts/worktree.mts add proof/c10
-/tmp/tmp.8mxsLmLsVt/fairy-proof-c10 already exists
+/tmp/tmp.yK0s9fnAzs/fairy-proof-c10 already exists
 [ELIFECYCLE] Command failed with exit code 1.
 $ tsx scripts/worktree.mts remove proof/c10
-fatal: '/tmp/tmp.8mxsLmLsVt/fairy-proof-c10' contains modified or untracked files, use --force to delete it
-git kept /tmp/tmp.8mxsLmLsVt/fairy-proof-c10: commit or discard its changes first
+fatal: '/tmp/tmp.yK0s9fnAzs/fairy-proof-c10' contains modified or untracked files, use --force to delete it
+git kept /tmp/tmp.yK0s9fnAzs/fairy-proof-c10: commit or discard its changes first
 [ELIFECYCLE] Command failed with exit code 1.
 $ tsx scripts/worktree.mts list
 usage: pnpm worktree add <branch> | remove <branch>
@@ -159,10 +161,10 @@ usage: pnpm worktree add <branch> | remove <branch>
 
 ```
 rollback: nothing left behind
- Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
- Container fairy-oidc-1 Waiting 
+ Container fairy-db-1 Running 
  Container fairy-db-1 Waiting 
+ Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Healthy 
  Container fairy-oidc-1 Healthy 
 $ tsx scripts/worktree.mts add proof/c11
@@ -173,7 +175,7 @@ cannot reach Postgres (connect ECONNREFUSED 127.0.0.1:1); start it with `docker 
 `scripts/test-worktree.sh rollback-migrate` - exit 0
 
 ```
-Deleted branch proof/c14 (was 9ef48cc).
+Deleted branch proof/c14 (was 54a09a2).
 rollback-migrate: nothing left behind
  Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
@@ -193,12 +195,12 @@ pnpm -s db:migrate failed
 `scripts/test-worktree.sh remove-offline` - exit 0
 
 ```
-Removed /tmp/tmp.Z3IhSQeeWU/fairy-proof-c15 and its databases; branch proof/c15 is kept.
+Removed /tmp/tmp.NBPMQSBIyv/fairy-proof-c15 and its databases; branch proof/c15 is kept.
 remove-offline: kept everything, then removed it once Postgres answered
- Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
- Container fairy-db-1 Waiting 
+ Container fairy-oidc-1 Running 
  Container fairy-oidc-1 Waiting 
+ Container fairy-db-1 Waiting 
  Container fairy-db-1 Healthy 
  Container fairy-oidc-1 Healthy 
 $ tsx scripts/worktree.mts add proof/c15
@@ -217,10 +219,10 @@ Rolling back the worktree.
 rollback-existing: the branch that existed before is kept
  Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
- Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Waiting 
- Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Waiting 
  Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Healthy 
 $ tsx scripts/worktree.mts add proof/c16
 Preparing worktree (checking out 'proof/c16')
 $ dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schema --wait up --strict
@@ -233,18 +235,18 @@ pnpm -s db:migrate failed
 `scripts/test-worktree.sh add-remote` - exit 0
 
 ```
-Worktree ready: /tmp/tmp.98sdWRawew/fairy-proof-c17 (branch proof/c17, slot 1)
+Worktree ready: /tmp/tmp.JP3iQLN6SU/fairy-proof-c17 (branch proof/c17, slot 1)
   pnpm dev   -> http://localhost:5174 (API on 3001)
   pnpm e2e   -> port 3101, database fairy_e2e_wt_proof_c17
   database   -> fairy_wt_proof_c17
 Remove it with: pnpm worktree remove proof/c17
 add-remote: proof/c17 tracks origin/proof/c17
- Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
- Container fairy-db-1 Waiting 
+ Container fairy-oidc-1 Running 
  Container fairy-oidc-1 Waiting 
- Container fairy-db-1 Healthy 
+ Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Healthy 
 $ tsx scripts/worktree.mts add proof/c17
 Preparing worktree (new branch 'proof/c17')
 $ dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schema --wait up --strict
@@ -256,16 +258,48 @@ $ dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schem
   pnpm e2e   -> port 3101, database fairy_e2e_wt_proof_c18
   database   -> fairy_wt_proof_c18
 Remove it with: pnpm worktree remove proof/c18
-Removed /tmp/tmp.Kcc1vdEeKM/fairy-proof-c18 and its databases; branch proof/c18 is kept.
+Removed /tmp/tmp.D0mHtYqRPN/fairy-proof-c18 and its databases; branch proof/c18 is kept.
 remove-no-env: dropped with the main checkout's credentials
  Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
- Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Waiting 
- Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Waiting 
  Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Healthy 
 $ tsx scripts/worktree.mts add proof/c18
 Preparing worktree (new branch 'proof/c18')
 $ dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schema --wait up --strict
 $ tsx scripts/worktree.mts remove proof/c18
+```
+
+`scripts/test-worktree.sh add-concurrent` - exit 0
+
+```
+add-concurrent: slots 1 and 2
+ Container fairy-oidc-1 Running 
+ Container fairy-db-1 Running 
+ Container fairy-db-1 Waiting 
+ Container fairy-oidc-1 Waiting 
+ Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Healthy
+```
+
+`scripts/test-worktree.sh lock-dropped` - exit 0
+
+```
+Applying: 0005_appointment_changes.sql
+Applied: 0005_appointment_changes.sql in 3.41487ms
+
+Worktree ready: /tmp/tmp.sgxB2UeOgb/fairy-proof-c22 (branch proof/c22, slot 1)
+  pnpm dev   -> http://localhost:5174 (API on 3001)
+  pnpm e2e   -> port 3101, database fairy_e2e_wt_proof_c22
+  database   -> fairy_wt_proof_c22
+Remove it with: pnpm worktree remove proof/c22
+lock-dropped: add carried on and finished
+ Container fairy-oidc-1 Running 
+ Container fairy-db-1 Running 
+ Container fairy-db-1 Waiting 
+ Container fairy-oidc-1 Waiting 
+ Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Healthy
 ```
