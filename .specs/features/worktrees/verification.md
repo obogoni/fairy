@@ -1,7 +1,7 @@
 # Worktrees verification
 
 **Verdict**: PASS
-**Proofs**: `proofs.md` at 4a789aa (round 2; fixes in e0b07dc)
+**Proofs**: `proofs.md` at e933233 (round 3; fixes in e0b07dc, c0e68f7, e933233)
 **Verifier**: independent sub-agent (author != verifier)
 
 ## Checks
@@ -24,10 +24,11 @@
 | C14 | `scripts/test-worktree.sh rollback-migrate` | yes - a committed failing migration, exit 1, and directory, branch, worktree and `fairy_wt_proof_c14` asserted absent |
 | C15 | `scripts/test-worktree.sh remove-offline` | yes - the worktree's `.env` points at port 1, then exit 1, directory and `fairy_wt_proof_c15` asserted present; with the `.env` restored a second `remove` takes both. With the old order (git first) the directory check fails |
 | C16 | `scripts/test-worktree.sh rollback-existing` | yes - `proof/c16` exists before `add`, the failing migration forces the rollback, exit 1 asserted, and `git rev-parse proof/c16` compared to the commit taken before; dropping the `!branchExists` guard fails it |
-| C17 | `scripts/test-worktree.sh add-remote` | no - the branch and its upstream `origin/proof/c17` are held, but `origin/proof/c17` is set to `HEAD`, which is also `main`, so "at that commit" would pass if `add` branched from `main` |
+| C17 | `scripts/test-worktree.sh add-remote` | yes - since c0e68f7 `origin/proof/c17` is a commit made with `commit-tree` that is not `main`'s; the worktree's `HEAD` is asserted equal to it and it is asserted different from `main`, and the upstream is asserted `origin/proof/c17` |
 | C18 | `scripts/test-worktree.sh remove-no-env` | yes - the worktree's `.env` is deleted, `wt remove` runs under `set -e` so a failing fallback exits the scenario, and the directory and `fairy_wt_proof_c18` asserted gone |
 | C19 | `tests/repo/worktree.test.ts` `an empty value counts as unset` | yes - empty shell values fall to `.env` and empty `.env` values to the defaults, for all four keys, by exact `toEqual` |
 | C20 | `tests/repo/worktree.test.ts` `the dev ports come from the shell, then .env, then 3000 and 5173`; `the Vite config takes its port and proxy target from devPorts` | yes - default, `.env`, shell over `.env` and a per-key mix by exact value; the config test matches source text (`devPorts(process.env, loadEnv(` and the port and proxy lines), which I confirmed by loading `vite.config.mts`: shell `PORT=3333` gives proxy `http://localhost:3333`, empty `VITE_PORT` gives 5173 |
+| C21 | `scripts/test-worktree.sh add-concurrent` | yes - both `add`s run in the background together, both exit codes asserted 0, the two `WORKTREE_SLOT`s sorted and compared to exactly `1 2`, and the two `PORT`s asserted distinct. Without the lock it failed with slots `1 1` (builder's run); that failure depends on timing, so a regression is likely but not certain to be caught |
 
 ## Findings
 
@@ -42,5 +43,6 @@
 | C12 asserts the word "cookies", not that sessions are shared across ports on `localhost` | `tests/repo/worktree.test.ts` `expect(doc).toMatch(/cookies/i)` | match the claim, e.g. `/cookies per host, not per port/` and `localhost` | e0b07dc C12 |
 | C13 asserts `/share/i`, which "the shared compose Postgres" in the Decision already matches; the shared-database alternative could be deleted and the test stays green | `tests/repo/worktree.test.ts` `expect(adr).toMatch(/share/i)` | assert the alternative's heading, e.g. `Share the \`fairy\` dev database` under `## Alternatives considered` | e0b07dc C13 |
 | C17 sets `origin/proof/c17` to the same commit as `main`, so its "at that commit" assertion cannot tell a remote checkout from a branch off `main` | `scripts/test-worktree.sh` `add-remote`: `git update-ref refs/remotes/origin/proof/c17 HEAD` after `git checkout -q -B main` | point `origin/proof/c17` at a commit that is not `main` (e.g. a new commit made on a temporary branch, then the local branch deleted) and assert `proof/c17` is at it and not at `main` | c0e68f7 C17 |
+| The advisory-lock connection `add` now holds idle through `pnpm install` and the migration has no `error` listener: if Postgres drops it (restart, `pg_terminate_backend`), `pg` emits `error`, Node exits 1 with an unhandled-event crash, and the rollback in `addLocked` never runs, leaving the directory, `.env`, `node_modules` and a new branch behind | own example: a `pg.Client` connected to the compose Postgres, its backend terminated from a second connection, then a 1.5 s await in its place: the process died with `Unhandled 'error' event` (`57P01`) and the code after the await never ran. `scripts/worktree.mts` `withAdmin` creates `new pg.Client(...)` with no `client.on('error', ...)`; before e933233 every connection lived for one query | in `withAdmin`, attach `client.on('error', ...)` that records the error (the lock is already gone with the connection), so `addLocked` goes on and its own failures still reach the rollback; optionally refuse at the end if the lock was lost | fabb18f C22 |
 
 Own examples that held: slug `Feat/Ação-Única` -> `feat-a-o-nica`, `123` -> `fairy_wt_123`, 39 letters plus `//` -> 39; env rewrite of a source with `export PORT=3000`, a later `PORT = 3999`, a quoted `DATABASE_URL` with `%40` in the password, a non-default host and port and a two-parameter query, and no trailing newline -> one `PORT=3009`, URL kept whole with only the path changed, `FOO=bar` kept; e2e `.env` with quoted values and `export` read correctly.

@@ -129,6 +129,6 @@ Proof: run unit | ✓ tests/repo/worktree.test.ts > ADR 0018 records the options
 ## Handoff
 
 - **Settled mid-build:** none
-- **Dispatched:** Verifier at `7d53d49` - returned, FAIL with 8 findings, closed in `e0b07dc` (C15-C20 appended); resumed at `4a789aa` for C15-C20 - returned, 1 finding on C17, closed in `c0e68f7`
+- **Dispatched:** Verifier at `7d53d49` - returned, FAIL with 8 findings, closed in `e0b07dc` (C15-C20 appended); resumed at `4a789aa` for C15-C20 - returned, 1 finding on C17, closed in `c0e68f7`; resumed at `e933233` for C21 - returned, 1 finding (lost lock connection), closed in `fabb18f` with C22
 - **Boundary:** C1-C14 closed at `7d53d49`
 - **Abandoned:** branching new worktrees from a bare `main`: in a clone without a local `main`, git checked out `main` instead of creating the branch; now `--no-track` from `main` or `origin/main`
