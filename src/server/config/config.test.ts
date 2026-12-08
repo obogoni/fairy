@@ -55,4 +55,12 @@ describe('config', () => {
     expect(error.message).toContain('DATABASE_URL');
     expect(error.message).not.toContain('segredo');
   });
+
+  it('config: ANTHROPIC_API_KEY is optional and an empty value is unset', () => {
+    expect(loadConfig(valid).ANTHROPIC_API_KEY).toBeUndefined();
+    expect(loadConfig({ ...valid, ANTHROPIC_API_KEY: '' }).ANTHROPIC_API_KEY).toBeUndefined();
+    expect(loadConfig({ ...valid, ANTHROPIC_API_KEY: 'sk-ant-segredo' }).ANTHROPIC_API_KEY).toBe(
+      'sk-ant-segredo',
+    );
+  });
 });

@@ -22,9 +22,11 @@
     "db:migrate": "dbmate --env DATABASE_OWNER_URL --migrations-dir db/migrations --no-dump-schema --wait up --strict",
     "db:pull": "scripts/db-pull.sh",
     "admin": "tsx scripts/admin.mts",
+    "eval:assistant": "tsx scripts/eval-assistant.mts",
     "worktree": "tsx scripts/worktree.mts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@fontsource/fredoka": "^5.3.0",
     "@fontsource/nunito": "^5.3.0",
     "@nestjs/common": "^12.6.0",

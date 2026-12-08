@@ -16,6 +16,11 @@ const configSchema = z.object({
   APP_COLOR: z.enum(['blue', 'green']).optional(),
   /** Alloy's OTLP receiver. Unset, the app records no metrics (local and test). */
   OTEL_EXPORTER_OTLP_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+  /** The assistant's Anthropic key. Unset, or empty, every turn answers 503. */
+  ANTHROPIC_API_KEY: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
 });
 
 export type AppConfig = z.infer<typeof configSchema>;

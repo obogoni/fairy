@@ -1,0 +1,32 @@
+import type { Counter, Histogram, Meter } from '@opentelemetry/api';
+
+/** How a turn ended, in the `assistant.turn` log line and the metrics' `outcome` attribute. */
+export type TurnOutcome = 'proposal' | 'question' | 'nothing' | 'capped' | 'unavailable';
+
+/** Turns by outcome, their duration, and proposals by kind. Bounded attributes only. */
+export class AssistantMetrics {
+  private readonly turns: Counter;
+  private readonly duration: Histogram;
+  private readonly proposals: Counter;
+
+  constructor(meter: Meter) {
+    this.turns = meter.createCounter('fairy.assistant.turns', {
+      description: 'Assistant turns, by outcome',
+    });
+    this.duration = meter.createHistogram('fairy.assistant.turn.duration', {
+      description: 'Assistant turn duration, by outcome',
+      unit: 's',
+    });
+    this.proposals = meter.createCounter('fairy.assistant.proposals', {
+      description: 'Assistant proposals, by kind',
+    });
+  }
+
+  record(outcome: TurnOutcome, seconds: number, proposalKind?: 'book'): void {
+    this.turns.add(1, { outcome });
+    this.duration.record(seconds, { outcome });
+    if (proposalKind !== undefined) {
+      this.proposals.add(1, { kind: proposalKind });
+    }
+  }
+}

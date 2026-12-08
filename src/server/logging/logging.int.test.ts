@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import { seedDemo } from '../db/demo-seed.js';
 import { CanaryController } from '../test-support/canary.controller.js';
+import { FakeProvider, toolReply } from '../test-support/fake-assistant-provider.js';
 import { cookiesOf, invite, issuerLogin, newIdentity, signIn } from '../test-support/sign-in.js';
 import { createTestApp, type TestApp } from '../test-support/test-app.js';
 
@@ -29,6 +30,7 @@ describe('logging', () => {
   const tenant = randomUUID();
   let testApp: TestApp;
   let clientDist: string;
+  const assistant = new FakeProvider(toolReply({ type: 'nothing' }));
 
   beforeAll(async () => {
     await seedDemo(db.ownerUrl, tenant);
@@ -36,9 +38,13 @@ describe('logging', () => {
     mkdirSync(join(clientDist, 'assets'));
     writeFileSync(join(clientDist, 'index.html'), '<!doctype html><title>Fairy</title>');
     writeFileSync(join(clientDist, 'assets', 'index-Ab12Cd34.js'), 'console.log(1)');
-    testApp = await createTestApp({ DATABASE_URL: db.appUrl, CLIENT_DIST: clientDist }, [
-      CanaryController,
-    ]);
+    testApp = await createTestApp(
+      { DATABASE_URL: db.appUrl, CLIENT_DIST: clientDist },
+      [CanaryController],
+      undefined,
+      undefined,
+      assistant,
+    );
   });
 
   afterAll(async () => {
@@ -450,6 +456,77 @@ describe('logging', () => {
         expect(text).not.toContain(identity.email);
         expect(text).not.toContain(identity.sub);
       }
+    }
+  });
+
+  it('logging: no patient canary from the assistant reaches the logs', async () => {
+    const server = testApp.app.getHttpServer();
+    const start = testApp.logs().length;
+    const identity = newIdentity();
+    await invite(db.ownerUrl, identity.email);
+    const { cookies } = await signIn(server, identity);
+    const added = await request(server)
+      .post('/workplaces')
+      .set('Cookie', cookies)
+      .send({ name: 'Clínica Bela Vista' });
+    const workplaceId = (added.body as { id: string }).id;
+    const validPhone = '(11) 98888-7777';
+    const text = `Oi, aqui é ${CANARIES.name}, ${validPhone}, ${CANARIES.email}. Posso ir amanhã às 10h?`;
+    const turn = (body: object) =>
+      request(server).post('/assistant/turns').set('Cookie', cookies).send(body);
+    const say = { transcript: [], message: { text } };
+
+    // Proposal, with the canary as the patient's name and phone.
+    assistant.answer(
+      toolReply({
+        type: 'proposal',
+        patientName: CANARIES.name,
+        patientPhone: validPhone,
+        workplaceId,
+        localDate: '2027-01-05',
+        localStart: '10:00',
+        durationMinutes: 60,
+        dateFrom: 'date',
+      }),
+    );
+    const proposed = await turn(say);
+    expect(proposed.status).toBe(200);
+    expect(proposed.body).toMatchObject({
+      outcome: { type: 'proposal', proposal: { patientName: CANARIES.name } },
+    });
+    // Question, then an answer to it, carrying the canary in the transcript.
+    assistant.answer(toolReply({ type: 'question', field: 'patientName', choices: [] }));
+    const asked = await turn(say);
+    expect(asked.body).toMatchObject({ outcome: { type: 'question' } });
+    assistant.answer(toolReply({ type: 'nothing' }));
+    const answered = await turn({
+      transcript: (asked.body as { transcript: unknown[] }).transcript,
+      message: { text: CANARIES.name },
+    });
+    expect(answered.body).toMatchObject({ outcome: { type: 'nothing' } });
+    // Validation error: the canary in a body the contract refuses.
+    const refused = await turn({ transcript: [], message: { text, choice: CANARIES.phone } });
+    expect(refused.status).toBe(400);
+    // Provider error.
+    assistant.answer(new Error(`provider failed for ${CANARIES.name}`));
+    expect((await turn(say)).status).toBe(503);
+    // Cap reached: 4 turns made, 46 more, then the 51st.
+    assistant.answer(toolReply({ type: 'nothing' }));
+    for (let index = 0; index < 46; index += 1) {
+      expect((await turn(say)).status).toBe(200);
+    }
+    expect((await turn(say)).status).toBe(429);
+
+    const lines = testApp.logs().slice(start);
+    const logged = JSON.stringify(lines);
+    const outcomes = lines
+      .filter((line) => line.msg === 'assistant.turn')
+      .map((line) => line.outcome);
+    for (const outcome of ['proposal', 'question', 'nothing', 'unavailable', 'capped']) {
+      expect(outcomes, outcome).toContain(outcome);
+    }
+    for (const needle of [...NEEDLES, validPhone, '98888-7777', '11988887777', 'Posso ir amanhã']) {
+      expect(logged, `log contains ${needle}`).not.toContain(needle);
     }
   });
 });

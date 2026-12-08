@@ -48,7 +48,7 @@ const phoneSchema = z.pipe(
 );
 
 /** An appointment's fields as the dentist types them, with the rules of the booking form. */
-const fieldsShape = {
+export const fieldsShape = {
   patientName: z.pipe(
     z.pipe(z.string(), z.transform(normaliseTypedName)),
     z.string().check(z.minLength(1), z.maxLength(PATIENT_NAME_MAX)),

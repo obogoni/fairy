@@ -19,7 +19,7 @@ const NAME_INDEX = 'workplaces_tenant_name';
  * archived one keeps its colour and no colour moves; RLS limits it to the tenant. Active ones only,
  * unless `all`.
  */
-async function listIn(tx: Tx, all = false): Promise<Workplace[]> {
+export async function listIn(tx: Tx, all = false): Promise<Workplace[]> {
   const result = await tx.execute<{
     id: string;
     name: string;

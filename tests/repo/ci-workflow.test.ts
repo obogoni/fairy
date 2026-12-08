@@ -7,10 +7,14 @@ interface Step {
   name?: string;
   if?: string;
   run?: string;
+  uses?: string;
+  with?: Record<string, unknown>;
+  env?: Record<string, string>;
 }
 interface Job {
   name: string;
   if?: string;
+  environment?: string;
   needs?: string | string[];
   outputs?: Record<string, string>;
   services?: Record<string, { image: string }>;
@@ -141,7 +145,43 @@ it('job names match the required checks', () => {
     'Unit and integration tests, schema in sync',
     'Build',
     'End to end, phone and desktop',
+    'Assistant eval',
   ]);
+});
+
+it('ci: the assistant-eval job runs the eval in staging only when the assistant changed', () => {
+  const job = workflow.jobs['assistant-eval'];
+  expect(jobRunning('pnpm eval:assistant')).toBe('assistant-eval');
+  expect(job?.name).toBe('Assistant eval');
+  expect(job?.if).toBe("github.event_name == 'pull_request'");
+  expect(job?.environment).toBe('staging');
+
+  const steps = job?.steps ?? [];
+  const scope = steps.findIndex((step) => step.run?.includes('scripts/assistant-eval-scope.sh'));
+  const run = steps.findIndex((step) => step.run?.includes('pnpm eval:assistant'));
+  expect(steps[scope]).toMatchObject({
+    id: 'scope',
+    run: 'scripts/assistant-eval-scope.sh "origin/${{ github.base_ref }}"',
+  });
+  expect(steps[scope]?.if).toBeUndefined();
+  // The scope script diffs against the base branch, so the checkout holds its history.
+  expect(steps[0]).toMatchObject({ uses: 'actions/checkout@v4', with: { 'fetch-depth': 0 } });
+  expect(scope).toBeGreaterThan(0);
+  expect(run).toBeGreaterThan(scope);
+  expect(steps[run]?.run).toBe('pnpm eval:assistant');
+  expect(steps[run]?.env).toEqual({ ANTHROPIC_API_KEY: '${{ secrets.ANTHROPIC_API_KEY }}' });
+  // Every step after the scope, install included, runs only when the assistant changed.
+  for (const step of steps.slice(scope + 1)) {
+    expect(step.if, step.name ?? step.uses ?? step.run).toBe(
+      "steps.scope.outputs.assistant-changed == 'true'",
+    );
+  }
+  // No other job holds the key.
+  for (const [name, other] of Object.entries(workflow.jobs)) {
+    if (name !== 'assistant-eval') {
+      expect(JSON.stringify(other), name).not.toContain('ANTHROPIC_API_KEY');
+    }
+  }
 });
 
 it('adr 0019 records the docs-only scope', () => {

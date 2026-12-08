@@ -72,6 +72,7 @@ jobs:
           TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           FAIRY_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           FAIRY_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          FAIRY_ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           # Secrets, though only the token is secret: the repo is public, so
           # its Actions logs are, and secrets are masked there, variables
           # aren't. --diff prints Alloy's config.

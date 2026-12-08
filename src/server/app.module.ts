@@ -9,6 +9,8 @@ import { ProblemFilter } from './common/problem.filter.js';
 import type { AppConfig } from './config/config.js';
 import { DbModule } from './db/db.module.js';
 import { AppointmentModule } from './features/appointment/appointment.module.js';
+import type { AssistantProvider } from './features/assistant/claude.provider.js';
+import { AssistantModule } from './features/assistant/assistant.module.js';
 import { HealthModule } from './features/health/health.module.js';
 import { SpaModule } from './features/spa/spa.module.js';
 import { TenantModule } from './features/tenant/tenant.module.js';
@@ -24,11 +26,19 @@ export interface AppOptions {
   meterProvider: MeterProvider;
   /** Where the server reads "now". Defaults to the system clock; tests set an instant. */
   clock?: Clock;
+  /** The assistant's model. Defaults to Claude when `ANTHROPIC_API_KEY` is set; tests pass a fake. */
+  assistantProvider?: AssistantProvider;
 }
 
 @Module({})
 export class AppModule {
-  static register({ config, logDestination, meterProvider, clock }: AppOptions): DynamicModule {
+  static register({
+    config,
+    logDestination,
+    meterProvider,
+    clock,
+    assistantProvider,
+  }: AppOptions): DynamicModule {
     return {
       module: AppModule,
       imports: [
@@ -41,6 +51,11 @@ export class AppModule {
         TenantModule,
         WorkplaceModule,
         AppointmentModule,
+        AssistantModule.register({
+          config,
+          meterProvider,
+          ...(assistantProvider === undefined ? {} : { provider: assistantProvider }),
+        }),
         // Last: its catch-all GET must not shadow any API route.
         SpaModule,
       ],
