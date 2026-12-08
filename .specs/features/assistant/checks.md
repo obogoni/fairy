@@ -5,7 +5,7 @@ Run unit: `pnpm vitest run --project unit --reporter=verbose`
 Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integration --reporter=verbose`
 Plan: `.specs/features/assistant/plan.md`
 
-41 checks in 5 slices · 4 one-way doors · 1 open, of which 0 block
+43 checks in 5 slices · 4 one-way doors · 1 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` and Docker available. Integration tests replace the provider with a fake through `AppOptions.assistantProvider`, as `clock` is replaced, and set the server's clock through the `CLOCK` provider. Two proofs need what only CI and production hold: C36 needs the `staging` environment's `ANTHROPIC_API_KEY` (the `assistant-eval` job runs it on the pull request), and C38 needs a deploy (SKILL.md rule 8). The ADR is 0020, not the plan's 0019: `main` gave 0019 to the docs-only CI gates (#58) after the plan was approved; the plan is amended in the same commit as the ADR.
 
@@ -13,7 +13,7 @@ Proofs run with Node 26 on `PATH` and Docker available. Integration tests replac
 
 ### S1 - A turn answers in the form's terms
 
-**C1** - A signed-in tenant's turn whose fake provider answers a proposal with every field gets `200` with `outcome` `{ type: 'proposal', proposal: { kind: 'book', patientName, patientPhone, workplaceId, localDate, localStart, durationMinutes } }`: "marcar Pedro quinta às 15h" with Pedro / place A / 2026-12-10 / 15:00 and no length → `{ kind: 'book', patientName: 'Pedro', patientPhone: null, workplaceId: A, localDate: '2026-12-10', localStart: '15:00', durationMinutes: 45 }` for a tenant whose default is 45 (AC 1)
+**C1** - A signed-in tenant's turn whose fake provider answers a proposal with every field gets `200` with `outcome` `{ type: 'proposal', proposal: { kind: 'book', patientName, patientPhone, workplaceId, localDate, localStart, durationMinutes } }`: "marcar Pedro quinta às 15h no Centro" with Pedro / place A ("Odonto Centro") / 2026-12-10 / 15:00 and no length → `{ kind: 'book', patientName: 'Pedro', patientPhone: null, workplaceId: A, localDate: '2026-12-10', localStart: '15:00', durationMinutes: 45 }` for a tenant whose default is 45 (AC 1)
 Proof: run int | ✓ POST /assistant/turns answers a proposal in the booking form's fields
 
 **C2** - Every proposal field passes the field schemas of `POST /appointments`: a phone "(11) 98888-7777" → `"11988887777"`, a phone "123" → `null` with the proposal kept; a name "  Pedro   Lima " → `"Pedro Lima"`; a name of 81 characters, a start "25:00" or a date "2026-02-30" → a question on that field, never a proposal (AC 1)
@@ -158,6 +158,12 @@ Proof: run unit | ✓ with more than 6 places the place question offers no choic
 **C41** - Issue #41's body names ADR 0020 and no longer ADR 0016 (AC 34)
 Proof: `gh api repos/obogoni/fairy/issues/41 --jq .body | grep -q 'ADR 0020' && ! gh api repos/obogoni/fairy/issues/41 --jq .body | grep -q 'ADR 0016'`
 
+**C42** - A proposal whose dentist texts name today's weekday with no other date and no "que vem"/"próxima" is asked on `localDate` with `[today, today + 7]`, whatever `dateFrom` the model gave: "Vitor Exemplo segunda 16h" on Monday 2026-12-14 proposed for 2026-12-21 labelled `date`, `next_weekday`, `other` or `weekday` → choices `['2026-12-14','2026-12-21']`; the weekday in an earlier turn too; "terça" on a Tuesday; "segunda que vem", "próxima segunda", "segunda dia 21", "segunda, 21/12", "hoje, segunda" and another weekday → proposed (AC 8, AD-028)
+Proof: run unit | ✓ today's weekday named alone is asked whatever the model labels it
+
+**C43** - With two or more active places, a proposal whose place the dentist neither named by a word of its own nor chose becomes a question on `workplaceId` with the places' ids: "na clínica do Shopping" proposed at Bela Vista → asked; "na Bela Vista", "NA BELA VISTA", "no centro", the place named in an earlier turn, or chosen → proposed; one place, or a place whose name has only generic words ("Consultório") → proposed (AC 6)
+Proof: run unit | ✓ with two or more places a proposal's place must be named or chosen
+
 ## Coverage
 
 | Set (size) | Member -> proof | Unproven |
@@ -196,7 +202,7 @@ Proof: `gh api repos/obogoni/fairy/issues/41 --jq .body | grep -q 'ADR 0020' && 
 
 ## Handoff
 
-- **Settled mid-build:** 2026-12-08, after the Verifier: past 12 entries a question becomes `nothing` (AD-030, C39); more than 6 places → the place question has no choices (AD-031, C40); edit #41's body to ADR 0020 (C41); open a draft PR so the `Assistant eval` job runs C36 in `staging`
+- **Settled mid-build:** 2026-12-08, after the Verifier: past 12 entries a question becomes `nothing` (AD-030, C39); more than 6 places → the place question has no choices (AD-031, C40); edit #41's body to ADR 0020 (C41); open a draft PR so the `Assistant eval` job runs C36 in `staging`; after C36 failed twice in CI (34/40, then 33/40, date rule broken on `today-weekday-segunda`), obogoni said "go ahead with the prompt changes and server checks": tighten the prompt on the six failures, and two server checks that read the dentist's own text: today's weekday named alone is asked whatever the model labels it (C42), and with two or more places a proposal's place must be named in the text or chosen (C43); C1's example message now names its place, which C43 requires with two places
 - **Dispatched:** Verifier (fresh sub-agent), 2026-12-08, at b50b36f, over 11c6190^..b50b36f; no screens sub-agent (no criterion cites a capture)
 - **Boundary:** none closed
 - **Abandoned:** none

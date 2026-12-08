@@ -7,6 +7,7 @@ import {
 } from '../../../shared/assistant.js';
 import type { AssistantProvider, ProviderReply } from './claude.provider.js';
 import { checkOutcome, type RawOutcome, type TurnContext } from './outcome.js';
+import { namesPlace, namesTodaysWeekdayAlone } from './dentist-words.js';
 import { buildRequest, OUTCOME_TOOL, parseOutcomeInput } from './prompt.js';
 
 /** The whole turn, retries and the corrective call included (default 4). */
@@ -77,23 +78,39 @@ function corrective(
 }
 
 /**
- * A date tapped from a question on `localDate` was chosen, not named by its weekday: without
- * this, the today's-weekday question (AD-028) would ask again for the date just chosen.
+ * A proposal read against the dentist's own words in this conversation, whatever the model
+ * labelled. A date tapped from a question was chosen, not named by its weekday, so it is not asked
+ * again. Today's weekday named alone is asked (AD-028). With two or more places, a place the
+ * dentist neither named nor chose is asked.
  */
-function chosenDate(
+function fromTheirWords(
   raw: RawOutcome,
   transcript: TranscriptEntry[],
   message: AssistantMessage,
+  context: TurnContext,
 ): RawOutcome {
-  const last = transcript.at(-1);
-  const answersDate =
-    'choice' in message &&
-    last !== undefined &&
-    'question' in last &&
-    last.question.field === 'localDate' &&
-    raw.type === 'proposal' &&
-    raw.localDate === message.choice;
-  return answersDate ? { ...raw, dateFrom: 'date' } : raw;
+  if (raw.type !== 'proposal') {
+    return raw;
+  }
+  const entries = [...transcript, { role: 'dentist' as const, ...message }];
+  const texts = entries.flatMap((entry) => ('text' in entry ? [entry.text] : []));
+  const choices = entries.flatMap((entry) => ('choice' in entry ? [entry.choice] : []));
+  let read: RawOutcome = raw;
+  if (raw.localDate != null && choices.includes(raw.localDate)) {
+    read = { ...read, dateFrom: 'date' };
+  } else if (namesTodaysWeekdayAlone(texts, context.today)) {
+    read = { ...read, dateFrom: 'weekday' };
+  }
+  const place = context.workplaces.find((each) => each.id === raw.workplaceId);
+  if (
+    context.workplaces.length > 1 &&
+    place !== undefined &&
+    !choices.includes(place.id) &&
+    namesPlace(texts, place.name) === false
+  ) {
+    read = { ...read, workplaceId: null };
+  }
+  return read;
 }
 
 /**
@@ -163,7 +180,7 @@ export async function runTurn({
     if (raw === undefined) {
       throw new TurnFailure('unparsed', usage);
     }
-    const outcome = checkOutcome(chosenDate(raw, transcript, message), context);
+    const outcome = checkOutcome(fromTheirWords(raw, transcript, message, context), context);
     return { ...usage, outcome: withinLimit(transcript, outcome) };
   } finally {
     clearTimeout(timer);

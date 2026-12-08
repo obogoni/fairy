@@ -262,4 +262,161 @@ describe('assistant turn', () => {
     expect((await at(12, booking)).outcome).toMatchObject({ type: 'proposal' });
     expect((await at(12, { type: 'nothing' })).outcome).toEqual({ type: 'nothing' });
   });
+
+  it("today's weekday named alone is asked whatever the model labels it", async () => {
+    // Monday 14 December 2026, one place.
+    const monday: TurnContext = { ...context, today: '2026-12-14' };
+    const nextMonday = { ...booking, localDate: '2026-12-21', localStart: '16:00' };
+    const reply = async (
+      text: string,
+      answer: Record<string, unknown>,
+      transcript: TranscriptEntry[] = [],
+    ) =>
+      (
+        await runTurn({
+          context: monday,
+          transcript,
+          message: { text },
+          provider: new FakeProvider(toolReply(answer)),
+        })
+      ).outcome;
+    const asked = { type: 'question', field: 'localDate', choices: ['2026-12-14', '2026-12-21'] };
+
+    for (const dateFrom of ['date', 'next_weekday', 'other', 'weekday']) {
+      expect(
+        await reply('Vitor Exemplo segunda 16h', { ...nextMonday, dateFrom }),
+        dateFrom,
+      ).toEqual(asked);
+    }
+    expect(await reply('Vitor SEGUNDA-FEIRA às 16h', { ...nextMonday, dateFrom: 'date' })).toEqual(
+      asked,
+    );
+    // Said in an earlier turn, answered by the name now.
+    const earlier: TranscriptEntry[] = [
+      { role: 'dentist', text: 'segunda às 16h' },
+      { role: 'assistant', question: { field: 'patientName', choices: [] } },
+    ];
+    expect(await reply('Vitor Exemplo', { ...nextMonday, dateFrom: 'date' }, earlier)).toEqual(
+      asked,
+    );
+    // Accents: "terça" on a Tuesday.
+    const tuesday = await runTurn({
+      context: { ...context, today: '2026-12-15' },
+      transcript: [],
+      message: { text: 'Vitor terça 16h' },
+      provider: new FakeProvider(
+        toolReply({ ...nextMonday, localDate: '2026-12-22', dateFrom: 'date' }),
+      ),
+    });
+    expect(tuesday.outcome).toEqual({
+      type: 'question',
+      field: 'localDate',
+      choices: ['2026-12-15', '2026-12-22'],
+    });
+
+    // Next week said, another date said, or another weekday: proposed.
+    for (const text of [
+      'Vitor segunda que vem 16h',
+      'Vitor próxima segunda 16h',
+      'Vitor segunda dia 21 às 16h',
+      'Vitor segunda, 21/12, 16h',
+    ]) {
+      expect(await reply(text, { ...nextMonday, dateFrom: 'date' }), text).toMatchObject({
+        type: 'proposal',
+        proposal: { localDate: '2026-12-21' },
+      });
+    }
+    expect(
+      await reply('Vitor hoje, segunda, 16h', {
+        ...nextMonday,
+        localDate: '2026-12-14',
+        dateFrom: 'today',
+      }),
+    ).toMatchObject({
+      type: 'proposal',
+      proposal: { localDate: '2026-12-14' },
+    });
+    expect(
+      await reply('Vitor quarta 16h', { ...nextMonday, localDate: '2026-12-16', dateFrom: 'date' }),
+    ).toMatchObject({
+      type: 'proposal',
+      proposal: { localDate: '2026-12-16' },
+    });
+  });
+
+  it("with two or more places a proposal's place must be named or chosen", async () => {
+    const CENTRO = '0193a1b2-0000-7000-8000-0000000000c1';
+    const BELA = '0193a1b2-0000-7000-8000-0000000000c2';
+    const two: TurnContext = {
+      ...context,
+      workplaces: [
+        { id: CENTRO, name: 'Odonto Centro' },
+        { id: BELA, name: 'Clínica Bela Vista' },
+      ],
+    };
+    const at = (workplaceId: string) => ({ ...booking, workplaceId });
+    const reply = async (
+      message: { text: string } | { choice: string },
+      answer: Record<string, unknown>,
+      transcript: TranscriptEntry[] = [],
+      where: TurnContext = two,
+    ) =>
+      (
+        await runTurn({
+          context: where,
+          transcript,
+          message,
+          provider: new FakeProvider(toolReply(answer)),
+        })
+      ).outcome;
+    const asked = { type: 'question', field: 'workplaceId', choices: [CENTRO, BELA] };
+
+    // A place the tenant does not have, or none named: asked, whatever the model chose.
+    expect(await reply({ text: 'Bruno amanhã 15h na clínica do Shopping' }, at(BELA))).toEqual(
+      asked,
+    );
+    expect(await reply({ text: 'Bruno amanhã 15h' }, at(CENTRO))).toEqual(asked);
+    expect(await reply({ text: 'Bruno amanhã 15h na Odonto Sul' }, at(CENTRO))).toEqual(asked);
+
+    // Named by a word of its own, in any case or accent, now or earlier; or chosen.
+    for (const text of [
+      'Bruno amanhã 15h na Bela Vista',
+      'bruno amanha 15h NA BELA VISTA',
+      'Bruno amanhã 15h, vista',
+    ]) {
+      expect(await reply({ text }, at(BELA)), text).toMatchObject({ type: 'proposal' });
+    }
+    expect(await reply({ text: 'Bruno amanhã 15h no centro' }, at(CENTRO))).toMatchObject({
+      type: 'proposal',
+      proposal: { workplaceId: CENTRO },
+    });
+    const earlier: TranscriptEntry[] = [
+      { role: 'dentist', text: 'amanhã 15h no Centro' },
+      { role: 'assistant', question: { field: 'patientName', choices: [] } },
+    ];
+    expect(await reply({ text: 'Bruno' }, at(CENTRO), earlier)).toMatchObject({ type: 'proposal' });
+    const chose: TranscriptEntry[] = [
+      { role: 'dentist', text: 'Bruno amanhã 15h' },
+      { role: 'assistant', question: { field: 'workplaceId', choices: [CENTRO, BELA] } },
+    ];
+    expect(await reply({ choice: BELA }, at(BELA), chose)).toMatchObject({
+      type: 'proposal',
+      proposal: { workplaceId: BELA },
+    });
+
+    // One place, or a name with no word of its own: nothing to check.
+    expect(await reply({ text: 'Bruno amanhã 15h' }, booking, [], context)).toMatchObject({
+      type: 'proposal',
+    });
+    const generic: TurnContext = {
+      ...context,
+      workplaces: [
+        { id: CENTRO, name: 'Consultório' },
+        { id: BELA, name: 'Clínica Bela Vista' },
+      ],
+    };
+    expect(await reply({ text: 'Bruno amanhã 15h' }, at(CENTRO), [], generic)).toMatchObject({
+      type: 'proposal',
+    });
+  });
 });

@@ -150,12 +150,12 @@ describe('assistant turns', () => {
     const who = await dentist();
     fake.answer(proposalAt(who.places[0], { dateFrom: 'next_weekday', localDate: '2026-12-17' }));
 
-    const response = await turn(who, say('marcar Pedro quinta que vem às 15h'));
+    const response = await turn(who, say('marcar Pedro quinta que vem às 15h no Centro'));
 
     expect(response.status).toBe(200);
     expect(response.headers['cache-control']).toContain('no-store');
     expect(response.body).toEqual({
-      transcript: [{ role: 'dentist', text: 'marcar Pedro quinta que vem às 15h' }],
+      transcript: [{ role: 'dentist', text: 'marcar Pedro quinta que vem às 15h no Centro' }],
       outcome: {
         type: 'proposal',
         proposal: {
@@ -173,7 +173,7 @@ describe('assistant turns', () => {
     // The plan's own example: "quinta" sent on a Wednesday, 9 December.
     clock.at = new Date('2026-12-09T12:00:00Z');
     fake.answer(proposalAt(who.places[0], { dateFrom: 'weekday', localDate: '2026-12-10' }));
-    const quinta = await turn(who, say('marcar Pedro quinta às 15h'));
+    const quinta = await turn(who, say('marcar Pedro quinta às 15h no Centro'));
     expect(quinta.body).toMatchObject({
       outcome: { type: 'proposal', proposal: { localDate: '2026-12-10', durationMinutes: 45 } },
     });
@@ -205,7 +205,7 @@ describe('assistant turns', () => {
 
     for (const id of [archived, uuidv7(), 'Odonto Centro']) {
       fake.answer(proposalAt(id, { dateFrom: 'date' }));
-      const response = await turn(who, say('marcar Pedro hoje 15h'));
+      const response = await turn(who, say('marcar Pedro hoje 15h no Centro'));
       expect(response.status, id).toBe(200);
       expect(bodyOf(response).outcome, id).toEqual({
         type: 'question',
@@ -217,7 +217,7 @@ describe('assistant turns', () => {
     fake.answer(
       toolReply({ type: 'question', field: 'workplaceId', choices: [archived, active[1]] }),
     );
-    const asked = await turn(who, say('marcar Pedro hoje 15h'));
+    const asked = await turn(who, say('marcar Pedro hoje 15h no Centro'));
     expect(bodyOf(asked).outcome).toEqual({
       type: 'question',
       field: 'workplaceId',
@@ -231,14 +231,14 @@ describe('assistant turns', () => {
     clock.at = new Date('2026-12-10T02:30:00Z');
     try {
       fake.answer(proposalAt(who.places[0], { localDate: '2026-12-09', dateFrom: 'today' }));
-      const today = await turn(who, say('marcar Pedro hoje 15h'));
+      const today = await turn(who, say('marcar Pedro hoje 15h no Centro'));
       expect(bodyOf(today).outcome).toMatchObject({
         type: 'proposal',
         proposal: { localDate: '2026-12-09' },
       });
 
       fake.answer(proposalAt(who.places[0], { localDate: '2026-12-08', dateFrom: 'date' }));
-      const past = await turn(who, say('marcar Pedro dia 8 às 15h'));
+      const past = await turn(who, say('marcar Pedro dia 8 às 15h no Centro'));
       expect(past.status).toBe(200);
       expect(bodyOf(past).outcome).toEqual({ type: 'question', field: 'localDate', choices: [] });
     } finally {
@@ -381,7 +381,7 @@ describe('assistant turns', () => {
     fake.answer(proposalAt(who.places[0], { dateFrom: 'today' }));
     const before = await everyRow();
 
-    const response = await turn(who, say('marcar Pedro hoje 15h'));
+    const response = await turn(who, say('marcar Pedro hoje 15h no Centro'));
 
     expect(bodyOf(response).outcome).toMatchObject({ type: 'proposal' });
     expect(await everyRow()).toEqual(before);
@@ -691,7 +691,7 @@ describe('assistant turns', () => {
         'proposal',
         async () => {
           fake.answer(proposalAt(who.places[0], { dateFrom: 'today' }));
-          return (await turn(who, say('marcar Pedro hoje 15h'))).status;
+          return (await turn(who, say('marcar Pedro hoje 15h no Centro'))).status;
         },
       ],
       [
@@ -785,8 +785,8 @@ describe('assistant turns', () => {
     };
     const who = await dentist();
     fake.answer(proposalAt(who.places[0], { dateFrom: 'today' }));
-    await turn(who, say('marcar Pedro hoje 15h'));
-    await turn(who, say('marcar Ana hoje 16h'));
+    await turn(who, say('marcar Pedro hoje 15h no Centro'));
+    await turn(who, say('marcar Ana hoje 16h no Centro'));
     fake.answer(toolReply({ type: 'question', field: 'patientName', choices: [] }));
     await turn(who, say('amanhã 10h'));
     fake.answer(nothing);
