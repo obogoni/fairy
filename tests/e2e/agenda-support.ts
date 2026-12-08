@@ -114,8 +114,12 @@ export function consulta(page: Page): Locator {
 }
 
 export const card = (page: Page) => today(page).locator('.now-card');
-export const loader = (page: Page) => page.getByRole('status');
-export const failure = (page: Page) => page.getByRole('alert');
+/**
+ * The loader and the failure, in `scope`. On the desktop the week behind a side panel reads its
+ * own appointments and can show its own, so a test about the panel passes the panel.
+ */
+export const loader = (scope: Page | Locator) => scope.getByRole('status');
+export const failure = (scope: Page | Locator) => scope.getByRole('alert');
 export const free = (page: Page) => page.getByText('Livre', { exact: true });
 
 /**
