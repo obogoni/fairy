@@ -31,18 +31,21 @@ what the dentist sees runs in pure client modules covered by Vitest unit tests, 
 conversation ends, whether a save was edited, and when the unsaved-booking sheet appears. The
 `origin` contract and the new counter run in the shared Zod schema and `AppointmentService`, where
 integration tests against real Postgres reach them. Playwright drives the screens at both widths
-with the provider replaced by the fake the #41 tests use.
+with `POST /assistant/turns` answered by a route that parses every request with the turn schema, as
+the server would; the endpoint itself stays proven by #41's integration tests with its fake provider.
+A client slice imports no other slice, so the conversation, its rules and the proposal mark live in
+`client/common/`, and the bar, box and panel in the agenda slice, which draws Hoje and the week.
 
-1. in: the dentist's text from the bar (phone sheet or desktop bar) -> `AssistantBox` (new, client) - holds the conversation in the tab's memory above the routes (D2), and sends `POST /assistant/turns` `{ transcript, message }`
+1. in: the dentist's text from the bar (phone sheet or desktop bar, `features/agenda/assistant.tsx`, new) -> `AssistantScope` (new, `client/common/assistant.tsx`) - holds the conversation in the tab's memory above the routes (D2), and sends `POST /assistant/turns` `{ transcript, message }`
 2. `AssistantController` (exists, #41) - answers `200 { transcript, outcome }`, or `429` / `503`
-3. `AssistantBox` (new) - a `question` is worded in PT-BR by field and shown with its choices; `nothing`, `429` and every failure show their state; a `proposal` is written as the booking draft with its proposal mark (`draft.ts`, exists) and hands off to `/agendar`
+3. `AssistantScope` (new) - a `question` is worded in PT-BR by field and shown with its choices; `nothing`, `429` and every failure show their state; a `proposal` is handed to `/agendar` with its proposal mark, which `BookingPage` writes into the booking draft (`draft.ts`, exists)
 4. `BookingPage` (exists) - shows the banner, or the unsaved-booking sheet when another typed draft is in the tab; on "Salvar" sends `POST /appointments` with `origin` when the draft came from a proposal
 5. `AppointmentController` (exists) -> `AppointmentService` (exists) - validates `origin` (door 1), books as today, never stores `origin`, and on `201` adds 1 to `fairy.appointment.bookings` (door 2) through `AppointmentMetrics` (new)
 6. out: `201 { appointment }`, the agenda lands where the booking is (AD-016), and the conversation ends
 
 ```mermaid
 sequenceDiagram
-    participant B as AssistantBox (tab memory)
+    participant B as AssistantScope (tab memory)
     participant T as AssistantController (#41)
     participant F as BookingPage + draft.ts
     participant A as AppointmentController / AppointmentService

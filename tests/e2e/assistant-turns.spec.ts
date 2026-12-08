@@ -277,8 +277,12 @@ test('the daily cap keeps the request and offers the form only', async ({ page }
 test('a turn answered 401 signs out', async ({ page }) => {
   phoneOnly();
   await assistantMonday(page);
-  await stubTurns(page, { status: 401 });
-  await sendRequest(page, WRITTEN);
+  const turns = await stubTurns(page, { status: 401 });
+  await open(page);
+  await bar(page).click();
+  await requestBox(page).fill(WRITTEN);
+  await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect.poll(() => turns.answered).toBe(1);
 
   await expect(page).toHaveURL(/\/entrar$/);
   await expect(page.getByRole('link', { name: 'Entrar com Google' })).toBeVisible();
