@@ -516,6 +516,11 @@ test('nothing of the conversation is kept in storage or the address', async ({ p
   await replyBox(page).fill('é o Pedro Martins');
   await replySend(page).click();
   await expect(page).toHaveURL(/\/agendar$/);
+  // Nova consulta writes the draft once it has read the session and the workplaces.
+  await expect(page.locator('.assisted')).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem('fairy.booking-draft')))
+    .not.toBeNull();
   for (const text of said) {
     expect(await kept()).not.toContain(text);
   }
