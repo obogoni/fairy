@@ -32,7 +32,7 @@ function ownerUrl(): string {
   const url = new URL(
     process.env.TEST_ADMIN_URL ?? 'postgres://postgres:postgres@localhost:5432/postgres',
   );
-  url.pathname = '/fairy_e2e';
+  url.pathname = `/${process.env.E2E_DATABASE ?? 'fairy_e2e'}`;
   url.searchParams.set('sslmode', 'disable');
   return url.toString();
 }
