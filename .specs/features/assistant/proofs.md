@@ -1,9 +1,9 @@
 # assistant proofs
 
-**HEAD**: 1690e43
+**HEAD**: 7a7a29b
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 55 pass, 2 fail
+**Result**: 57 pass, 2 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -60,6 +60,8 @@
 | C39 | `run int / ✓ POST /assistant/turns answers nothing instead of a question past 12 entries` | pass |
 | C40 | `run unit / ✓ with more than 6 places the place question offers no choices` | pass |
 | C41 | `gh api repos/obogoni/fairy/issues/41 --jq .body / grep -q 'ADR 0020' && ! gh api repos/obogoni/fairy/issues/41` | pass |
+| C42 | `run unit / ✓ today's weekday named alone is asked whatever the model labels it` | pass |
+| C43 | `run unit / ✓ with two or more places a proposal's place must be named or chosen` | pass |
 | Build | `pnpm format:check` | pass |
 | Build | `pnpm lint` | pass |
 | Build | `pnpm typecheck` | pass |
@@ -70,40 +72,40 @@
 `Run int` - exit 0
 
 ```
- ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: validation errors list paths and codes without values 7ms
- ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: other client errors answer bad_request, malformed JSON validation_error 9ms
- ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: unknown routes answer 404 not_found 3ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 31ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > a web manifest under /assets/app/ is served as application/manifest+json 6ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 3ms
 
  Test Files  17 passed (17)
       Tests  146 passed (146)
-   Start at  11:40:44
-   Duration  68.81s (tests 86%, import 14%)
+   Start at  12:01:48
+   Duration  69.61s (tests 85%, import 14%)
 
- Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
- Container fairy-oidc-1 Waiting 
+ Container fairy-oidc-1 Running 
  Container fairy-db-1 Waiting 
- Container fairy-oidc-1 Healthy 
- Container fairy-db-1 Healthy
+ Container fairy-oidc-1 Waiting 
+ Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Healthy
 ```
 
 `Run unit` - exit 0
 
 ```
- ✓ |unit| src/client/common/queries.test.ts > the agenda's reads refetch on mount, on visibility and offline, and session and active workplaces keep the defaults 3ms
- ✓ |unit| tests/repo/toolchain.test.ts > toolchain pins Node 26 and pnpm 3ms
- ✓ |unit| tests/repo/migrations-roles.test.ts > migrations create roles nologin and hold no password 3ms
- ✓ |unit| src/client/common/paths.test.ts > agendaPath is Hoje for today and the week of the date otherwise 2ms
- ✓ |unit| tests/repo/appointment-changes.test.ts > the docs list the new problem types and mark the hidden controls ended by #9 3ms
- ✓ |unit| src/client/features/workplace/settings-options.test.ts > settings options map each label to its stored value 4ms
+ ✓ |unit| src/server/features/tenant/authority.test.ts > authority > safeReturnTo keeps paths inside Fairy and falls back to / 0ms
+ ✓ |unit| src/server/metrics/http-metrics.test.ts > http metrics > knownMethod keeps the standard methods 3ms
+ ✓ |unit| src/server/metrics/http-metrics.test.ts > http metrics > knownMethod turns anything else into _OTHER 1ms
  ✓ |unit| src/client/features/workplace/archive-text.test.ts > futureLine counts one future appointment in the singular and more in the plural 2ms
+ ✓ |unit| src/client/features/workplace/settings-options.test.ts > settings options map each label to its stored value 4ms
+ ✓ |unit| tests/repo/appointment-changes.test.ts > the docs list the new problem types and mark the hidden controls ended by #9 2ms
+ ✓ |unit| src/client/common/paths.test.ts > agendaPath is Hoje for today and the week of the date otherwise 3ms
 
  Test Files  37 passed (37)
-      Tests  152 passed (152)
-   Start at  11:41:53
-   Duration  5.34s (tests 78%, import 19%, transform 2%, worker 2%)
+      Tests  154 passed (154)
+   Start at  12:02:59
+   Duration  5.48s (tests 81%, import 16%, worker 2%, transform 2%)
 
-    Isolate  37 workers spawned · ~116ms startup each (spawn + environment, per file)
+    Isolate  37 workers spawned · ~117ms startup each (spawn + environment, per file)
              at least ~1.32s faster with isolate: false — reuses workers across files instead of one per file
 ```
 
