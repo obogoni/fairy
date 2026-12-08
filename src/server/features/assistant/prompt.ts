@@ -57,7 +57,11 @@ export const outcomeTool: Anthropic.Tool = {
       localDate: { type: ['string', 'null'], description: 'proposal: YYYY-MM-DD' },
       localStart: { type: ['string', 'null'], description: 'proposal: HH:MM, 24 hours' },
       durationMinutes: { type: ['integer', 'null'], description: 'proposal: minutes, or null' },
-      dateFrom: { type: ['string', 'null'], enum: [...dateSources, null] },
+      dateFrom: {
+        type: ['string', 'null'],
+        enum: [...dateSources, null],
+        description: 'proposal: where localDate came from; required with a localDate',
+      },
       field: {
         type: ['string', 'null'],
         enum: [...assistantFields, null],
@@ -98,9 +102,20 @@ const outcomeInputSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('nothing') }),
 ]);
 
+/**
+ * A dated proposal must say where its date came from: the today's-weekday question (AD-028)
+ * reads it, so a proposal without it gets the corrective call instead of skipping the rule.
+ */
 export function parseOutcomeInput(input: unknown): RawOutcome | undefined {
   const result = outcomeInputSchema.safeParse(input);
-  return result.success ? result.data : undefined;
+  if (!result.success) {
+    return undefined;
+  }
+  const outcome = result.data;
+  if (outcome.type === 'proposal' && outcome.localDate != null && outcome.dateFrom == null) {
+    return undefined;
+  }
+  return outcome;
 }
 
 /** Today, the next 14 days, the zone, the default length and the active workplaces (D3). */
@@ -124,8 +139,10 @@ function facts(context: TurnContext): string {
   ].join('\n');
 }
 
+/** The text as data: a `<message>` or `</message>` it holds cannot open or close the tag. */
 function dentistText(text: string): string {
-  return `<message>\n${text}\n</message>`;
+  const inert = text.replace(/<(\s*\/?\s*message)/gi, '‹$1');
+  return `<message>\n${inert}\n</message>`;
 }
 
 /**

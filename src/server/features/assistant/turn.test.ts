@@ -205,4 +205,23 @@ describe('assistant turn', () => {
     });
     expect(other.outcome).toMatchObject({ type: 'question', field: 'localDate' });
   });
+
+  it("a weekday proposal without dateFrom gets the corrective call, not past today's-weekday rule", async () => {
+    const unlabelled = { ...booking, localDate: '2026-12-10', dateFrom: undefined };
+    const provider = new FakeProvider(
+      toolReply(unlabelled),
+      toolReply({ ...unlabelled, dateFrom: 'weekday' }),
+    );
+    const result = await turn(provider);
+    expect(provider.requests).toHaveLength(2);
+    expect(result.outcome).toEqual({
+      type: 'question',
+      field: 'localDate',
+      choices: ['2026-12-10', '2026-12-17'],
+    });
+
+    // Labelled wrong twice: the turn fails rather than propose.
+    const twice = new FakeProvider(toolReply(unlabelled));
+    expect((await failure(turn(twice))).reason).toBe('unparsed');
+  });
 });

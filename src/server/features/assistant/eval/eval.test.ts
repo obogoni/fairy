@@ -309,8 +309,10 @@ describe('assistant eval run', () => {
         }
         const messages = JSON.stringify(sent?.messages);
         const said = 'text' in turn.message ? turn.message.text : turn.message.choice;
-        expect(JSON.stringify(sent?.messages.at(-1)), evalCase.id).toContain(
-          JSON.stringify(said).slice(1, -1).slice(0, 20),
+        // Compared without tag brackets: a `</message>` in the text goes neutralised.
+        const bare = (value: string) => value.replace(/[<‹]/g, '');
+        expect(bare(JSON.stringify(sent?.messages.at(-1))), evalCase.id).toContain(
+          bare(JSON.stringify(said).slice(1, -1)).slice(0, 20),
         );
         // A second turn sends the first turn and the question it answered.
         if (index > 0) {
