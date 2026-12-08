@@ -1,9 +1,9 @@
 # message-box proofs
 
-**HEAD**: b00ed4d
+**HEAD**: ca7a336
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 103 pass, 0 fail
+**Result**: 104 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -106,6 +106,7 @@
 | C42 | `run unit / ✓ a stored draft without a proposal mark reads as a form draft` | pass |
 | C43 | `run e2e / ✓ [phone] › e2e/assistant-box.spec.ts › the bar shows on Hoje and Semana only` | pass |
 | C43 | `run e2e / ✓ [desktop] › e2e/assistant-box.spec.ts › the bar shows on Hoje and Semana only` | pass |
+| C44 | `run e2e / ✓ [phone] › e2e/assistant-proposal.spec.ts › saving an earlier proposal's draft keeps the other conv` | pass |
 | Build | `pnpm format:check` | pass |
 | Build | `pnpm lint` | pass |
 | Build | `pnpm typecheck` | pass |
@@ -116,14 +117,14 @@
 `Run e2e` - exit 0
 
 ```
-  ✓  332 [desktop] › tests/e2e/workplace.spec.ts:425:1 › a failed setting goes back and says so (857ms)
+  ✓  334 [desktop] › tests/e2e/workplace.spec.ts:425:1 › a failed setting goes back and says so (876ms)
 
-  70 skipped
-  262 passed (2.9m)
- Container fairy-oidc-1 Running 
+  71 skipped
+  263 passed (2.9m)
  Container fairy-db-1 Running 
- Container fairy-db-1 Waiting 
+ Container fairy-oidc-1 Running 
  Container fairy-oidc-1 Waiting 
+ Container fairy-db-1 Waiting 
  Container fairy-db-1 Healthy 
  Container fairy-oidc-1 Healthy 
 $ nest build && vite build --config vite.config.mts
@@ -136,39 +137,39 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run unit` - exit 0
 
 ```
- ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval passes at 90% with no date rule broken, and names what broke the bar 2135ms
- ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval writes the pass rate, failing ids and tokens to the job summary 60ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 3615ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/ 33ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses common importing a slice 11ms
+ ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval passes at 90% with no date rule broken, and names what broke the bar 2184ms
+ ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval writes the pass rate, failing ids and tokens to the job summary 66ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 3761ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/ 34ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses common importing a slice 13ms
  ✓ |unit| tests/repo/client-layout.test.ts > the conventions state the slice rule and where query options live 0ms
  ✓ |unit| tests/repo/client-layout.test.ts > ADR 0017 records the slice rule and zod/mini, indexed and linked from the conventions 0ms
 
  Test Files  39 passed (39)
       Tests  165 passed (165)
-   Start at  17:55:22
-   Duration  4.65s (tests 54%, import 40%, transform 3%, worker 3%)
+   Start at  18:33:25
+   Duration  4.79s (tests 55%, import 39%, transform 3%, worker 3%)
 
-    Isolate  39 workers spawned · ~420ms startup each (spawn + environment, per file)
-             at least ~1.07s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  39 workers spawned · ~415ms startup each (spawn + environment, per file)
+             at least ~1.06s faster with isolate: false — reuses workers across files instead of one per file
 ```
 
 `Run int` - exit 0
 
 ```
- ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: validation errors list paths and codes without values 7ms
- ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: other client errors answer bad_request, malformed JSON validation_error 9ms
- ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: unknown routes answer 404 not_found 5ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > a web manifest under /assets/app/ is served as application/manifest+json 5ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 3ms
+ ✓ |integration| src/server/metrics/metrics.int.test.ts > metrics > metrics: one duration per request, with bounded attributes only 38ms
 
  Test Files  18 passed (18)
       Tests  151 passed (151)
-   Start at  17:55:27
-   Duration  70.53s (tests 78%, import 21%)
+   Start at  18:33:31
+   Duration  70.28s (tests 78%, import 21%)
 
  Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
- Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Waiting 
+ Container fairy-oidc-1 Waiting 
  Container fairy-oidc-1 Healthy 
  Container fairy-db-1 Healthy
 ```
