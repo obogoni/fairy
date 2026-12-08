@@ -1,6 +1,6 @@
 # assistant proofs
 
-**HEAD**: 7a7a29b
+**HEAD**: 92ac4b6
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 57 pass, 2 fail
@@ -72,41 +72,41 @@
 `Run int` - exit 0
 
 ```
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 31ms
+ ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 30ms
  ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > a web manifest under /assets/app/ is served as application/manifest+json 6ms
  ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 3ms
 
  Test Files  17 passed (17)
       Tests  146 passed (146)
-   Start at  12:01:48
-   Duration  69.61s (tests 85%, import 14%)
+   Start at  17:38:14
+   Duration  67.03s (tests 86%, import 13%)
 
- Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
- Container fairy-db-1 Waiting 
+ Container fairy-db-1 Running 
  Container fairy-oidc-1 Waiting 
- Container fairy-db-1 Healthy 
- Container fairy-oidc-1 Healthy
+ Container fairy-db-1 Waiting 
+ Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Healthy
 ```
 
 `Run unit` - exit 0
 
 ```
- ✓ |unit| src/server/features/tenant/authority.test.ts > authority > safeReturnTo keeps paths inside Fairy and falls back to / 0ms
- ✓ |unit| src/server/metrics/http-metrics.test.ts > http metrics > knownMethod keeps the standard methods 3ms
- ✓ |unit| src/server/metrics/http-metrics.test.ts > http metrics > knownMethod turns anything else into _OTHER 1ms
+ ✓ |unit| tests/repo/appointment-changes.test.ts > the docs list the new problem types and mark the hidden controls ended by #9 4ms
+ ✓ |unit| src/client/common/paths.test.ts > agendaPath is Hoje for today and the week of the date otherwise 2ms
+ ✓ |unit| src/server/metrics/http-metrics.test.ts > http metrics > knownMethod keeps the standard methods 2ms
+ ✓ |unit| src/server/metrics/http-metrics.test.ts > http metrics > knownMethod turns anything else into _OTHER 0ms
+ ✓ |unit| tests/repo/toolchain.test.ts > toolchain pins Node 26 and pnpm 3ms
  ✓ |unit| src/client/features/workplace/archive-text.test.ts > futureLine counts one future appointment in the singular and more in the plural 2ms
- ✓ |unit| src/client/features/workplace/settings-options.test.ts > settings options map each label to its stored value 4ms
- ✓ |unit| tests/repo/appointment-changes.test.ts > the docs list the new problem types and mark the hidden controls ended by #9 2ms
- ✓ |unit| src/client/common/paths.test.ts > agendaPath is Hoje for today and the week of the date otherwise 3ms
+ ✓ |unit| tests/repo/migrations-roles.test.ts > migrations create roles nologin and hold no password 2ms
 
  Test Files  37 passed (37)
       Tests  154 passed (154)
-   Start at  12:02:59
-   Duration  5.48s (tests 81%, import 16%, worker 2%, transform 2%)
+   Start at  17:39:22
+   Duration  5.85s (tests 80%, import 17%, worker 2%, transform 1%)
 
-    Isolate  37 workers spawned · ~117ms startup each (spawn + environment, per file)
-             at least ~1.32s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  37 workers spawned · ~129ms startup each (spawn + environment, per file)
+             at least ~1.47s faster with isolate: false — reuses workers across files instead of one per file
 ```
 
 `pnpm eval:assistant` - exit 1
