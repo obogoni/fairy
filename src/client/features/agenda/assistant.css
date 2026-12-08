@@ -1,0 +1,615 @@
+/* The assistant on Hoje and the week (docs/design/assistant-screens, captures 01 to 35). */
+
+.assistant-mark {
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--indigo);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The phone's bar (captures 01 and 02). */
+.assist-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  padding: 12px 16px 20px;
+  background: #ffffff;
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -8px 24px rgba(42, 30, 92, 0.1);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.assist-bar__open {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 6px 0 10px;
+  border-radius: 26px;
+  background: var(--lavender);
+  border: 1.5px solid var(--border);
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.assist-bar__text {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.assist-bar__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--indigo);
+}
+
+.assist-bar__hint {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.assist-bar__plus,
+.assist-bar__plus:hover {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+  background: var(--indigo);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The phone's sheet (captures 03 to 07, 15 to 17). */
+.assist-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+.assist-layer__dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(42, 30, 92, 0.45);
+}
+
+.assist-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: min(732px, calc(100dvh - 112px));
+  box-sizing: border-box;
+  padding: 10px 20px 20px;
+  background: var(--lavender);
+  border-radius: 28px 28px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  outline: none;
+}
+
+.assist-sheet--tall {
+  top: 112px;
+}
+
+.assist-sheet__handle {
+  flex-shrink: 0;
+  align-self: center;
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border);
+}
+
+.assist__head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.assist__title {
+  margin: 0;
+  font-family: Fredoka, sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.assist__close {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 22px;
+  background: #ffffff;
+  color: var(--indigo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.assist__compose {
+  flex-grow: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.assist__body {
+  flex-grow: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.assist__body--scroll {
+  overflow-y: auto;
+}
+
+.assist__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.assist__label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.assist__eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.assist__textarea {
+  resize: none;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border-radius: 20px;
+  border: 2px solid var(--lilac);
+  background: #ffffff;
+  font-family: Nunito, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--indigo);
+  outline: none;
+}
+
+.assist__textarea::placeholder,
+.reply__input::placeholder,
+.desk-assist__input::placeholder {
+  color: #6e6893;
+}
+
+.assist__hint {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.assist__hint--small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.assist__soft {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border: none;
+  border-radius: 24px;
+  background: #ece6ff;
+  color: var(--link);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.assist__foot {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.assist__send {
+  min-height: 52px;
+  border: none;
+  border-radius: 26px;
+  background: var(--lilac);
+  color: #ffffff;
+  font-family: Nunito, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.assist__send:disabled {
+  background: var(--border);
+  cursor: default;
+}
+
+.assist__note {
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* The conversation. */
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.thread__mine {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.thread__bubble {
+  padding: 10px 14px;
+  border-radius: 18px 4px 18px 18px;
+  background: var(--indigo);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.thread__pasted {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.thread__pasted-text {
+  max-width: 300px;
+  padding: 12px 14px;
+  border-radius: 4px 18px 18px 18px;
+  background: #ffffff;
+  border: 1.5px solid #ece6ff;
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.thread__assistant {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.thread__assistant--center {
+  align-items: center;
+}
+
+.thread__said {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.thread__question {
+  padding-top: 4px;
+  font-family: Fredoka, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.thread__sub {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.thread__choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 24px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--indigo);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.thread__dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+}
+
+.thread__reading {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--link);
+}
+
+.thread__dots {
+  display: flex;
+  gap: 4px;
+}
+
+.thread__dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--lilac);
+  animation: thread-blink 1.2s infinite;
+}
+
+.thread__dots span + span {
+  animation-delay: 0.2s;
+}
+
+.thread__dots span + span + span {
+  animation-delay: 0.4s;
+}
+
+@keyframes thread-blink {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thread__dots span {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+.thread__alert {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #fdecea;
+  color: var(--danger);
+}
+
+.thread__alert svg {
+  flex-shrink: 0;
+}
+
+.thread__alert-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.thread__alert-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.thread__alert-body {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--indigo);
+}
+
+.assist__without {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.assist__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.assist__action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: 26px;
+  border: none;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.assist__action--primary {
+  background: var(--lilac);
+  color: #ffffff;
+}
+
+.assist__action--dark {
+  background: var(--indigo);
+  color: #ffffff;
+}
+
+.assist__action--outline {
+  background: #ffffff;
+  color: var(--indigo);
+  border: 1.5px solid var(--border);
+}
+
+/* The reply box (captures 05 to 07). */
+.reply {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reply__row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.reply__input {
+  flex-grow: 1;
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 24px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  font-family: Nunito, sans-serif;
+  font-size: 16px;
+  color: var(--indigo);
+  outline: none;
+}
+
+.reply__input:focus {
+  border: 2px solid var(--lilac);
+  padding: 0 15.5px;
+}
+
+.reply__send {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  border: none;
+  background: var(--lilac);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.reply__send:disabled {
+  background: var(--border);
+  cursor: default;
+}
+
+/* The desktop's bar under the header (captures 20 to 22). */
+.desk-assist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.desk-assist__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 30px;
+  background: #ffffff;
+  box-shadow: 0 4px 16px rgba(42, 30, 92, 0.06);
+}
+
+.desk-assist__input {
+  flex-grow: 1;
+  min-width: 0;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border-radius: 24px;
+  border: 1.5px solid var(--border);
+  background: var(--lavender);
+  font-family: Nunito, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--indigo);
+  resize: none;
+  overflow: hidden;
+  white-space: nowrap;
+  outline: none;
+}
+
+.desk-assist__input:focus {
+  border: 2px solid var(--lilac);
+  padding: 11.5px 15.5px;
+}
+
+.desk-assist__send {
+  flex-shrink: 0;
+  min-height: 48px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 24px;
+  background: var(--lilac);
+  color: #ffffff;
+  font-family: Nunito, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.desk-assist__send:disabled {
+  cursor: default;
+}
+
+.desk-assist__line {
+  padding-left: 64px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.desk-assist__line.error {
+  color: var(--danger);
+}
+
+/* The conversation as a side panel (captures 23 to 25). */
+.assist-panel.panel__dialog {
+  padding: 20px 24px 24px;
+  gap: 18px;
+  outline: none;
+}

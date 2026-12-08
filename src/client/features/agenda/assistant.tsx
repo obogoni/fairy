@@ -1,0 +1,663 @@
+import {
+  type ClipboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { Link, useLocation } from 'react-router';
+import './assistant.css';
+import type { Workplace } from '../../../shared/workplace.js';
+import { type Conversation, type Shown, useAssistant } from '../../common/assistant.js';
+import { choiceLabel, questionText, sendable } from '../../common/assistant-rules.js';
+import {
+  AlertMark,
+  ArrowMark,
+  AssistantMark,
+  ClipboardMark,
+  CloseMark,
+  PlusMark,
+} from '../../common/brand.js';
+import { whenLine } from '../../common/format.js';
+
+type Workplaces = ReadonlyMap<string, Workplace>;
+
+const HELP =
+  'Dá para marcar, remarcar ou cancelar. Escreva do seu jeito, ou cole a mensagem do paciente.';
+const TOO_LONG = 'Mensagem longa demais. Corte um pedaço antes de enviar.';
+const EXAMPLE = 'Ex.: marcar Pedro na quinta às 15h no Odonto Centro';
+
+/**
+ * A box that knows whether its text arrived pasted: by "Colar mensagem" or a keyboard paste into
+ * it while empty. Emptying it forgets that (AC 5, 6).
+ */
+function usePastedText() {
+  const [text, setText] = useState('');
+  const [pasted, setPasted] = useState(false);
+  return {
+    text,
+    pasted,
+    set: (value: string, wasPasted = pasted) => {
+      setText(value);
+      setPasted(value === '' ? false : wasPasted);
+    },
+    onPaste: (event: ClipboardEvent) => {
+      if (text === '' && event.clipboardData.getData('text') !== '') {
+        setPasted(true);
+      }
+    },
+    clear: () => {
+      setText('');
+      setPasted(false);
+    },
+  };
+}
+
+/** Escape closes the sheet or the panel as "×" does (AC 41). */
+function useEscape(onEscape: () => void) {
+  const latest = useRef(onEscape);
+  useEffect(() => {
+    latest.current = onEscape;
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        latest.current();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+}
+
+/** The phone's bar on Hoje and Semana (captures 01 and 02), with the round "+" to the form. */
+export function PhoneAssistantBar() {
+  const assistant = useAssistant();
+  const location = useLocation();
+  return (
+    <div className="assist-bar">
+      <button
+        type="button"
+        className="assist-bar__open"
+        onClick={() => {
+          assistant.show();
+        }}
+      >
+        <AssistantMark />
+        <span className="assist-bar__text">
+          <span className="assist-bar__title">Peça ao assistente</span>
+          <span className="assist-bar__hint">Escreva ou cole do WhatsApp</span>
+        </span>
+      </button>
+      <Link
+        className="assist-bar__plus"
+        to="/agendar"
+        state={{ from: `${location.pathname}${location.search}` }}
+        aria-label="Agendar"
+      >
+        <PlusMark />
+      </Link>
+    </div>
+  );
+}
+
+/** The heading row of the sheet and the panel: "Assistente" and "×". */
+function Head({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="assist__head">
+      <h2 id="assistente" className="assist__title">
+        Assistente
+      </h2>
+      <button type="button" className="assist__close" aria-label="Fechar" onClick={onClose}>
+        <CloseMark />
+      </button>
+    </div>
+  );
+}
+
+/** The phone's empty box (captures 03 and 04): write or paste, then "Enviar". */
+function Compose() {
+  const assistant = useAssistant();
+  const box = usePastedText();
+  const field = useRef<HTMLTextAreaElement>(null);
+  const check = sendable(box.text);
+
+  async function pasteMessage() {
+    let text: string;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      // Permission refused, or nothing a page may read.
+      text = '';
+    }
+    if (text.trim() === '') {
+      field.current?.focus();
+      return;
+    }
+    box.set(text, true);
+  }
+
+  return (
+    <form
+      className="assist__compose"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (check.ok) {
+          assistant.start(box.text, box.pasted);
+        }
+      }}
+    >
+      <div className="assist__body">
+        <div className="assist__field">
+          <label htmlFor="pedido" className="assist__label">
+            O que você quer agendar, mudar ou cancelar?
+          </label>
+          {box.pasted ? <p className="assist__eyebrow">Mensagem colada</p> : null}
+          <textarea
+            id="pedido"
+            ref={field}
+            className="assist__textarea"
+            rows={box.pasted ? 5 : 3}
+            autoFocus
+            placeholder={EXAMPLE}
+            aria-describedby="pedido-dica"
+            value={box.text}
+            onPaste={box.onPaste}
+            onChange={(event) => {
+              box.set(event.target.value);
+            }}
+          />
+          {check.tooLong ? (
+            <p className="error" role="alert">
+              {TOO_LONG}
+            </p>
+          ) : null}
+          <p id="pedido-dica" className={box.pasted ? 'assist__hint--small' : 'assist__hint'}>
+            {box.pasted
+              ? 'Dá para acrescentar algo antes de enviar, como “é para a filha dela”.'
+              : HELP}
+          </p>
+        </div>
+        {box.pasted ? null : (
+          <button
+            type="button"
+            className="assist__soft"
+            onClick={() => {
+              void pasteMessage();
+            }}
+          >
+            <ClipboardMark />
+            Colar mensagem
+          </button>
+        )}
+      </div>
+      <div className="assist__foot">
+        <button type="submit" className="assist__send" disabled={!check.ok}>
+          Enviar
+        </button>
+        {box.pasted ? null : (
+          <p className="assist__note">O assistente preenche a consulta. Nada é salvo sem você.</p>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function Mine({ children }: { children: ReactNode }) {
+  return (
+    <div className="thread__mine">
+      <p className="thread__bubble">
+        <span className="visually-hidden">Você: </span>
+        {children}
+      </p>
+    </div>
+  );
+}
+
+function FromAssistant({ children }: { children: ReactNode }) {
+  return (
+    <div className="thread__assistant">
+      <AssistantMark />
+      <div className="thread__said">{children}</div>
+    </div>
+  );
+}
+
+function Line({
+  shown,
+  current,
+  today,
+  workplaces,
+}: {
+  shown: Shown;
+  /** The question being asked now: its choices are taps. */
+  current: boolean;
+  today: string;
+  workplaces: Workplaces;
+}) {
+  const assistant = useAssistant();
+  switch (shown.kind) {
+    case 'request':
+      return shown.pasted ? (
+        <div className="thread__pasted">
+          <p className="assist__eyebrow">Mensagem colada</p>
+          <p className="thread__pasted-text">{shown.text}</p>
+        </div>
+      ) : (
+        <Mine>{shown.text}</Mine>
+      );
+    case 'reply':
+      return <Mine>{shown.text}</Mine>;
+    case 'choice':
+      return <Mine>{choiceLabel(shown.field, shown.value, { today, workplaces }).text}</Mine>;
+    case 'question':
+      return (
+        <FromAssistant>
+          <p className="thread__question">{questionText(shown.field)}</p>
+          {current
+            ? shown.choices.map((value) => {
+                const label = choiceLabel(shown.field, value, { today, workplaces });
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    className="thread__choice"
+                    onClick={() => {
+                      assistant.choose(value);
+                    }}
+                  >
+                    {label.dot === undefined ? null : (
+                      <span className="thread__dot" style={{ background: label.dot }} />
+                    )}
+                    {label.text}
+                  </button>
+                );
+              })
+            : null}
+        </FromAssistant>
+      );
+  }
+}
+
+/** The conversation so far, then where it stands (captures 05 to 07, 15 to 17). */
+function Thread({
+  conversation,
+  today,
+  workplaces,
+}: {
+  conversation: Conversation;
+  today: string;
+  workplaces: Workplaces;
+}) {
+  const { phase, shown, proposal } = conversation;
+  return (
+    <div className="thread">
+      {shown.map((line, index) => (
+        <Line
+          key={index}
+          shown={line}
+          current={phase === 'asking' && index === shown.length - 1}
+          today={today}
+          workplaces={workplaces}
+        />
+      ))}
+      {phase === 'reading' ? (
+        <div className="thread__assistant thread__assistant--center">
+          <AssistantMark />
+          <p className="thread__reading">Lendo o pedido</p>
+          <span className="thread__dots" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+        </div>
+      ) : null}
+      {phase === 'nothing' ? (
+        <FromAssistant>
+          <p className="thread__question">Não encontrei um pedido de consulta nesta mensagem.</p>
+          <p className="thread__sub">Ela não pede para marcar, mudar ou cancelar.</p>
+        </FromAssistant>
+      ) : null}
+      {phase === 'unavailable' || phase === 'capped' ? (
+        <div className="thread__alert">
+          <AlertMark />
+          <div className="thread__alert-text">
+            <p className="thread__alert-title">
+              {phase === 'capped'
+                ? 'O assistente já leu muitos pedidos hoje.'
+                : 'O assistente não está disponível agora.'}
+            </p>
+            <p className="thread__alert-body">
+              {phase === 'capped'
+                ? 'Ele volta amanhã. Seu pedido continua aqui, e o formulário funciona como sempre.'
+                : 'Seu pedido continua aqui. Tente de novo em alguns minutos ou agende pelo formulário.'}
+            </p>
+          </div>
+        </div>
+      ) : null}
+      {phase === 'proposed' && proposal !== null ? (
+        <FromAssistant>
+          <p className="thread__question">Consulta pronta para conferir.</p>
+          <p className="thread__sub">
+            {whenLine(proposal.localDate, today, proposal.localStart, proposal.durationMinutes)} ·{' '}
+            {workplaces.get(proposal.workplaceId)?.name}
+          </p>
+        </FromAssistant>
+      ) : null}
+    </div>
+  );
+}
+
+/** The reply box under a question, taking typing while a turn reads (AC 9, 12). */
+function ReplyBox({ reading }: { reading: boolean }) {
+  const assistant = useAssistant();
+  const [text, setText] = useState('');
+  const check = sendable(text);
+  return (
+    <form
+      className="reply"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!reading && check.ok) {
+          assistant.reply(text);
+          setText('');
+        }
+      }}
+    >
+      <div className="reply__row">
+        <label htmlFor="resposta" className="visually-hidden">
+          Sua resposta
+        </label>
+        <input
+          id="resposta"
+          className="reply__input"
+          type="text"
+          autoComplete="off"
+          placeholder="Ou escreva a resposta"
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+          }}
+        />
+        <button
+          type="submit"
+          className="reply__send"
+          aria-label="Enviar resposta"
+          disabled={reading || !check.ok}
+        >
+          <ArrowMark />
+        </button>
+      </div>
+      {check.tooLong ? (
+        <p className="error" role="alert">
+          {TOO_LONG}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+/** What the dentist can do next, by where the conversation stands. */
+function Actions({ conversation }: { conversation: Conversation }) {
+  const assistant = useAssistant();
+  const toForm = (look: 'dark' | 'outline') => (
+    <button
+      type="button"
+      className={`assist__action assist__action--${look}`}
+      onClick={() => {
+        assistant.toForm();
+      }}
+    >
+      Agendar pelo formulário
+    </button>
+  );
+  switch (conversation.phase) {
+    case 'reading':
+    case 'asking': {
+      // One reply box for both, so what was typed while reading stays when the question comes.
+      const reading = conversation.phase === 'reading';
+      return (
+        <>
+          {reading ? (
+            <button
+              type="button"
+              className="assist__without"
+              onClick={() => {
+                assistant.fillWithout();
+              }}
+            >
+              Preencher sem o assistente
+            </button>
+          ) : null}
+          <ReplyBox reading={reading} />
+        </>
+      );
+    }
+    case 'nothing':
+      return (
+        <div className="assist__actions">
+          <button
+            type="button"
+            className="assist__action assist__action--primary"
+            onClick={() => {
+              assistant.again();
+            }}
+          >
+            Fazer outro pedido
+          </button>
+          {toForm('outline')}
+        </div>
+      );
+    case 'unavailable':
+      return (
+        <div className="assist__actions">
+          {toForm('dark')}
+          <button
+            type="button"
+            className="assist__action assist__action--outline"
+            onClick={() => {
+              assistant.retry();
+            }}
+          >
+            Tentar de novo
+          </button>
+        </div>
+      );
+    case 'capped':
+      return <div className="assist__actions">{toForm('dark')}</div>;
+    case 'proposed':
+      return (
+        <div className="assist__actions">
+          <button
+            type="button"
+            className="assist__action assist__action--primary"
+            onClick={() => {
+              assistant.openProposal();
+            }}
+          >
+            Abrir consulta
+          </button>
+        </div>
+      );
+  }
+}
+
+function ConversationView({
+  conversation,
+  today,
+  workplaces,
+}: {
+  conversation: Conversation;
+  today: string;
+  workplaces: Workplaces;
+}) {
+  return (
+    <>
+      <div className="assist__body assist__body--scroll">
+        <Thread conversation={conversation} today={today} workplaces={workplaces} />
+      </div>
+      <div className="assist__foot">
+        <Actions conversation={conversation} />
+      </div>
+    </>
+  );
+}
+
+/** The phone's sheet over Hoje or Semana: the empty box, or the conversation. */
+export function PhoneAssistantSheet({
+  today,
+  workplaces,
+}: {
+  today: string;
+  workplaces: Workplaces;
+}) {
+  const assistant = useAssistant();
+  const { conversation } = assistant;
+  useEscape(assistant.end);
+  const dialog = useRef<HTMLElement>(null);
+  const empty = conversation === null;
+  useEffect(() => {
+    if (!empty) {
+      dialog.current?.focus();
+    }
+  }, [empty]);
+  const tall = conversation?.phase === 'asking';
+  return (
+    <div className="assist-layer">
+      <div className="assist-layer__dim" aria-hidden="true" />
+      <section
+        ref={dialog}
+        className={tall ? 'assist-sheet assist-sheet--tall' : 'assist-sheet'}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="assistente"
+        tabIndex={-1}
+      >
+        <span className="assist-sheet__handle" aria-hidden="true" />
+        <Head onClose={assistant.end} />
+        {conversation === null ? (
+          <Compose />
+        ) : (
+          <ConversationView conversation={conversation} today={today} workplaces={workplaces} />
+        )}
+      </section>
+    </div>
+  );
+}
+
+/** The desktop's bar under the header (captures 20 to 22). */
+export function DesktopAssistantBar() {
+  const assistant = useAssistant();
+  const box = usePastedText();
+  const [focused, setFocused] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const check = sendable(box.text);
+  const { focusBar } = assistant;
+
+  // Only a "Fazer outro pedido" after this bar is drawn moves the focus to it.
+  const seen = useRef(focusBar);
+  useEffect(() => {
+    if (focusBar !== seen.current) {
+      seen.current = focusBar;
+      field.current?.focus();
+    }
+  }, [focusBar]);
+
+  function submit() {
+    if (check.ok) {
+      assistant.start(box.text, box.pasted);
+      box.clear();
+    }
+  }
+
+  return (
+    <div className="desk-assist">
+      <form
+        className="desk-assist__bar"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <AssistantMark size={40} />
+        <label htmlFor="pedido-mesa" className="visually-hidden">
+          Pedido ao assistente
+        </label>
+        <textarea
+          id="pedido-mesa"
+          ref={field}
+          className="desk-assist__input"
+          rows={1}
+          placeholder={`Peça ao assistente. ${EXAMPLE}`}
+          aria-describedby={focused ? 'pedido-mesa-dica' : undefined}
+          value={box.text}
+          onFocus={() => {
+            setFocused(true);
+          }}
+          onBlur={() => {
+            setFocused(false);
+          }}
+          onPaste={box.onPaste}
+          onChange={(event) => {
+            box.set(event.target.value);
+          }}
+          onKeyDown={(event: ReactKeyboardEvent) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        />
+        <button type="submit" className="desk-assist__send" disabled={!check.ok}>
+          Enviar
+        </button>
+      </form>
+      {check.tooLong ? (
+        <p className="error desk-assist__line" role="alert">
+          {TOO_LONG}
+        </p>
+      ) : null}
+      {focused ? (
+        <p id="pedido-mesa-dica" className="desk-assist__line">
+          {HELP}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** The conversation as a side panel over the dimmed page, the week in view (captures 23 to 25). */
+export function DesktopAssistantPanel({
+  conversation,
+  today,
+  workplaces,
+}: {
+  conversation: Conversation;
+  today: string;
+  workplaces: Workplaces;
+}) {
+  const assistant = useAssistant();
+  useEscape(assistant.end);
+  const dialog = useRef<HTMLElement>(null);
+  useEffect(() => {
+    dialog.current?.focus();
+  }, []);
+  return (
+    <div className="panel" data-testid="assistant-dim">
+      <section
+        ref={dialog}
+        className="panel__dialog assist-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="assistente"
+        tabIndex={-1}
+      >
+        <Head onClose={assistant.end} />
+        <ConversationView conversation={conversation} today={today} workplaces={workplaces} />
+      </section>
+    </div>
+  );
+}

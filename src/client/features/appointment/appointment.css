@@ -245,3 +245,139 @@
     display: none;
   }
 }
+
+.booking__summary strong {
+  color: var(--indigo);
+}
+
+/* A form the assistant filled in (captures 08 and 26). */
+.assisted {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 10px;
+  border-radius: 20px;
+  background: #ece6ff;
+}
+
+.assistant-mark {
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--indigo);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.assisted__text {
+  flex-grow: 1;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.assisted__link {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* An unsaved booking and a proposal (captures 09 and 27): over the dimmed form on the phone,
+   alone over the agenda on the desktop. */
+.unsaved-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(42, 30, 92, 0.45);
+}
+
+.unsaved {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  max-height: 100dvh;
+  overflow-y: auto;
+  padding: 24px 20px 28px;
+  border-radius: 28px 28px 0 0;
+  background: var(--lavender);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.unsaved__title {
+  margin: 0;
+  font-family: Fredoka, sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.unsaved__text {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.unsaved__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.unsaved__button {
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: 26px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--indigo);
+  font-family: Nunito, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.unsaved__button--primary {
+  border: none;
+  background: var(--lilac);
+  color: #ffffff;
+}
+
+.unsaved__note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+@media (min-width: 768px) {
+  .booking__layer--cover .booking__form {
+    display: none;
+  }
+
+  .unsaved-layer {
+    background: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+  }
+
+  .unsaved {
+    position: static;
+    width: 480px;
+    max-width: 100%;
+    padding: 28px;
+    border-radius: 32px;
+    box-shadow: 0 24px 64px rgba(42, 30, 92, 0.3);
+    gap: 16px;
+  }
+}

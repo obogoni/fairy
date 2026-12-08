@@ -89,6 +89,26 @@ export function bookingDay(day: string): string {
   return `${WEEKDAYS[weekday(day)] ?? ''}, ${String(date)} ${MONTHS_SHORT[(month ?? 1) - 1] ?? ''}`;
 }
 
+/** "Hoje", "Amanhã" or "Quinta, 3 dez": how the booking form's summary names a day. */
+export function dayName(day: string, today: string): string {
+  const label = dayLabel(day, today);
+  return label === 'Hoje' || label === 'Amanhã' ? label : bookingDay(day);
+}
+
+/**
+ * When a booking is, as the booking form says it: "Hoje, 14:30 – 15:30" or "Quinta, 3 dez · 15:00
+ * – 16:00"; the day alone ("Hoje", "Quinta, 3 dez") while no start is chosen.
+ */
+
+export function whenLine(day: string, today: string, start: string, minutes: number): string {
+  const name = dayName(day, today);
+  const relative = name === 'Hoje' || name === 'Amanhã';
+  if (start === '') {
+    return name;
+  }
+  return `${name}${relative ? ',' : ' ·'} ${timeRange(start, minutes)}`;
+}
+
 /**
  * The line above "Salvar": "Hoje, 14:30 – 15:30 · Clínica Bela Vista" or "Quinta, 3 dez · 15:00 –
  * 16:00 · Odonto Centro" (capture 08), or null until it can say it.
@@ -103,9 +123,7 @@ export function summaryLine(input: {
   if (input.start === '' || input.workplace === undefined) {
     return null;
   }
-  const label = dayLabel(input.day, input.today);
-  const day = label === 'Hoje' || label === 'Amanhã' ? `${label},` : `${bookingDay(input.day)} ·`;
-  return `${day} ${timeRange(input.start, input.minutes)} · ${input.workplace}`;
+  return `${whenLine(input.day, input.today, input.start, input.minutes)} · ${input.workplace}`;
 }
 
 /** A stored phone shown as typed in Brazil: (11) 98765-4321 or (11) 3456-7890. */

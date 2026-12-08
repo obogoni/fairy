@@ -248,25 +248,6 @@
   color: var(--muted);
 }
 
-.fab,
-.fab:hover {
-  position: fixed;
-  right: 20px;
-  bottom: 24px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 0 24px;
-  border-radius: 28px;
-  background: var(--indigo);
-  color: #ffffff;
-  font-size: 17px;
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow: 0 8px 24px rgba(42, 30, 92, 0.25);
-}
-
 /* Dia livre (capture 06). */
 .free {
   margin-top: 12px;

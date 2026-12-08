@@ -365,7 +365,7 @@ test('767 px is the phone layout and 768 px the desktop one', async ({ page }) =
   await open(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoje');
   await expect(page.locator('.agenda__bar')).toBeVisible();
-  await expect(page.locator('.fab')).toBeVisible();
+  await expect(page.locator('.assist-bar')).toBeVisible();
   await expect(page.locator('.topbar')).toHaveCount(0);
   await expect(page.locator('.desk__week')).toHaveCount(0);
 
@@ -375,5 +375,5 @@ test('767 px is the phone layout and 768 px the desktop one', async ({ page }) =
   await expect(page.locator('.desk__today')).toBeVisible();
   await expect(page.locator('.desk__week')).toBeVisible();
   await expect(page.locator('.agenda__bar')).toHaveCount(0);
-  await expect(page.locator('.fab')).toHaveCount(0);
+  await expect(page.locator('.assist-bar')).toHaveCount(0);
 });

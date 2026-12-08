@@ -2,11 +2,13 @@ import { type ReactNode, useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import type { Appointment } from '../../../shared/appointment.js';
 import { parseDay } from '../../../shared/local-date.js';
-import { ChevronMark, PlusMark, SettingsMark, ToothMark } from '../../common/brand.js';
+import { useAssistant } from '../../common/assistant.js';
+import { ChevronMark, SettingsMark, ToothMark } from '../../common/brand.js';
 import { longDate } from '../../common/format.js';
 import { appointmentPath } from '../../common/paths.js';
 import { Place, PlaceDot } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
+import { PhoneAssistantBar, PhoneAssistantSheet } from './assistant.js';
 import { Cancelados } from './cancelados.js';
 import {
   AgendaWaiting,
@@ -18,7 +20,6 @@ import {
   NextLine,
   TodayCard,
   UpdatedAt,
-  useBookingOrigin,
   ViewSwitch,
   type Workplaces,
 } from './parts.js';
@@ -54,16 +55,6 @@ function PhoneBar() {
         <SettingsMark />
       </Link>
     </header>
-  );
-}
-
-function Fab() {
-  const origin = useBookingOrigin();
-  return (
-    <Link className="fab" to="/agendar" state={origin}>
-      <PlusMark />
-      Agendar
-    </Link>
   );
 }
 
@@ -124,9 +115,17 @@ export function PhoneWaiting({ target, base }: { target: Target; base: Base }) {
 }
 
 export function PhoneAgenda({ target, ready }: { target: Target; ready: Ready }) {
+  const assistant = useAssistant();
+  // The assistant's bar and sheet are on Hoje and Semana only (plan, Out of scope).
+  const withAssistant = target.view === 'hoje' || target.view === 'semana';
+  const sheet = withAssistant && assistant.open;
   return (
     <>
-      <PhoneView target={target} ready={ready} />
+      <div inert={sheet}>
+        <PhoneView target={target} ready={ready} />
+        {withAssistant ? <PhoneAssistantBar /> : null}
+      </div>
+      {sheet ? <PhoneAssistantSheet today={ready.now.day} workplaces={ready.workplaces} /> : null}
       <CancelledMessage workplaces={ready.workplaces} />
     </>
   );
@@ -268,7 +267,6 @@ function Hoje({ ready }: { ready: Ready }) {
           {view.kind === 'over' ? <NextLine next={view.next} today={now.day} /> : null}
           <Earlier earlier={view.earlier} workplaces={workplaces} />
           {view.kind === 'over' ? <UpdatedAt at={rows.dataUpdatedAt} timeZone={timeZone} /> : null}
-          <Fab />
         </>
       );
     }
@@ -339,7 +337,6 @@ function Semana({ ready, de }: { ready: Ready; de: string | null }) {
             );
           })}
         </div>
-        <Fab />
       </>
     );
   }
