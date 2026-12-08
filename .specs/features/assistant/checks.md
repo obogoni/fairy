@@ -5,7 +5,7 @@ Run unit: `pnpm vitest run --project unit --reporter=verbose`
 Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integration --reporter=verbose`
 Plan: `.specs/features/assistant/plan.md`
 
-38 checks in 5 slices · 4 one-way doors · 1 open, of which 0 block
+41 checks in 5 slices · 4 one-way doors · 1 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` and Docker available. Integration tests replace the provider with a fake through `AppOptions.assistantProvider`, as `clock` is replaced, and set the server's clock through the `CLOCK` provider. Two proofs need what only CI and production hold: C36 needs the `staging` environment's `ANTHROPIC_API_KEY` (the `assistant-eval` job runs it on the pull request), and C38 needs a deploy (SKILL.md rule 8). The ADR is 0020, not the plan's 0019: `main` gave 0019 to the docs-only CI gates (#58) after the plan was approved; the plan is amended in the same commit as the ADR.
 
@@ -146,6 +146,18 @@ Proof: run unit | ✓ docs: ADR 0020, the design, the environments rows and prov
 **C38** - Deployed to production with the key set, a signed-in tenant on `fairy.obogoni.dev` sending "marcar Pedro Teste amanhã às 10h" gets `200` with a proposal dated tomorrow in the tenant's zone, and `fairy.assistant.turns` shows it in Grafana (AC 36)
 Proof: walk - after the deploy, sign in on fairy.obogoni.dev, send the turn from the browser console, and read `fairy.assistant.turns` in Grafana
 
+### Appended after verification
+
+**C39** - When the provider asks a question and the answer's transcript would pass 12 entries, the turn answers `{ type: 'nothing' }`: 11 and 12 entries sent, ending in a question → `nothing`; 10 entries → the question, with 12 entries back; a proposal at 12 entries stays a proposal (AD-030, AC 9)
+Proof: run unit | ✓ past 12 entries a question becomes nothing, so the next turn is never refused
+Proof: run int | ✓ POST /assistant/turns answers nothing instead of a question past 12 entries
+
+**C40** - A question on `workplaceId` offers every active place in creation order with 6 places, and no choices with 7, both when the provider asks and when a proposal's place is dropped (AD-031, AC 6)
+Proof: run unit | ✓ with more than 6 places the place question offers no choices
+
+**C41** - Issue #41's body names ADR 0020 and no longer ADR 0016 (AC 34)
+Proof: `gh api repos/obogoni/fairy/issues/41 --jq .body | grep -q 'ADR 0020' && ! gh api repos/obogoni/fairy/issues/41 --jq .body | grep -q 'ADR 0016'`
+
 ## Coverage
 
 | Set (size) | Member -> proof | Unproven |
@@ -184,7 +196,7 @@ Proof: walk - after the deploy, sign in on fairy.obogoni.dev, send the turn from
 
 ## Handoff
 
-- **Settled mid-build:** none
+- **Settled mid-build:** 2026-12-08, after the Verifier: past 12 entries a question becomes `nothing` (AD-030, C39); more than 6 places → the place question has no choices (AD-031, C40); edit #41's body to ADR 0020 (C41); open a draft PR so the `Assistant eval` job runs C36 in `staging`
 - **Dispatched:** Verifier (fresh sub-agent), 2026-12-08, at b50b36f, over 11c6190^..b50b36f; no screens sub-agent (no criterion cites a capture)
 - **Boundary:** none closed
 - **Abandoned:** none

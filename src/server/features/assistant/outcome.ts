@@ -57,15 +57,25 @@ function passes(schema: z.core.$ZodType, value: unknown): boolean {
   return z.safeParse(schema, value).success;
 }
 
+/**
+ * Every active place, in creation order; none past `CHOICES_MAX`, so the dentist types the place
+ * rather than miss one that was cut (AD-031).
+ */
+function placeChoices(context: TurnContext, offered: string[]): string[] {
+  if (context.workplaces.length > CHOICES_MAX) {
+    return [];
+  }
+  const kept = context.workplaces.filter((place) => offered.includes(place.id));
+  return (kept.length > 0 ? kept : context.workplaces).map((place) => place.id);
+}
+
 /** The choices that are valid values for `field`, as form values; never words (door 3). */
 function validChoices(field: AssistantField, choices: string[], context: TurnContext): string[] {
   switch (field) {
     case 'patientName':
       return [];
-    case 'workplaceId': {
-      const kept = context.workplaces.filter((place) => choices.includes(place.id));
-      return (kept.length > 0 ? kept : context.workplaces).map((place) => place.id);
-    }
+    case 'workplaceId':
+      return placeChoices(context, choices);
     case 'localDate':
       return choices.filter(
         (choice) => parseDay(choice) !== undefined && daysBetween(context.today, choice) >= 0,
@@ -97,10 +107,7 @@ export function checkOutcome(raw: RawOutcome, context: TurnContext): AssistantOu
   }
   const workplace = context.workplaces.find((place) => place.id === raw.workplaceId);
   if (workplace === undefined) {
-    return question(
-      'workplaceId',
-      context.workplaces.map((place) => place.id),
-    );
+    return question('workplaceId', placeChoices(context, []));
   }
   const localDate = raw.localDate ?? '';
   if (!passes(fieldsShape.localDate, localDate) || daysBetween(context.today, localDate) < 0) {

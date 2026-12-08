@@ -203,4 +203,50 @@ describe('assistant outcome checks', () => {
       proposed({ localDate: '2026-12-17' }),
     );
   });
+
+  it('with more than 6 places the place question offers no choices', () => {
+    const places = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        id: `0193a1b2-0000-7000-8000-0000000001${String(index).padStart(2, '0')}`,
+        name: `Local ${String(index + 1)}`,
+      }));
+    const six = { ...context, workplaces: places(6) };
+    const seven = { ...context, workplaces: places(7) };
+    const sixIds = six.workplaces.map((place) => place.id);
+
+    // A proposal whose place is dropped.
+    const dropped = proposal({ workplaceId: 'not-a-place' });
+    expect(checkOutcome(dropped, six)).toEqual({
+      type: 'question',
+      field: 'workplaceId',
+      choices: sixIds,
+    });
+    expect(checkOutcome(dropped, seven)).toEqual({
+      type: 'question',
+      field: 'workplaceId',
+      choices: [],
+    });
+
+    // The provider asks, offering none, some or all of the places.
+    const ask = (choices: string[]): RawOutcome => ({
+      type: 'question',
+      field: 'workplaceId',
+      choices,
+    });
+    expect(checkOutcome(ask([]), six)).toMatchObject({ choices: sixIds });
+    expect(checkOutcome(ask([sixIds[4] ?? '', sixIds[1] ?? '']), six)).toMatchObject({
+      choices: [sixIds[1], sixIds[4]],
+    });
+    for (const offered of [
+      [],
+      [seven.workplaces[6]?.id ?? ''],
+      seven.workplaces.map((p) => p.id),
+    ]) {
+      expect(checkOutcome(ask(offered), seven)).toEqual({
+        type: 'question',
+        field: 'workplaceId',
+        choices: [],
+      });
+    }
+  });
 });

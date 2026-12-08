@@ -1,8 +1,9 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import type {
-  AssistantMessage,
-  AssistantOutcome,
-  TranscriptEntry,
+import {
+  type AssistantMessage,
+  type AssistantOutcome,
+  TRANSCRIPT_MAX,
+  type TranscriptEntry,
 } from '../../../shared/assistant.js';
 import type { AssistantProvider, ProviderReply } from './claude.provider.js';
 import { checkOutcome, type RawOutcome, type TurnContext } from './outcome.js';
@@ -96,6 +97,16 @@ function chosenDate(
 }
 
 /**
+ * A question adds the dentist's message and itself to the transcript. Past `TRANSCRIPT_MAX` the
+ * reply to it would be refused, so the turn answers nothing and the client starts over (AD-030).
+ */
+function withinLimit(transcript: TranscriptEntry[], outcome: AssistantOutcome): AssistantOutcome {
+  return outcome.type === 'question' && transcript.length + 2 > TRANSCRIPT_MAX
+    ? { type: 'nothing' }
+    : outcome;
+}
+
+/**
  * One turn: the request built from the transcript and the agenda facts, one provider call, one
  * corrective call when the outcome does not parse, then Fairy's checks (D5). The endpoint and
  * the eval both run this. Reads and writes no database.
@@ -152,7 +163,8 @@ export async function runTurn({
     if (raw === undefined) {
       throw new TurnFailure('unparsed', usage);
     }
-    return { ...usage, outcome: checkOutcome(chosenDate(raw, transcript, message), context) };
+    const outcome = checkOutcome(chosenDate(raw, transcript, message), context);
+    return { ...usage, outcome: withinLimit(transcript, outcome) };
   } finally {
     clearTimeout(timer);
   }

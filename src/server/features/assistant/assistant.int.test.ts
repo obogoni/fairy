@@ -285,6 +285,33 @@ describe('assistant turns', () => {
     ]);
   });
 
+  it('POST /assistant/turns answers nothing instead of a question past 12 entries', async () => {
+    const who = await dentist();
+    const ask = toolReply({ type: 'question', field: 'patientName', choices: [] });
+    /** Turns answered one by one, each sending the transcript the last answer carried. */
+    let transcript: unknown[] = [];
+    const seen: string[] = [];
+    for (let step = 0; step < 8; step += 1) {
+      fake.answer(ask);
+      const response = await turn(who, say(`mensagem ${String(step)}`, transcript));
+      expect(response.status, String(step)).toBe(200);
+      seen.push(`${String(transcript.length)}:${bodyOf(response).outcome.type}`);
+      // After nothing the client starts a new conversation.
+      transcript = bodyOf(response).outcome.type === 'nothing' ? [] : bodyOf(response).transcript;
+    }
+    // Six questions fill 12 entries; the seventh would pass 12 and answers nothing instead.
+    expect(seen).toEqual([
+      '0:question',
+      '2:question',
+      '4:question',
+      '6:question',
+      '8:question',
+      '10:question',
+      '12:nothing',
+      '0:question',
+    ]);
+  });
+
   it('POST /assistant/turns accepts a choice only from the last question', async () => {
     const who = await dentist();
     const asked = [

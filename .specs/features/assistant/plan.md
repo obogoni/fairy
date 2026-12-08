@@ -111,6 +111,7 @@ A request goes in and a proposal, a question or nothing comes out. Nothing is sa
    - "obrigado!" (provider answers nothing) → `nothing`
 5. WHEN a message asks for more than one appointment THEN the proposal SHALL be the first one it asks for, and the rest SHALL be left out of the answer (user: "Propose the first only")
 6. IF a proposal or a choice names a workplace id that is not one of the tenant's active workplaces THEN the system SHALL drop it. A dropped proposal id SHALL turn the answer into a question on `workplaceId`, whose choices are the tenant's active workplace ids
+   - Amended after verification (AD-031): with more than 6 active workplaces the question offers no choices, and the dentist types the place
    - another tenant's workplace id → question on `workplaceId`; an archived workplace of the same tenant → question; a made-up UUID → question
 7. IF a proposal's `localDate` is before today in the tenant's time zone THEN the system SHALL answer a question on `localDate` instead of the proposal (AD-028)
    - tenant `America/Sao_Paulo`, clock 2026-12-10 02:30 UTC (9 December locally), proposal 2026-12-09 → proposed; proposal 2026-12-08 → question
@@ -118,6 +119,7 @@ A request goes in and a proposal, a question or nothing comes out. Nothing is sa
 8. IF a request names today's weekday without another date ("quinta às 15h" sent on a Thursday) THEN the system SHALL answer a question on `localDate` with choices `[today, today + 7 days]` and no proposal (AD-028)
    - Thursday 2026-12-10, "quinta" → choices `["2026-12-10","2026-12-17"]`; "hoje às 15h" → proposed for 2026-12-10; "quinta que vem" → proposed for 2026-12-17
 9. WHEN a turn answers THEN `transcript` in the answer SHALL equal the transcript sent, plus the dentist's message, plus `{ role: 'assistant', question }` when the outcome is a question. After a proposal or nothing, the client starts a new conversation
+   - Amended after verification (AD-030): when a question would take the answer's transcript past 12 entries, the turn answers `nothing` instead
 10. WHEN the dentist answers a question by `{ choice }` THEN the system SHALL accept it only if it is one of the last question's choices; otherwise it SHALL answer `400 validation_error`
 11. IF the body breaks the contract THEN the system SHALL answer `400 validation_error` and SHALL NOT call the provider
     - 13 entries → 400; a `text` of 4,001 characters → 400; a `text` of only spaces → 400; an assistant entry with a `field` outside the five → 400; `{ choice }` with no question before it → 400

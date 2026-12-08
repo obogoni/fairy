@@ -1,9 +1,11 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as z from 'zod/mini';
+import { assistantTurnRequestSchema, type TranscriptEntry } from '../../../shared/assistant.js';
 import { FakeProvider, toolReply } from '../../test-support/fake-assistant-provider.js';
 import type { ProviderReply } from './claude.provider.js';
 import type { TurnContext } from './outcome.js';
-import { runTurn, TURN_BUDGET_MS, TurnFailure } from './turn.js';
+import { nextTranscript, runTurn, TURN_BUDGET_MS, TurnFailure } from './turn.js';
 
 const A = '0193a1b2-0000-7000-8000-00000000000a';
 const context: TurnContext = {
@@ -223,5 +225,41 @@ describe('assistant turn', () => {
     // Labelled wrong twice: the turn fails rather than propose.
     const twice = new FakeProvider(toolReply(unlabelled));
     expect((await failure(turn(twice))).reason).toBe('unparsed');
+  });
+
+  it('past 12 entries a question becomes nothing, so the next turn is never refused', async () => {
+    const asked = { type: 'question', field: 'patientName', choices: [] };
+    /** `count` entries ending in a question, as the endpoint accepts them. */
+    const transcript = (count: number): TranscriptEntry[] =>
+      Array.from({ length: count }, (_, index) =>
+        (count - index) % 2 === 1
+          ? { role: 'assistant', question: { field: 'patientName', choices: [] } }
+          : { role: 'dentist', text: `mensagem ${String(index)}` },
+      );
+    const at = async (count: number, answer: unknown) => {
+      const sent = transcript(count);
+      const message = { text: 'Pedro' };
+      const result = await runTurn({
+        context,
+        transcript: sent,
+        message,
+        provider: new FakeProvider(toolReply(answer)),
+      });
+      return { sent, message, outcome: result.outcome };
+    };
+
+    for (const count of [11, 12]) {
+      expect((await at(count, asked)).outcome, String(count)).toEqual({ type: 'nothing' });
+    }
+    const ten = await at(10, asked);
+    expect(ten.outcome).toEqual({ type: 'question', field: 'patientName', choices: [] });
+    const next = nextTranscript(ten.sent, ten.message, ten.outcome);
+    expect(next).toHaveLength(12);
+    expect(
+      z.safeParse(assistantTurnRequestSchema, { transcript: next, message: { text: 'x' } }).success,
+    ).toBe(true);
+
+    expect((await at(12, booking)).outcome).toMatchObject({ type: 'proposal' });
+    expect((await at(12, { type: 'nothing' })).outcome).toEqual({ type: 'nothing' });
   });
 });
