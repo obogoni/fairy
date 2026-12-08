@@ -272,6 +272,42 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: C5 appointment.spec.ts (Verifier finding 4) (e2e)
 - last seen: 2026-12-05T14:38:10Z
 
+### L-044 - A command that removes several things checks every dependency (Postgres) before removing the first, so a failure leaves them together.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `scripts` · harmful: 0
+- features: worktrees
+- evidence: scripts/worktree.mts (scripts)
+- last seen: 2026-12-05T20:48:19Z
+
+### L-045 - Every rollback guard that protects user state (an existing branch) gets a proof that fails without the guard.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `scripts` · harmful: 0
+- features: worktrees
+- evidence: C16 (scripts)
+- last seen: 2026-12-05T20:48:19Z
+
+### L-046 - A proof that a ref lands on a commit uses a commit no other path would produce, never HEAD or main.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: worktrees
+- evidence: C17 (tests)
+- last seen: 2026-12-05T20:48:19Z
+
+### L-047 - A doc check asserts the sentence that holds the claim, not a keyword another sentence also matches.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `docs` · harmful: 0
+- features: worktrees
+- evidence: C12 (docs)
+- last seen: 2026-12-05T20:48:19Z
+
+### L-048 - Env precedence treats an empty value as unset; ?? lets an empty shell var win.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `config` · harmful: 0
+- features: worktrees
+- evidence: scripts/worktree-env.ts (config)
+- last seen: 2026-12-05T20:48:19Z
+
+### L-049 - A pg.Client held open across long steps gets an 'error' listener; an idle connection Postgres drops otherwise kills the process.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `scripts` · harmful: 0
+- features: worktrees
+- evidence: scripts/worktree.mts (scripts)
+- last seen: 2026-12-07T11:16:01Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

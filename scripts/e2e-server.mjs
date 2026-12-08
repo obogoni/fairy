@@ -8,7 +8,11 @@ const adminUrl =
   process.env.TEST_ADMIN_URL ?? 'postgres://postgres:postgres@localhost:5432/postgres';
 const password = process.env.TEST_FAIRY_APP_PASSWORD ?? 'fairy_app_local';
 const issuer = process.env.TEST_OIDC_ISSUER ?? 'http://localhost:8090/google';
-const database = 'fairy_e2e';
+// Its own per worktree, so two runs don't drop each other's (worktrees.md).
+const database = process.env.E2E_DATABASE ?? 'fairy_e2e';
+if (!/^[a-z_][a-z0-9_]*$/.test(database)) {
+  throw new Error(`E2E_DATABASE must be a plain lowercase name, got ${database}`);
+}
 
 function urlFor(user, pass) {
   const url = new URL(adminUrl);
