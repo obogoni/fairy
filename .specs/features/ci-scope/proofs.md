@@ -1,6 +1,6 @@
 # ci-scope proofs
 
-**HEAD**: dfe492a
+**HEAD**: 79821d8
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 18 pass, 0 fail
@@ -33,17 +33,17 @@
 ```
  ✓ |unit| tests/repo/ci-workflow.test.ts > adr 0019 records the docs-only scope 0ms
  ✓ |unit| tests/repo/ci-workflow.test.ts > tests-and-ci names the gates a docs-only pull request runs 0ms
- ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > docs, design and spec files alone are docs-only 234ms
- ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > any file outside the docs is not docs-only 1298ms
- ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > a rename out of the code into docs is not docs-only 208ms
- ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > no changed file is not docs-only 109ms
- ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > an unknown base ref fails 204ms
- ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > the result is written to GITHUB_OUTPUT 291ms
- ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > file names with spaces and accents are matched as written 288ms
- ✓ |unit| tests/repo/ci-scope.test.ts > no integration or end-to-end test reads a docs-only path 7ms
+ ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > docs, design and spec files alone are docs-only 213ms
+ ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > any file outside the docs is not docs-only 1383ms
+ ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > a rename out of the code into docs is not docs-only 196ms
+ ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > no changed file is not docs-only 107ms
+ ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > an unknown base ref fails 189ms
+ ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > the result is written to GITHUB_OUTPUT 284ms
+ ✓ |unit| tests/repo/ci-scope.test.ts > ci scope > file names with spaces and accents are matched as written 306ms
+ ✓ |unit| tests/repo/ci-scope.test.ts > no integration or end-to-end test reads a docs-only path 5ms
 
  Test Files  2 passed (2)
       Tests  15 passed (15)
-   Start at  01:22:42
-   Duration  2.81s (tests 96%, import 3%, transform 1%)
+   Start at  01:24:00
+   Duration  2.82s (tests 97%, import 3%)
 ```
