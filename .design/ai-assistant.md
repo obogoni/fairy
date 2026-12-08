@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | confirmed by obogoni (project owner), 2026-12-05: AI-first input is committed as Fairy's product bet, for appointments, through any channel. obogoni chose the assistant shape over the lighter single-read shape the same day |
-| **Ready to plan?** | 1 slice clear with defaults taken (Assistant). 3 wait on the screens design (Message box, Move and cancel, Screenshots). 1 waits on a spike and the screens design (Share target) |
+| **Ready to plan?** | 4 slices clear (Assistant with defaults taken; Message box, Move and cancel and Screenshots with their screens [drawn](../docs/design/assistant-screens/README.md)). 1 waits on a spike (Share target) |
 | **Blocks go-live** | Real patient messages wait on Anthropic's retention answer, and on the dentist's terms and the international transfer naming Anthropic. Fake data does not wait |
 | **Review** | Day 30 after the pilot dentist first uses Message box with real data: obogoni (project owner) and the pilot dentist |
 
@@ -11,7 +11,7 @@
 
 ## Summary
 
-Patients ask the pilot dentist for appointments mostly on WhatsApp, and Fairy's first version makes the dentist retype each request into the booking form. This adds an assistant: the dentist shares, pastes or screenshots the patient's message, and the assistant reads it, asks for what is missing and proposes a booking, move or cancellation on Fairy's existing screens. The dentist confirms with a tap. The assistant never saves on its own, never messages patients and does not touch receipts or patient records.
+Patients ask the pilot dentist for appointments mostly on WhatsApp, and Fairy's first version makes the dentist retype each request into the booking form. This adds an assistant: the dentist writes the request in their own words, or shares, pastes or screenshots the patient's message, and the assistant reads it, asks for what is missing and proposes a booking, move or cancellation on Fairy's existing screens. The dentist confirms with a tap. The assistant never saves on its own, never messages patients and does not touch receipts or patient records.
 
 1. The assistant proposes, and the dentist's tap saves through the endpoints the form already uses.
 2. A conversation lives only in the browser tab. Fairy stores none of it, and the provider is asked to keep nothing.
@@ -52,8 +52,8 @@ Patients ask the pilot dentist for appointments mostly on WhatsApp, and Fairy's 
 
 **In**
 
-- book, move and cancel an appointment from a patient's message
-- the message as pasted or typed text, as a screenshot, or shared from WhatsApp on Android
+- book, move and cancel an appointment from the dentist's own words or a patient's message
+- the request as text the dentist writes or pastes, as a screenshot, or shared from WhatsApp on Android
 - questions from the assistant, answered by the dentist in the same box
 - the proposal opening the existing booking, edit or appointment screen, filled in
 - a spend ceiling, the eval set, and the decision record that revises the patient-data rule
@@ -85,6 +85,7 @@ Patients ask the pilot dentist for appointments mostly on WhatsApp, and Fairy's 
 ```mermaid
 flowchart LR
   W[Patient's WhatsApp message] -->|share, paste or screenshot| B[Message box, in the tab]
+  T[Dentist's own words] -->|typed| B
   B -->|turn: transcript + message| S[Assistant, in Fairy's server]
   S -->|tool loop| P[Claude API]
   S -->|reads under the tenant| D[(Postgres)]
@@ -97,8 +98,8 @@ flowchart LR
 
 The server runs the assistant's loop with the provider and reads the agenda for the signed-in tenant. A proposal opens a screen the dentist already uses, and saving goes through the existing endpoints.
 
-1. A patient asks for a time on WhatsApp.
-2. The dentist shares the message to Fairy, or pastes it or a screenshot into the message box.
+1. A patient asks for a time, on WhatsApp or in person.
+2. The dentist writes the request in the message box ("marcar Pedro quinta às 15h"), or shares the patient's message to Fairy, or pastes it or a screenshot.
 3. The assistant reads it, looks up the agenda and asks for what is missing. A shared message often lacks the patient's name.
 4. The proposal opens the booking or edit screen filled in, or the appointment to cancel.
 5. The dentist checks and taps. The screen's own rules apply.
@@ -136,11 +137,11 @@ No new records. The assistant reads existing records under the signed-in tenant 
 | Term | Means |
 |---|---|
 | **Assistant** | the AI that reads a patient's message and proposes an appointment change. It never saves |
-| **Conversation** | one message and the questions and answers that follow, until a proposal or until abandoned |
+| **Conversation** | one request or message and the questions and answers that follow, until a proposal or until abandoned |
 | **Turn** | one request from the message box and the assistant's answer |
 | **Transcript** | the conversation so far, as the provider needs it; held by the tab and sent with each turn |
 | **Proposal** | a booking, move or cancellation in the form's own fields, waiting for the dentist |
-| **Message box** | where the dentist pastes, types or shares a message, and answers questions |
+| **Message box** | where the dentist writes a request, pastes or shares a patient's message, and answers questions |
 
 ### Lighter alternative
 
@@ -233,7 +234,7 @@ What needs somebody before this ships, each with an owner.
 |---|---|---|---|
 | Zero retention from Anthropic, and the standard retention without it. Even with zero retention, flagged inputs may be kept up to 2 years | pending with obogoni: ask Anthropic sales, and read the commercial retention policy | go-live of every slice | [Assistant](#assistant) |
 | ADR 0016, and Anthropic in the dentist's terms and the international transfer | pending with obogoni, with go-live's legal items (#11) | go-live of every slice | [Assistant](#assistant) |
-| Screens: message box, conversation, question choices, proposal hand-off, choosing an appointment, attaching a screenshot, assistant unavailable, share landing | needs design (#39) | the spec of Message box, Move and cancel, Screenshots, Share target | [Message box](#message-box) |
+| Screens: message box, conversation, question choices, proposal hand-off, choosing an appointment, attaching a screenshot, assistant unavailable, share landing | drawn in [Assistant screens](../docs/design/assistant-screens/README.md), for review; obogoni with Claude Design (#39) | the spec of Message box, Move and cancel, Screenshots, Share target | [Message box](#message-box) |
 | Whether WhatsApp on Android shares one text message to another app, and what arrives | spike (#40) | the spec of Share target | [Share target](#share-target) |
 | Requests arriving mostly on WhatsApp is obogoni's account, not observed | pending with obogoni: ask the pilot dentist | nothing; the review reads it | [Context and problem](#context-and-problem) |
 | The workspace spend limit was seen in Anthropic's API reference, not in the Console | not verified: obogoni checks in the Console | go-live of every slice | [Assistant](#assistant) |
@@ -243,10 +244,10 @@ What needs somebody before this ships, each with an owner.
 | Slice | Delivers | Status |
 |---|---|---|
 | [Assistant](#assistant) | the turn endpoint for bookings, its tools, the ceiling, the eval and ADR 0016 | clear — 4 defaults taken; go-live waits on retention and terms |
-| [Message box](#message-box) | booking from a pasted message, through the booking screen | design |
-| [Move and cancel](#move-and-cancel) | moving and cancelling from a message | design |
-| [Screenshots](#screenshots) | a screenshot read like a message | design |
-| [Share target](#share-target) | Fairy in Android's share menu, opening the message box | spike |
+| [Message box](#message-box) | booking from a written request or a pasted message, through the booking screen | clear — screens drawn |
+| [Move and cancel](#move-and-cancel) | moving and cancelling from a request or a message | clear — screens drawn |
+| [Screenshots](#screenshots) | a screenshot read like a message | clear — screens drawn |
+| [Share target](#share-target) | Fairy in Android's share menu, opening the message box | spike — screens drawn |
 
 **Order:** Assistant → Message box → Move and cancel → Screenshots → Share target. The screens design and the share spike can run alongside Assistant. Every slice deploys with fake data first.
 
@@ -301,13 +302,13 @@ Metrics: turns by outcome, turn duration, proposals by kind. No attribute holds 
 ### Message box
 
 > **Delivers:** the dentist pastes or types a message, answers questions, and saves a booking proposal on the booking screen.
-> **Status:** design · **Applies:** D1 (the assistant proposes, the dentist saves), D2 (the conversation lives in the tab), D5 (the assistant answers in the form's terms), D6 (spend has a ceiling) · **Depends on:** Assistant · **Screens:** to be drawn, see Open
+> **Status:** clear — screens drawn · **Applies:** D1 (the assistant proposes, the dentist saves), D2 (the conversation lives in the tab), D5 (the assistant answers in the form's terms), D6 (spend has a ceiling) · **Depends on:** Assistant · **Screens:** [drawn](../docs/design/assistant-screens/README.md#screens-by-state)
 
 **Behaviour**
 
 | Situation | What happens | Response |
 |---|---|---|
-| The dentist pastes a message on Hoje or the week | a turn starts and the box shows it is reading | — |
+| The dentist writes a request or pastes a message on Hoje or the week | a turn starts and the box shows it is reading | — |
 | The assistant asks a question | choices as taps, or a typed answer in the same box | — |
 | A booking proposal arrives | the booking screen opens filled in, with the weekday beside the date and a new submission id | — |
 | An unsaved booking is already in the tab | the dentist chooses to replace it with the proposal or keep it; nothing they typed is lost silently | — |
@@ -320,14 +321,14 @@ Metrics: turns by outcome, turn duration, proposals by kind. No attribute holds 
 
 **Needs design**
 
-- Design: the message box on Hoje and the week, the conversation, question choices, the hand-off to the booking screen, and the assistant unavailable. At phone and desktop widths, as the agenda screens were drawn.
+- Design: the message box on Hoje and the week, the conversation, question choices, the hand-off to the booking screen, and the assistant unavailable. At phone and desktop widths, as the agenda screens were drawn. **Drawn:** [Assistant screens](../docs/design/assistant-screens/README.md), screens 01–09 and 15–17. Writing a request comes first; pasting and screenshots are shortcuts in the same box, and its help text is fixed, not generated.
 
 ---
 
 ### Move and cancel
 
 > **Delivers:** a patient's request to change or cancel opens the edit screen filled in, or the appointment with "Cancelar consulta" at hand.
-> **Status:** design · **Applies:** D1 (the assistant proposes, the dentist saves), D4 (the loop runs inside Fairy), D5 (the assistant answers in the form's terms) · **Depends on:** Message box · **Screens:** to be drawn, see Open
+> **Status:** clear — screens drawn · **Applies:** D1 (the assistant proposes, the dentist saves), D4 (the loop runs inside Fairy), D5 (the assistant answers in the form's terms) · **Depends on:** Message box · **Screens:** [drawn](../docs/design/assistant-screens/README.md#screens-by-state)
 
 **Behaviour**
 
@@ -350,14 +351,14 @@ The turn's outcome gains `kind: 'move'` and `kind: 'cancel'`, with the appointme
 
 **Needs design**
 
-- Design: choosing among matching appointments, and the hand-off to the edit and appointment screens.
+- Design: choosing among matching appointments, and the hand-off to the edit and appointment screens. **Drawn:** [Assistant screens](../docs/design/assistant-screens/README.md), screens 10–13.
 
 ---
 
 ### Screenshots
 
 > **Delivers:** a screenshot of a WhatsApp chat is read like a pasted message.
-> **Status:** design · **Applies:** D2 (the conversation lives in the tab), D3 (Anthropic is the only AI subprocessor) · **Depends on:** Message box · **Screens:** to be drawn, see Open
+> **Status:** clear — screens drawn · **Applies:** D2 (the conversation lives in the tab), D3 (Anthropic is the only AI subprocessor) · **Depends on:** Message box · **Screens:** [drawn](../docs/design/assistant-screens/README.md#screens-by-state)
 
 **Behaviour**
 
@@ -378,14 +379,14 @@ The turn's `message` gains `image`, base64 inside the JSON body. That route alon
 
 **Needs design**
 
-- Design: attaching a screenshot in the message box.
+- Design: attaching a screenshot in the message box. **Drawn:** [Assistant screens](../docs/design/assistant-screens/README.md), screen 14.
 
 ---
 
 ### Share target
 
 > **Delivers:** Fairy appears in Android's share menu, and sharing from WhatsApp opens the message box with the content.
-> **Status:** spike · **Applies:** D2 (the conversation lives in the tab), D8 (shared content never travels in a URL) · **Depends on:** Screenshots · **Screens:** share landing, see Open
+> **Status:** spike · **Applies:** D2 (the conversation lives in the tab), D8 (shared content never travels in a URL) · **Depends on:** Screenshots · **Screens:** share landing, [drawn](../docs/design/assistant-screens/README.md#screens-by-state)
 
 **Behaviour**
 
