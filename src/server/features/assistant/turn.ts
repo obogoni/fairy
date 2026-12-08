@@ -147,9 +147,10 @@ export async function runTurn({
   // Handled where a call races it; this keeps an expiry between calls from going unhandled.
   expired.catch(() => undefined);
   const timer = setTimeout(() => {
-    controller.abort();
     expire();
+    controller.abort();
   }, budgetMs);
+  const spent = () => controller.signal.aborted || Date.now() - started >= budgetMs;
 
   async function call(params: Anthropic.MessageCreateParamsNonStreaming): Promise<ProviderReply> {
     usage.providerCalls += 1;
@@ -162,7 +163,11 @@ export async function runTurn({
       // A provider that ignores the signal still cannot hold the turn past its budget.
       reply = await Promise.race([pending, expired]);
     } catch (error) {
-      throw error instanceof TurnFailure ? error : new TurnFailure('provider_error', usage);
+      if (error instanceof TurnFailure) {
+        throw error;
+      }
+      // A provider that stops on the abort, or on its own timeout at the budget's end, timed out.
+      throw new TurnFailure(spent() ? 'timeout' : 'provider_error', usage);
     }
     usage.inputTokens += reply.usage.input_tokens;
     usage.outputTokens += reply.usage.output_tokens;

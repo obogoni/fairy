@@ -63,6 +63,8 @@ it('assistant-eval-scope says whether the assistant or its eval changed', () => 
     'src/server/features/assistant/eval/cases.ts',
     'src/server/features/assistant/outcome.test.ts',
     'src/shared/assistant.ts',
+    'src/shared/appointment.ts',
+    'src/shared/local-date.ts',
     'scripts/eval-assistant.mts',
   ];
   for (const path of measured) {
@@ -74,7 +76,8 @@ it('assistant-eval-scope says whether the assistant or its eval changed', () => 
     'src/server/features/appointment/appointment.service.ts',
     'src/server/features/assistants/x.ts',
     'src/shared/assistant.test.ts',
-    'src/shared/appointment.ts',
+    'src/shared/appointment.test.ts',
+    'src/shared/settings.ts',
     'src/client/features/assistant/box.tsx',
     'scripts/eval-other.mts',
     '.specs/features/assistant/checks.md',

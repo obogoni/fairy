@@ -16,6 +16,9 @@ import { nextTranscript, runTurn, TurnFailure, type TurnUsage } from './turn.js'
 
 const NO_USAGE: TurnUsage = { providerCalls: 0, inputTokens: 0, outputTokens: 0 };
 
+/** Why a turn answered 503: no key configured, or how the provider's turn failed. */
+type UnavailableReason = 'no_key' | TurnFailure['reason'];
+
 /** Reads the agenda under the tenant, holds the daily cap, runs the turn, and logs and counts it. */
 @Injectable()
 export class AssistantService {
@@ -50,12 +53,22 @@ export class AssistantService {
     });
   }
 
-  /** The one `assistant.turn` line and the metrics: chosen fields only, never typed text. */
-  private end(tenantId: string, started: number, outcome: TurnOutcome, usage: TurnUsage): void {
+  /**
+   * The one `assistant.turn` line and the metrics: chosen fields only, never typed text. An
+   * `unavailable` line also says why, from a fixed set, so a refused key reads apart from a timeout.
+   */
+  private end(
+    tenantId: string,
+    started: number,
+    outcome: TurnOutcome,
+    usage: TurnUsage,
+    reason?: UnavailableReason,
+  ): void {
     const ms = Math.round(performance.now() - started);
     this.logger.info(
       {
         outcome,
+        ...(reason === undefined ? {} : { reason }),
         ms,
         providerCalls: usage.providerCalls,
         inputTokens: usage.inputTokens,
@@ -69,12 +82,12 @@ export class AssistantService {
 
   async turn(tenantId: string, request: AssistantTurnRequest): Promise<AssistantTurnResponse> {
     const started = performance.now();
-    const unavailable = (usage: TurnUsage) => {
-      this.end(tenantId, started, 'unavailable', usage);
+    const unavailable = (reason: UnavailableReason, usage: TurnUsage) => {
+      this.end(tenantId, started, 'unavailable', usage, reason);
       return new ProblemException(503, 'service_unavailable', 'Assistant unavailable');
     };
     if (this.provider === null) {
-      throw unavailable(NO_USAGE);
+      throw unavailable('no_key', NO_USAGE);
     }
     const context = await this.context(tenantId);
     if (!this.cap.take(tenantId, context.today)) {
@@ -91,7 +104,7 @@ export class AssistantService {
       });
     } catch (error) {
       if (error instanceof TurnFailure) {
-        throw unavailable(error.usage);
+        throw unavailable(error.reason, error.usage);
       }
       throw error;
     }

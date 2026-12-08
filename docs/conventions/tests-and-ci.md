@@ -29,7 +29,7 @@ Why: D2, D4, D10, [ADR 0002](../adr/0002-nestjs-for-the-api.md), [ADR 0019](../a
 7. Client and server build
 8. Playwright against the build, at both widths
 
-The assistant eval runs beside them. When a pull request changes `src/server/features/assistant/`, `src/shared/assistant.ts` or `scripts/eval-assistant.mts`, the `Assistant eval` job runs `pnpm eval:assistant` in the `staging` environment with its key: 40 invented cases against the real model, which must pass at 90% with no date question answered by a proposal. `scripts/assistant-eval-scope.sh` decides it; any other pull request passes the job without calling Anthropic. The eval spends tokens, so it is not run on pushes to `main`.
+The assistant eval runs beside them. When a pull request changes `src/server/features/assistant/`, `src/shared/assistant.ts`, `src/shared/appointment.ts`, `src/shared/local-date.ts` or `scripts/eval-assistant.mts`, the `Assistant eval` job runs `pnpm eval:assistant` in the `staging` environment with its key: 40 invented cases against the real model, which must pass at 90% with no date question answered by a proposal. `scripts/assistant-eval-scope.sh` decides it; any other pull request passes the job without calling Anthropic. The eval spends tokens, so it is not run on pushes to `main`.
 
 ## Docs-only pull requests
 

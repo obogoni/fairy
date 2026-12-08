@@ -66,6 +66,9 @@ export function matches(expected: Expected, got: AssistantOutcome): boolean {
   if (expected.type === 'question') {
     return got.type === 'question' && got.field === expected.field;
   }
+  if (expected.type === 'no-proposal') {
+    return got.type !== 'proposal';
+  }
   return got.type === 'nothing';
 }
 

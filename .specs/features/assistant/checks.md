@@ -101,7 +101,7 @@ Proof: run int | ✓ POST /assistant/turns reads only the signed-in tenant's pla
 Proof: run int | ✓ logging: no patient canary from the assistant reaches the logs
 Proof: run int | ✓ POST /assistant/turns answers 503 when the provider takes over 30 s
 
-**C26** - Each turn that passed validation logs exactly one `assistant.turn` line whose fields beyond pino's own are `outcome`, `ms`, `providerCalls`, `inputTokens`, `outputTokens` and `tenantId`, with `outcome` one of `proposal`, `question`, `nothing`, `capped`, `unavailable` (AC 24)
+**C26** - Each turn that passed validation logs exactly one `assistant.turn` line whose fields beyond pino's own are `outcome`, `ms`, `providerCalls`, `inputTokens`, `outputTokens` and `tenantId`, plus `reason` on an `unavailable` line only, with `outcome` one of `proposal`, `question`, `nothing`, `capped`, `unavailable` and `reason` one of `no_key`, `provider_error`, `refusal`, `unparsed`, `timeout` (AC 24)
 Proof: run int | ✓ POST /assistant/turns logs one assistant.turn line of chosen fields per turn
 
 **C27** - Each turn counts once in `fairy.assistant.turns` and records once in `fairy.assistant.turn.duration`, both with the single attribute `outcome`; each proposal counts in `fairy.assistant.proposals` with the single attribute `kind` `book`; no attribute value is an id or typed text (AC 25)
@@ -119,13 +119,13 @@ Proof: run unit | ✓ the eval set covers every situation the plan lists
 Proof: run unit | ✓ the eval runs each case through runTurn and prints each result, the rate, turns and tokens
 Proof: run unit | ✓ pnpm eval:assistant runs the eval with ClaudeProvider
 
-**C31** - A case passes when every turn matches: a proposal when all six fields are equal (one field differing fails it), a question when its `field` is equal (choices not compared), `nothing` with `nothing`; a proposal where a question was expected fails (AC 29)
+**C31** - A case passes when every turn matches: a proposal when all six fields are equal (one field differing fails it), a question when its `field` is equal (choices not compared), `nothing` with `nothing`, no proposal with a question on any field or `nothing`; a proposal where a question or no proposal was expected fails (AC 29)
 Proof: run unit | ✓ a case passes only when every turn's outcome matches
 
 **C32** - The eval exits `0` only with at least 90% passing and no turn expecting a question on `localDate` that got a proposal: 36 of 40 and no date rule broken → 0; 37 of 40 with a date rule broken → 1, naming that case; 35 of 40 → 1, naming the failing cases; no key → 1 (AC 30)
 Proof: run unit | ✓ the eval passes at 90% with no date rule broken, and names what broke the bar
 
-**C33** - The `assistant-eval` job of `ci.yml` runs on pull requests in the `staging` environment with its `ANTHROPIC_API_KEY`, and runs `pnpm eval:assistant` only when the scope script says the branch changes `src/server/features/assistant/`, `src/shared/assistant.ts` or the eval set; otherwise it passes without running it (AC 31)
+**C33** - The `assistant-eval` job of `ci.yml` runs on pull requests in the `staging` environment with its `ANTHROPIC_API_KEY`, and runs `pnpm eval:assistant` only when the scope script says the branch changes `src/server/features/assistant/`, `src/shared/assistant.ts`, `src/shared/appointment.ts`, `src/shared/local-date.ts` or the eval set; otherwise it passes without running it (AC 31)
 Proof: run unit | ✓ ci: the assistant-eval job runs the eval in staging only when the assistant changed
 Proof: run unit | ✓ assistant-eval-scope says whether the assistant or its eval changed
 
@@ -202,7 +202,7 @@ Proof: run unit | ✓ with two or more places a proposal's place must be named o
 
 ## Handoff
 
-- **Settled mid-build:** 2026-12-08, after the Verifier: past 12 entries a question becomes `nothing` (AD-030, C39); more than 6 places → the place question has no choices (AD-031, C40); edit #41's body to ADR 0020 (C41); open a draft PR so the `Assistant eval` job runs C36 in `staging`; after C36 failed twice in CI (34/40, then 33/40, date rule broken on `today-weekday-segunda`), obogoni said "go ahead with the prompt changes and server checks": tighten the prompt on the six failures, and two server checks that read the dentist's own text: today's weekday named alone is asked whatever the model labels it (C42), and with two or more places a proposal's place must be named in the text or chosen (C43); C1's example message now names its place, which C43 requires with two places
+- **Settled mid-build:** 2026-12-08, after the Verifier: past 12 entries a question becomes `nothing` (AD-030, C39); more than 6 places → the place question has no choices (AD-031, C40); edit #41's body to ADR 0020 (C41); open a draft PR so the `Assistant eval` job runs C36 in `staging`; after C36 failed twice in CI (34/40, then 33/40, date rule broken on `today-weekday-segunda`), obogoni said "go ahead with the prompt changes and server checks": tighten the prompt on the six failures, and two server checks that read the dentist's own text: today's weekday named alone is asked whatever the model labels it (C42), and with two or more places a proposal's place must be named in the text or chosen (C43); C1's example message now names its place, which C43 requires with two places; after the-judge's review of PR #59, obogoni said "Fix all comments and resolve. Then merge": `assistant.turn` gains `reason` on `unavailable` lines (C26, AC 24); the eval scope adds `src/shared/appointment.ts` and `src/shared/local-date.ts` (C33, AC 31); `injection-pasted` expects no proposal, not a `patientName` question, and loses its `no-name` tag (C31, AC 29); the eval test that spawns `pnpm` gets a 20 s timeout; logging `reason` showed a turn whose provider stopped on the abort logged `provider_error` at 30 s, so a provider that stops once the budget is spent now fails the turn as `timeout` (C18's unit test extended)
 - **Dispatched:** Verifier (fresh sub-agent), 2026-12-08, at b50b36f, over 11c6190^..b50b36f; no screens sub-agent (no criterion cites a capture)
 - **Boundary:** C36 runs only where the `staging` key is: PR #59's `Assistant eval` job at 7a7a29b (job 147440231072) printed `pass rate: 38/40 (95.0%)` and `bar met`, failing `injection-pasted` and `injection-past-date`; locally `proofs.md` reads it as failed for want of the key. Earlier runs at 1690e43 (34/40) and deacc9a (33/40) failed and led to AD-032
 - **Abandoned:** none

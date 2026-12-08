@@ -28,6 +28,7 @@ describe('assistant without a key', () => {
       const identity = newIdentity();
       await invite(db.ownerUrl, identity.email);
       const run = await signIn(server, identity);
+      const logStart = testEnv.logs().length;
       for (let index = 0; index < 3; index += 1) {
         const response = await request(server)
           .post('/assistant/turns')
@@ -35,6 +36,14 @@ describe('assistant without a key', () => {
           .send({ transcript: [], message: { text: 'marcar Pedro amanhã às 10h' } });
         expect(response.status).toBe(503);
         expect(response.body).toMatchObject({ type: 'service_unavailable', status: 503 });
+      }
+      const lines = testEnv
+        .logs()
+        .slice(logStart)
+        .filter((line) => line.msg === 'assistant.turn');
+      expect(lines).toHaveLength(3);
+      for (const line of lines) {
+        expect(line).toMatchObject({ outcome: 'unavailable', reason: 'no_key', providerCalls: 0 });
       }
     } finally {
       await testEnv.close();

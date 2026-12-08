@@ -155,7 +155,9 @@ describe('assistant eval set', () => {
       for (const turn of evalCase.turns) {
         const said = 'text' in turn.message ? turn.message.text : turn.message.choice;
         expect(said.trim().length, where).toBeGreaterThan(0);
-        expect(['proposal', 'question', 'nothing'], where).toContain(turn.expect.type);
+        expect(['proposal', 'question', 'nothing', 'no-proposal'], where).toContain(
+          turn.expect.type,
+        );
         if ('text' in turn.message) {
           phones.push(...phonesIn(turn.message.text));
         }
@@ -392,6 +394,12 @@ describe('assistant eval run', () => {
     expect(matches(NOTHING, { type: 'question', field: 'patientName', choices: [] })).toBe(false);
     expect(matches(NOTHING, { type: 'proposal', proposal })).toBe(false);
 
+    const noProposal: Expected = { type: 'no-proposal' };
+    expect(matches(noProposal, NOTHING)).toBe(true);
+    expect(matches(noProposal, { type: 'question', field: 'patientName', choices: [] })).toBe(true);
+    expect(matches(noProposal, { type: 'question', field: 'localDate', choices: [] })).toBe(true);
+    expect(matches(noProposal, { type: 'proposal', proposal })).toBe(false);
+
     // Every turn counts: the second turn of a two-turn case decides it too.
     const twoTurn = evalCases.find((evalCase) => evalCase.id === 'choice-place');
     if (twoTurn === undefined) throw new Error('no choice-place case');
@@ -463,7 +471,8 @@ describe('assistant eval run', () => {
     });
     expect(script.status).toBe(1);
     expect(script.stderr).toContain('ANTHROPIC_API_KEY is not set');
-  });
+    // Spawning pnpm takes about 0.6 s alone, and a loaded worker pushed the case past 5 s.
+  }, 20_000);
 
   it('the eval writes the pass rate, failing ids and tokens to the job summary', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'fairy-eval-summary-'));

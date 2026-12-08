@@ -476,7 +476,9 @@ describe('assistant turns', () => {
     expect(response.body).toMatchObject({ type: 'service_unavailable', status: 503 });
     expect(seconds).toBeGreaterThanOrEqual(30);
     expect(seconds).toBeLessThan(31);
-    expect(turnLines(start)).toMatchObject([{ outcome: 'unavailable', providerCalls: 1 }]);
+    expect(turnLines(start)).toMatchObject([
+      { outcome: 'unavailable', reason: 'timeout', providerCalls: 1 },
+    ]);
     const logged = JSON.stringify(testApp.logs().slice(start));
     for (const needle of [name, 'Canário', phone, '98888-7777', '11988887777', 'posso ir quinta']) {
       expect(logged, `log contains ${needle}`).not.toContain(needle);
@@ -529,26 +531,36 @@ describe('assistant turns', () => {
           .set('Cookie', run.cookies)
           .send(say('marcar Pedro amanhã às 10h'));
 
-      const cases: [string, (() => Response)[], number][] = [
-        ['402 spend limit', [apiError(402, 'billing_error')], 1],
-        ['401 key refused', [apiError(401, 'authentication_error')], 1],
+      const cases: [string, (() => Response)[], number, string][] = [
+        ['402 spend limit', [apiError(402, 'billing_error')], 1, 'provider_error'],
+        ['401 key refused', [apiError(401, 'authentication_error')], 1, 'provider_error'],
         [
           '529 overloaded, retried twice',
           [1, 2, 3].map(() => apiError(529, 'overloaded_error')),
           3,
+          'provider_error',
         ],
-        ['connection error, retried twice', [], 3],
-        ['refusal', [message('refusal', { type: 'nothing' })], 1],
+        ['connection error, retried twice', [], 3, 'provider_error'],
+        ['refusal', [message('refusal', { type: 'nothing' })], 1, 'refusal'],
         [
           'unparsed twice',
           [message('tool_use', { type: 'maybe' }), message('tool_use', { type: 'maybe' })],
           2,
+          'unparsed',
         ],
       ];
-      for (const [name, script, expectedPosts] of cases) {
+      for (const [name, script, expectedPosts, reason] of cases) {
         answers.splice(0, answers.length, ...script);
         posts = 0;
+        const logStart = real.logs().length;
         const response = await send();
+        expect(
+          real
+            .logs()
+            .slice(logStart)
+            .filter((line) => line.msg === 'assistant.turn'),
+          name,
+        ).toMatchObject([{ outcome: 'unavailable', reason }]);
         expect(response.status, name).toBe(503);
         expect(response.body, name).toEqual({
           type: 'service_unavailable',
@@ -729,8 +741,19 @@ describe('assistant turns', () => {
           .sort(),
         outcome,
       ).toEqual(
-        ['inputTokens', 'ms', 'outcome', 'outputTokens', 'providerCalls', 'tenantId'].sort(),
+        [
+          'inputTokens',
+          'ms',
+          'outcome',
+          'outputTokens',
+          'providerCalls',
+          'tenantId',
+          ...(outcome === 'unavailable' ? ['reason'] : []),
+        ].sort(),
       );
+      if (outcome === 'unavailable') {
+        expect(line.reason).toBe('provider_error');
+      }
       expect(typeof line.ms).toBe('number');
       expect(line.providerCalls, outcome).toBe(1);
       expect(line.inputTokens, outcome).toBe(outcome === 'unavailable' ? 0 : 100);
@@ -743,6 +766,7 @@ describe('assistant turns', () => {
     expect(turnLines(start)).toMatchObject([
       { outcome: 'capped', providerCalls: 0, inputTokens: 0, outputTokens: 0 },
     ]);
+    expect(turnLines(start)[0]).not.toHaveProperty('reason');
   });
 
   it('POST /assistant/turns records turns, durations and proposals by outcome and kind', async () => {

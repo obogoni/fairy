@@ -164,6 +164,36 @@ describe('assistant turn', () => {
     await vi.advanceTimersByTimeAsync(1);
     await second;
     expect((ended as TurnFailure).reason).toBe('timeout');
+
+    // A provider that stops when aborted, or on its own timeout at the budget's end, timed out too.
+    const stopping = [
+      {
+        create: (_: Anthropic.MessageCreateParamsNonStreaming, options: { signal: AbortSignal }) =>
+          new Promise<ProviderReply>((_resolve, reject) => {
+            options.signal.addEventListener('abort', () => {
+              reject(new Error('aborted'));
+            });
+          }),
+      },
+      {
+        create: (_: Anthropic.MessageCreateParamsNonStreaming, options: { timeout: number }) =>
+          new Promise<ProviderReply>((_resolve, reject) =>
+            setTimeout(() => {
+              reject(new Error('request timed out'));
+            }, options.timeout),
+          ),
+      },
+    ];
+    for (const provider of stopping) {
+      let stopped: unknown = 'pending';
+      const run = runTurn({ context, transcript: [], message: { text: 'oi' }, provider }).then(
+        () => (stopped = 'answered'),
+        (error: unknown) => (stopped = error),
+      );
+      await vi.advanceTimersByTimeAsync(30_000);
+      await run;
+      expect((stopped as TurnFailure).reason).toBe('timeout');
+    }
   });
 
   it("a date chosen from today's-weekday question is proposed, not asked again", async () => {
