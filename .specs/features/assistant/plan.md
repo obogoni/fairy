@@ -1,6 +1,6 @@
 # Assistant
 
-**Approved**: <written when the user approves - YYYY-MM-DD - user: "their words">
+**Approved**: 2026-12-08 - user: "Yes, the limits are set. Staging environment name is okay. Just approve the plans. We're not going to implement it now."
 
 > Build this with **tlc-implement**. Every criterion becomes a check with a proof; nothing under
 > the open questions is settled while building.
@@ -57,7 +57,7 @@ sequenceDiagram
 | Front | What changes |
 | --- | --- |
 | domain | The first version's D4 rule ("patient data stays in the database", two exceptions) gets a third exception: the conversation in the tab, sent to Anthropic's API. ADR 0019 records it. The design and #41 call it "ADR 0016", but 0016 is now the TLC skills ADR, so this plan amends both to 0019. `logging.md` and `tests-and-ci.md` keep their rules: message text is patient data. |
-| configuration | `ANTHROPIC_API_KEY` is a new optional variable. Without it, every turn answers `503` and the provider is not called. A `production` start without it logs one `warn`. `environments-and-secrets.md` gains its rows: the `production` environment secret, written by provision to the VM's `app.env`; the `assistant-eval` GitHub environment's own key; a developer key in `.env` for `local`; absent in `test`. |
+| configuration | `ANTHROPIC_API_KEY` is a new optional variable. Without it, every turn answers `503` and the provider is not called. A `production` start without it logs one `warn`. `environments-and-secrets.md` gains its rows: the `production` environment secret, written by provision to the VM's `app.env`; the `staging` GitHub environment's own key, used by the eval; a developer key in `.env` for `local`; absent in `test`. |
 | CI | A new `assistant-eval` job in `ci.yml` (S4). The eight existing gates are unchanged. |
 | dependencies | `@anthropic-ai/sdk` joins the server's dependencies (door 1). The VM already allows outbound HTTPS (`ufw` restricts only inbound). |
 | stored data | nothing - read only. No migration. |
@@ -88,7 +88,7 @@ The body is JSON only, under the existing 100 kB limit and JSON-only guard. Pati
 | 3. Outcome contract | `outcome.type` is `proposal`, `question` or `nothing`; `proposal.kind` is `book` now, and Move and cancel adds `move` and `cancel`; `question.field` names a booking-form field; `choices` are form values (workplace ids, `YYYY-MM-DD`, `HH:MM`, minutes as text), never words. The client words every question (D5) | Questions in the model's own PT-BR text. Text injected into a patient's message could then speak to the dentist, and the server would send UI text (D5) |
 | 4. Dates the assistant will not propose (AD-028) | A proposal dated before today in the tenant's zone becomes a question on `localDate`. A weekday name that is today's weekday becomes a question on `localDate` with choices `[today, today + 7]` | A weekday always meaning the next one after today, or no rule in the server. User chose "Ask, and refuse past dates" |
 
-- `ANTHROPIC_API_KEY` is a new secret in the `production` and `assistant-eval` GitHub environments. obogoni creates both keys, each in its own Anthropic workspace with a monthly spend limit (open question 1)
+- `ANTHROPIC_API_KEY` is a new secret in the `production` and `staging` GitHub environments; `staging` holds the eval's key. obogoni created both keys, each in its own Anthropic workspace with a monthly spend limit (open question 1, settled)
 - Nothing else in this change is hard to reverse: the cap lives in memory, the prompt and the tool live in code behind the eval, and nothing is stored
 
 ## Criteria
@@ -167,7 +167,7 @@ Before any change to the prompt, tool or model merges, it is measured against fa
 29. A case SHALL pass when every turn's outcome matches its expectation. A proposal matches when all six fields are equal. A question matches when its `field` is equal. `nothing` matches `nothing`
 30. `pnpm eval:assistant` SHALL exit `0` only when at least 90% of cases pass and no turn that expected a question on `localDate` got a proposal. Otherwise it SHALL exit `1` and name the cases that broke the bar
     - 36 of 40 pass and no date rule broken → 0; 37 of 40 pass but a case expecting a date question got a proposal → 1; 35 of 40 → 1
-31. WHEN a pull request changes `src/server/features/assistant/`, `src/shared/assistant.ts` or the eval set THEN the `assistant-eval` job SHALL run `pnpm eval:assistant` in the `assistant-eval` environment with that environment's key, and SHALL fail the PR when it exits `1`. WHEN a PR changes none of them, the job SHALL pass without calling the provider
+31. WHEN a pull request changes `src/server/features/assistant/`, `src/shared/assistant.ts` or the eval set THEN the `assistant-eval` job SHALL run `pnpm eval:assistant` in the `staging` environment with that environment's key, and SHALL fail the PR when it exits `1`. WHEN a PR changes none of them, the job SHALL pass without calling the provider
 32. WHEN `assistant-eval` runs THEN its job summary SHALL show the pass rate, the failing case ids, and the tokens used, so the result stays with the change
 33. The merged set SHALL pass the bar with `claude-haiku-5-5`. IF it does not THEN the builder SHALL stop and bring the result to obogoni, as the design's model default says, and SHALL NOT change the model or lower the bar
 
@@ -178,7 +178,7 @@ The assistant runs in production as a closed route, with the decision that allow
 **Acceptance Criteria**
 
 34. The repository SHALL hold ADR 0019, recording D3 and the D4 exception: what goes to Anthropic, the alternatives (a provider in Brazil, a WhatsApp number of Fairy's own), and that real patient messages wait on go-live (#11). `docs/adr/README.md` SHALL list it, and the design and #41 SHALL point at 0019 instead of 0016
-35. The system's docs SHALL give `environments-and-secrets.md` the `ANTHROPIC_API_KEY` rows for `production`, `assistant-eval` and `local`. Provision SHALL write `production`'s key to the VM's `app.env` like the Google secret
+35. The system's docs SHALL give `environments-and-secrets.md` the `ANTHROPIC_API_KEY` rows for `production`, `staging` and `local`. Provision SHALL write `production`'s key to the VM's `app.env` like the Google secret
 36. WHEN the change is deployed to production with the key set THEN a signed-in tenant on `fairy.obogoni.dev` sending "marcar Pedro Teste amanhã às 10h" SHALL get `200` with a proposal dated tomorrow in the tenant's zone, and `fairy.assistant.turns` SHALL show it in Grafana
 
 ## Out of scope
@@ -214,7 +214,7 @@ The assistant runs in production as a closed route, with the decision that allow
 
 **Open questions:**
 
-1. `blocks` - obogoni creates two Anthropic workspaces in the Console, one for production and one for the eval, each with its own key and a US$5 monthly spend limit, and checks that the limit is really there (the design's Open table: "seen in the API reference, not in the Console"). Then obogoni stores the keys as `ANTHROPIC_API_KEY` in the `production` and `assistant-eval` GitHub environments. Criteria 31-33 and 36 cannot be proven before this
+1. settled 2026-12-08 - obogoni creates two Anthropic workspaces in the Console, one for production and one for the eval, each with its own key and a US$5 monthly spend limit, and checks that the limit is really there (the design's Open table: "seen in the API reference, not in the Console"). Then obogoni stores the keys as `ANTHROPIC_API_KEY` in the `production` and `staging` GitHub environments. Settled: obogoni created both keys, stored them in `production` and in a new `staging` environment for the eval, and confirmed the limits are set ("Yes, the limits are set. Staging environment name is okay.")
 2. `blocks go-live` - zero retention from Anthropic, the dentist's terms and the international transfer (design Open table, #11). They hold back real patient messages, not this slice
 
 ## Differences from the source
