@@ -51,6 +51,7 @@
 | C41 | `assistant-turns.spec.ts` `the conversation is announced and works with the keyboard` | no - each announcement it checks differs from the one before; a second failure after "Tentar de novo" (or the same question asked twice) leaves the live region untouched and is not announced, and the test still passes |
 | C42 | `proposal.test.ts` `a stored draft without a proposal mark reads as a form draft` | yes |
 | C43 | `assistant-box.spec.ts` `the bar shows on Hoje and Semana only` | yes |
+| C44 | `assistant-proposal.spec.ts` `saving an earlier proposal's draft keeps the other conversation` | yes |
 
 ## Findings
 
