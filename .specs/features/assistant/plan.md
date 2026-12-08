@@ -56,13 +56,13 @@ sequenceDiagram
 
 | Front | What changes |
 | --- | --- |
-| domain | The first version's D4 rule ("patient data stays in the database", two exceptions) gets a third exception: the conversation in the tab, sent to Anthropic's API. ADR 0019 records it. The design and #41 call it "ADR 0016", but 0016 is now the TLC skills ADR, so this plan amends both to 0019. `logging.md` and `tests-and-ci.md` keep their rules: message text is patient data. |
+| domain | The first version's D4 rule ("patient data stays in the database", two exceptions) gets a third exception: the conversation in the tab, sent to Anthropic's API. ADR 0020 records it. The design and #41 call it "ADR 0016", but 0016 is now the TLC skills ADR, so this plan amends both to 0020 (0019 went to the docs-only CI gates, #58, after approval). `logging.md` and `tests-and-ci.md` keep their rules: message text is patient data. |
 | configuration | `ANTHROPIC_API_KEY` is a new optional variable. Without it, every turn answers `503` and the provider is not called. A `production` start without it logs one `warn`. `environments-and-secrets.md` gains its rows: the `production` environment secret, written by provision to the VM's `app.env`; the `staging` GitHub environment's own key, used by the eval; a developer key in `.env` for `local`; absent in `test`. |
 | CI | A new `assistant-eval` job in `ci.yml` (S4). The eight existing gates are unchanged. |
 | dependencies | `@anthropic-ai/sdk` joins the server's dependencies (door 1). The VM already allows outbound HTTPS (`ufw` restricts only inbound). |
 | stored data | nothing - read only. No migration. |
 | readers | Message box (#42) will call this route: `Out of scope`. The logging canary test extends to `POST /assistant/turns` (criterion 23). Tenant isolation extends to what the turn reads (criterion 22). |
-| docs | The design's Assistant status becomes "built in #41", and its "ADR 0016" mentions become 0019. `framework.md` gets no new problem type. `observability.md` stays true: no new attribute holds an id or typed text. |
+| docs | The design's Assistant status becomes "built in #41", and its "ADR 0016" mentions become 0020. `framework.md` gets no new problem type. `observability.md` stays true: no new attribute holds an id or typed text. |
 
 ```mermaid
 erDiagram
@@ -83,7 +83,7 @@ The body is JSON only, under the existing 100 kB limit and JSON-only guard. Pati
 
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
-| 1. Anthropic as a dependency and subprocessor | `@anthropic-ai/sdk` called from one `ClaudeProvider` behind an injection token, with `ANTHROPIC_API_KEY`. Model `claude-haiku-5-5` is a constant in code, so changing it is a PR that runs the eval. Plain `messages.create`: no `thread`, no Files API, no batches, no Managed Agents. ADR 0019 records D3 and the D4 exception | A provider that processes in Brazil (D3: wins if the legal review requires it). The model in an environment variable: a model change would skip the eval (D7). Managed Agents: keeps session history on Anthropic's side and is not eligible for zero retention (design, Lighter alternative) |
+| 1. Anthropic as a dependency and subprocessor | `@anthropic-ai/sdk` called from one `ClaudeProvider` behind an injection token, with `ANTHROPIC_API_KEY`. Model `claude-haiku-5-5` is a constant in code, so changing it is a PR that runs the eval. Plain `messages.create`: no `thread`, no Files API, no batches, no Managed Agents. ADR 0020 records D3 and the D4 exception | A provider that processes in Brazil (D3: wins if the legal review requires it). The model in an environment variable: a model change would skip the eval (D7). Managed Agents: keeps session history on Anthropic's side and is not eligible for zero retention (design, Lighter alternative) |
 | 2. Transcript in Fairy's terms (AD-027) | `Entry` is `{ role: 'dentist', text }`, `{ role: 'dentist', choice }` or `{ role: 'assistant', question: { field, choices } }`. The server rebuilds the provider request from it every turn and re-reads the agenda. Provider blocks (tool calls, tool results, thinking) never leave the server | The raw Claude `messages` array, the design's "as the provider needs it". The client could edit tool results and agenda facts, open tabs would break when the model changes, and Message box would bind to Anthropic's API shape (AD-027) |
 | 3. Outcome contract | `outcome.type` is `proposal`, `question` or `nothing`; `proposal.kind` is `book` now, and Move and cancel adds `move` and `cancel`; `question.field` names a booking-form field; `choices` are form values (workplace ids, `YYYY-MM-DD`, `HH:MM`, minutes as text), never words. The client words every question (D5) | Questions in the model's own PT-BR text. Text injected into a patient's message could then speak to the dentist, and the server would send UI text (D5) |
 | 4. Dates the assistant will not propose (AD-028) | A proposal dated before today in the tenant's zone becomes a question on `localDate`. A weekday name that is today's weekday becomes a question on `localDate` with choices `[today, today + 7]` | A weekday always meaning the next one after today, or no rule in the server. User chose "Ask, and refuse past dates" |
@@ -177,7 +177,7 @@ The assistant runs in production as a closed route, with the decision that allow
 
 **Acceptance Criteria**
 
-34. The repository SHALL hold ADR 0019, recording D3 and the D4 exception: what goes to Anthropic, the alternatives (a provider in Brazil, a WhatsApp number of Fairy's own), and that real patient messages wait on go-live (#11). `docs/adr/README.md` SHALL list it, and the design and #41 SHALL point at 0019 instead of 0016
+34. The repository SHALL hold ADR 0020, recording D3 and the D4 exception: what goes to Anthropic, the alternatives (a provider in Brazil, a WhatsApp number of Fairy's own), and that real patient messages wait on go-live (#11). `docs/adr/README.md` SHALL list it, and the design and #41 SHALL point at 0020 instead of 0016
 35. The system's docs SHALL give `environments-and-secrets.md` the `ANTHROPIC_API_KEY` rows for `production`, `staging` and `local`. Provision SHALL write `production`'s key to the VM's `app.env` like the Google secret
 36. WHEN the change is deployed to production with the key set THEN a signed-in tenant on `fairy.obogoni.dev` sending "marcar Pedro Teste amanhã às 10h" SHALL get `200` with a proposal dated tomorrow in the tenant's zone, and `fairy.assistant.turns` SHALL show it in Grafana
 

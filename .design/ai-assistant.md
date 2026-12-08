@@ -190,7 +190,7 @@ These are the hard-to-reverse decisions. Slices cite them by code.
 
 **Rule.** The patient's message, its screenshot, and the agenda facts the assistant asks for may go to Anthropic's Claude API, called directly, and to no other AI provider. Agenda facts are workplace names, today's date and time zone, and the name, date, time, place and status of matching appointments. Fairy never adds a patient phone or anything about sign-in; a phone already in the message goes as part of it.
 
-**Consequence.** ADR 0016 revises the first version's patient-data rule. Anthropic joins go-live's subprocessors and international transfer (#11), and zero retention is requested from Anthropic.
+**Consequence.** [ADR 0020](../docs/adr/0020-anthropic-as-the-assistants-provider.md) revises the first version's patient-data rule. Anthropic joins go-live's subprocessors and international transfer (#11), and zero retention is requested from Anthropic.
 
 **Alternative.** A provider that processes in Brazil. Wins if the legal review requires it. The Claude API offers inference anywhere or in the US only (read 2026-12-05).
 
@@ -233,7 +233,7 @@ What needs somebody before this ships, each with an owner.
 | Item | Where it stands | Blocks | Where |
 |---|---|---|---|
 | Zero retention from Anthropic, and the standard retention without it. Even with zero retention, flagged inputs may be kept up to 2 years | pending with obogoni: ask Anthropic sales, and read the commercial retention policy | go-live of every slice | [Assistant](#assistant) |
-| ADR 0016, and Anthropic in the dentist's terms and the international transfer | pending with obogoni, with go-live's legal items (#11) | go-live of every slice | [Assistant](#assistant) |
+| ADR 0020 is written; Anthropic in the dentist's terms and the international transfer | pending with obogoni, with go-live's legal items (#11) | go-live of every slice | [Assistant](#assistant) |
 | Screens: message box, conversation, question choices, proposal hand-off, choosing an appointment, attaching a screenshot, assistant unavailable, share landing | drawn in [Assistant screens](../docs/design/assistant-screens/README.md), for review; obogoni with Claude Design (#39) | the spec of Message box, Move and cancel, Screenshots, Share target | [Message box](#message-box) |
 | Whether WhatsApp on Android shares one text message to another app, and what arrives | spike (#40) | the spec of Share target | [Share target](#share-target) |
 | Requests arriving mostly on WhatsApp is obogoni's account, not observed | pending with obogoni: ask the pilot dentist | nothing; the review reads it | [Context and problem](#context-and-problem) |
@@ -243,7 +243,7 @@ What needs somebody before this ships, each with an owner.
 
 | Slice | Delivers | Status |
 |---|---|---|
-| [Assistant](#assistant) | the turn endpoint for bookings, its tools, the ceiling, the eval and ADR 0016 | clear — 4 defaults taken; go-live waits on retention and terms |
+| [Assistant](#assistant) | the turn endpoint for bookings, its tools, the ceiling, the eval and ADR 0020 | built in #41; go-live waits on retention and terms |
 | [Message box](#message-box) | booking from a written request or a pasted message, through the booking screen | clear — screens drawn |
 | [Move and cancel](#move-and-cancel) | moving and cancelling from a request or a message | clear — screens drawn |
 | [Screenshots](#screenshots) | a screenshot read like a message | clear — screens drawn |
@@ -265,7 +265,7 @@ What needs somebody before this ships, each with an owner.
 ### Assistant
 
 > **Delivers:** a turn endpoint that reads a message against the tenant's workplaces and settings and returns a booking proposal, a question or nothing found.
-> **Status:** clear — 4 defaults taken; go-live waits on retention and terms · **Applies:** D1 (the assistant proposes, the dentist saves), D2 (the conversation lives in the tab), D3 (Anthropic is the only AI subprocessor), D4 (the loop runs inside Fairy), D5 (the assistant answers in the form's terms), D6 (spend has a ceiling), D7 (a fixed eval gates the assistant) · **Depends on:** nothing
+> **Status:** built in #41; go-live waits on retention and terms · **Applies:** D1 (the assistant proposes, the dentist saves), D2 (the conversation lives in the tab), D3 (Anthropic is the only AI subprocessor), D4 (the loop runs inside Fairy), D5 (the assistant answers in the form's terms), D6 (spend has a ceiling), D7 (a fixed eval gates the assistant) · **Depends on:** nothing
 
 **Behaviour**
 

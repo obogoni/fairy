@@ -7,6 +7,8 @@
 # provision workflow, or the owner's laptop when debugging.
 #   FAIRY_DATABASE_URL    fairy_app's Neon URL, sslmode=verify-full
 #   FAIRY_GOOGLE_CLIENT_ID, FAIRY_GOOGLE_CLIENT_SECRET  production's Google OAuth client
+#   FAIRY_ANTHROPIC_API_KEY  production's Anthropic key (ADR 0020); optional: empty leaves
+#                            the assistant unavailable
 
 - name: Check that the app's settings were given
   ansible.builtin.assert:
@@ -45,7 +47,9 @@
     fairy_database_url: "{{ lookup('ansible.builtin.env', 'FAIRY_DATABASE_URL') }}"
     fairy_google_client_id: "{{ lookup('ansible.builtin.env', 'FAIRY_GOOGLE_CLIENT_ID') }}"
     fairy_google_client_secret: "{{ lookup('ansible.builtin.env', 'FAIRY_GOOGLE_CLIENT_SECRET') }}"
-  # The file holds the database password and the Google client secret: keep it out of Ansible's output.
+    fairy_anthropic_api_key: "{{ lookup('ansible.builtin.env', 'FAIRY_ANTHROPIC_API_KEY') }}"
+  # The file holds the database password, the Google client secret and the Anthropic key: keep it
+  # out of Ansible's output.
   no_log: true
 
 - name: Give each color its port

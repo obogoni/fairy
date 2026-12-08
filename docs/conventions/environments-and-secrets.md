@@ -10,7 +10,7 @@ Why: [ADR 0006](../adr/0006-no-staging-environment.md), [ADR 0007](../adr/0007-s
 | `test` | Vitest and Playwright, locally and in CI | Postgres in Docker or a CI service container | fake, generated per run |
 | `production` | the VM | Neon in São Paulo | fake until go-live, real after |
 
-- No staging and no preview environments.
+- No staging and no preview environments. The `staging` GitHub environment is not one: it runs no app and holds only the assistant eval's Anthropic key.
 - `local` and `test` never connect to Neon.
 - Real data never leaves production: no dumps, no Neon branches from production, no copying rows to debug (D4).
 - Go-live starts on a clean paid database, never the pre-go-live one (D3).
@@ -30,6 +30,7 @@ Why: [ADR 0006](../adr/0006-no-staging-environment.md), [ADR 0007](../adr/0007-s
 | `FAIRY_APP_PASSWORD` | `fairy_app`'s login, set by the deploy; the provision workflow builds the VM's `DATABASE_URL` from it | CI; the VM only inside `DATABASE_URL` |
 | `DATABASE_ADMIN_URL` | admin command, as `fairy_admin` | local; the owner's laptop for production |
 | `GOOGLE_ISSUER`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | sign-in | everywhere; the mock issuer in `local` and `test`; production's client in the `production` secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, written to the VM by provision |
+| `ANTHROPIC_API_KEY` | the assistant ([ADR 0020](../adr/0020-anthropic-as-the-assistants-provider.md)); optional, and without it every turn answers `503` | `production`: the `production` secret `ANTHROPIC_API_KEY`, written to the VM's `app.env` by provision. `staging`: the `staging` GitHub environment's own `ANTHROPIC_API_KEY`, used only by the assistant eval in CI. `local`: a developer's own key in `.env`, if any. `test`: absent; tests replace the provider |
 | `TUNNEL_TOKEN` | `cloudflared` | the VM only |
 | `GRAFANA_CLOUD_TOKEN` and endpoints | Alloy; write-only scopes | CI (provision writes them to the VM), the VM |
 | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | deploy, provision and rollback workflows | CI only |
@@ -43,6 +44,7 @@ Why: [ADR 0006](../adr/0006-no-staging-environment.md), [ADR 0007](../adr/0007-s
 - Workflows write the VM's secrets to root-owned `0600` files. Nothing else puts secrets on the VM.
 - The repo is public, so its Actions logs are too. A value that's not secret but shouldn't be published, such as Grafana's endpoints and user ids, is still stored as a secret: GitHub masks secrets in logs, not variables.
 - Each environment has its own Google OAuth client, and production's allows only production's redirect URL.
+- Production and the eval each have their own Anthropic workspace and key, each with a US$5 monthly spend limit.
 - Rotate a secret when it may have leaked or someone loses access, then redeploy.
 
 ## Sign-in in tests
