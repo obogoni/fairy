@@ -151,5 +151,7 @@ it('no integration or end-to-end test reads a docs-only path', () => {
     const text = readFileSync(path, 'utf8');
     expect(text, path).not.toMatch(/(^|[^\w.-])(docs|\.design|\.specs)\//m);
     expect(text, path).not.toMatch(/\.md['"`]/);
+    // A path built from pieces: join('docs', ...), readdirSync('.specs'), const DIR = '.design'.
+    expect(text, path).not.toMatch(/['"`](docs|\.design|\.specs)['"`]/);
   }
 });
