@@ -95,6 +95,6 @@ Proof: run unit | ✓ tests/repo/ci-scope.test.ts > no integration or end-to-end
 ## Handoff
 
 - **Settled mid-build:** "yes, update #48 and implement it" - the docs-only rule is by path (`*.md`, `docs/`, `.design/`, `.specs/`), not Markdown only; #48 updated to match
-- **Dispatched:** Verifier at `87c486a`
-- **Boundary:** none yet
+- **Dispatched:** Verifier at `87c486a` - returned, FAIL with 2 findings (end to end read the design's icons under `docs/`; C12 did not hold the order inside jobs), closed in `c319e39` with C15 appended; resumed at `c319e39` for C12 and C15 - returned, 1 finding (C15 missed paths built with `join`), closed in `dfe492a`
+- **Boundary:** C1-C14 closed at `87c486a`, C15 at `dfe492a`
 - **Abandoned:** none
