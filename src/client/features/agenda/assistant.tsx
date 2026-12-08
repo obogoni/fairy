@@ -323,7 +323,7 @@ function Thread({
       ) : null}
       {phase === 'unavailable' || phase === 'capped' ? (
         <div className="thread__alert">
-          <AlertMark />
+          <AlertMark size={12} />
           <div className="thread__alert-text">
             <p className="thread__alert-title">
               {phase === 'capped'
@@ -351,7 +351,10 @@ function Thread({
   );
 }
 
-/** The reply box under a question, taking typing while a turn reads (AC 9, 12). */
+/**
+ * The reply box under a question, taking typing while a turn reads (AC 9, 12). Its arrow is
+ * active under a question (captures 06 and 24); an empty or too long answer sends nothing.
+ */
 function ReplyBox({ reading }: { reading: boolean }) {
   const assistant = useAssistant();
   const [text, setText] = useState('');
@@ -386,7 +389,7 @@ function ReplyBox({ reading }: { reading: boolean }) {
           type="submit"
           className="reply__send"
           aria-label="Enviar resposta"
-          disabled={reading || !check.ok}
+          disabled={reading}
         >
           <ArrowMark />
         </button>
@@ -592,7 +595,7 @@ export function DesktopAssistantBar() {
           className="desk-assist__input"
           rows={1}
           placeholder={`Peça ao assistente. ${EXAMPLE}`}
-          aria-describedby={focused ? 'pedido-mesa-dica' : undefined}
+          aria-describedby={focused && box.text === '' ? 'pedido-mesa-dica' : undefined}
           value={box.text}
           onFocus={() => {
             setFocused(true);
@@ -620,7 +623,7 @@ export function DesktopAssistantBar() {
           {TOO_LONG}
         </p>
       ) : null}
-      {focused ? (
+      {focused && box.text === '' ? (
         <p id="pedido-mesa-dica" className="desk-assist__line">
           {HELP}
         </p>

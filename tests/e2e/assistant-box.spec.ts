@@ -105,6 +105,11 @@ test('the desktop bar under the header shows its help line on focus', async ({ p
   await box.focus();
   await expect(page.getByText(HELP, { exact: true })).toBeVisible();
   await expect(page.getByText(/Ctrl\+V/)).toHaveCount(0);
+  // Only while the bar is empty (AD-037).
+  await box.fill('Marcar');
+  await expect(page.getByText(HELP, { exact: true })).toHaveCount(0);
+  await box.fill('');
+  await expect(page.getByText(HELP, { exact: true })).toBeVisible();
   await page.getByRole('complementary', { name: 'Hoje' }).click({ position: { x: 5, y: 5 } });
   await expect(page.getByText(HELP, { exact: true })).toHaveCount(0);
 });

@@ -416,6 +416,7 @@
 
 .thread__alert svg {
   flex-shrink: 0;
+  margin-top: 5px;
 }
 
 .thread__alert-text {

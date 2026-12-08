@@ -76,10 +76,11 @@ test('a question shows its choices and the reply box', async ({ page }) => {
     );
   }
   await expect(replyBox(page)).toHaveAttribute('placeholder', 'Ou escreva a resposta');
-  await expect(replySend(page)).toBeDisabled();
-  await replyBox(page).fill('x');
+  // The arrow is active under a question (captures 06 and 24); an empty answer sends nothing.
   await expect(replySend(page)).toBeEnabled();
-  await replyBox(page).fill('');
+  await replySend(page).click();
+  await expect(panel.locator('.thread__mine')).toHaveText([`Você: ${WRITTEN}`]);
+  expect(turns.requests).toHaveLength(1);
 
   await choice(page, 'Odonto Centro').click();
   await expect(panel.locator('.thread__question').last()).toHaveText('Em qual dia?');
@@ -235,7 +236,35 @@ test('an unavailable assistant keeps the request and tries again', async ({ page
     await expect(panel.locator('.thread__question')).toHaveText('Em qual local?');
     await panel.getByRole('button', { name: 'Fechar' }).click();
   }
+
+  // A failed answer to a question is sent again as it was, transcript included.
+  const places = await placeIds(page);
+  turns.answer({ question: 'workplaceId', choices: places }, { status: 503 }, 'nothing');
+  await sendRequest(page, WRITTEN);
+  const panel = conversation(page);
+  await choice(page, 'Odonto Centro').click();
+  await expect(panel.locator('.thread__alert-title')).toHaveText(UNAVAILABLE);
+  const failed = turns.requests.at(-1);
+  expect(failed?.message).toEqual({ choice: places[1] });
+  expect(failed?.transcript).toHaveLength(2);
+  await panel.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(panel.locator('.thread__question').last()).toHaveText(
+    'Não encontrei um pedido de consulta nesta mensagem.',
+  );
+  expect(turns.requests.at(-1)).toEqual(failed);
+  await expect(panel.locator('.thread__mine')).toHaveText([
+    `Você: ${WRITTEN}`,
+    'Você: Odonto Centro',
+  ]);
 });
+
+/** The tenant's workplace ids, in creation order. */
+async function placeIds(page: Page): Promise<string[]> {
+  const list = (await (await page.request.get('/workplaces')).json()) as {
+    workplaces: { id: string }[];
+  };
+  return list.workplaces.map((w) => w.id);
+}
 
 test('a turn with no answer in 35 seconds is unavailable', async ({ page }) => {
   phoneOnly();
@@ -389,7 +418,12 @@ test('a new request from the desktop bar starts a new conversation', async ({ pa
 test('the conversation is announced and works with the keyboard', async ({ page }) => {
   const { who, pedro } = await assistantMonday(page);
   const ids = who.workplaces.map((w) => w.id);
-  await stubTurns(page, { question: 'workplaceId', choices: ids }, { status: 503 });
+  const turns = await stubTurns(
+    page,
+    { question: 'workplaceId', choices: ids },
+    { status: 503 },
+    { held: { status: 503 } },
+  );
   const announcer = page.getByTestId('announcer');
   await expect(announcer).toHaveAttribute('aria-live', 'polite');
 
@@ -423,6 +457,14 @@ test('the conversation is announced and works with the keyboard', async ({ page 
   }
   await expect(odonto).toBeFocused();
   await page.keyboard.press('Enter');
+  await expect(announcer).toHaveText(UNAVAILABLE);
+
+  // The same failure again is announced again.
+  const retry = conversation(page).getByRole('button', { name: 'Tentar de novo' });
+  await retry.focus();
+  await page.keyboard.press('Enter');
+  await expect(announcer).toHaveText('');
+  turns.release();
   await expect(announcer).toHaveText(UNAVAILABLE);
 
   // "×" by keyboard.

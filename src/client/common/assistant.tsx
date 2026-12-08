@@ -140,6 +140,8 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
       const id = turnId.current;
       const controller = new AbortController();
       inFlight.current = controller;
+      // Cleared at each turn, so an answer worded as the last one is announced again (AC 41).
+      setAnnouncement('');
       const result = await sendTurn(turn, controller.signal);
       const base = current.current;
       if (id !== turnId.current || base === null) {
