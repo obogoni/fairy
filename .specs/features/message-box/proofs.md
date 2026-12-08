@@ -1,9 +1,9 @@
 # message-box proofs
 
-**HEAD**: 83f15d7
+**HEAD**: f51a7c9
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 95 pass, 8 fail
+**Result**: 103 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -20,7 +20,7 @@
 | C4 | `run e2e / ✓ [desktop] › e2e/assistant-box.spec.ts › Enviar is enabled for 1 to 4,000 characters` | pass |
 | C5 | `browser - at 390 × 844 on the captures' Monday, copy the capture's message, tap the bar, "Colar mensagem", sav` | pass |
 | C5 | `run e2e / ✓ [phone] › e2e/assistant-box.spec.ts › Colar mensagem pastes the clipboard's text and marks it` | pass |
-| C6 | `browser - at 1440 × 900 on the captures' week, paste the capture's message into the bar, save captures/22-desk` | **diverges** (screens.md) |
+| C6 | `browser - at 1440 × 900 on the captures' week, paste the capture's message into the bar, save captures/22-desk` | pass |
 | C6 | `run e2e / ✓ [phone] › e2e/assistant-box.spec.ts › a keyboard paste into an empty box marks it, and emptying th` | pass |
 | C6 | `run e2e / ✓ [desktop] › e2e/assistant-box.spec.ts › a keyboard paste into an empty box marks it, and emptying ` | pass |
 | C7 | `run e2e / ✓ [phone] › e2e/assistant-box.spec.ts › Colar mensagem with nothing to read only focuses the box` | pass |
@@ -29,8 +29,8 @@
 | C8 | `run e2e / ✓ [phone] › e2e/assistant-box.spec.ts › Enviar sends the request and shows it while reading` | pass |
 | C8 | `run e2e / ✓ [desktop] › e2e/assistant-box.spec.ts › Enviar sends the request and shows it while reading` | pass |
 | C9 | `run e2e / ✓ [phone] › e2e/assistant-box.spec.ts › while a turn reads the reply box types but sends nothing` | pass |
-| C10 | `browser - at 390 × 844 on the captures' Monday, send "Marcar Pedro Martins quinta às 15h", answered by the wor` | **diverges** (screens.md) |
-| C10 | `browser - at 1440 × 900 on the captures' week, the same from the bar, save captures/24-desktop-pergunta.runnin` | **diverges** (screens.md) |
+| C10 | `browser - at 390 × 844 on the captures' Monday, send "Marcar Pedro Martins quinta às 15h", answered by the wor` | pass |
+| C10 | `browser - at 1440 × 900 on the captures' week, the same from the bar, save captures/24-desktop-pergunta.runnin` | pass |
 | C10 | `run unit / ✓ questionText words each of the five fields` | pass |
 | C10 | `run e2e / ✓ [phone] › e2e/assistant-turns.spec.ts › a question shows its choices and the reply box` | pass |
 | C10 | `run e2e / ✓ [desktop] › e2e/assistant-turns.spec.ts › a question shows its choices and the reply box` | pass |
@@ -65,7 +65,7 @@
 | C24 | `run e2e / ✓ [phone] › e2e/assistant-turns.spec.ts › nothing of the conversation is kept in storage or the addr` | pass |
 | C25 | `run int / ✓ origin does not change how another tenant's workplace is refused` | pass |
 | C26 | `browser - at 390 × 844 on the captures' Monday, type Fernanda Dias, today, 14:30, 60 min, Clínica Bela Vista i` | pass |
-| C26 | `browser - at 1440 × 900 on the captures' week, the same, save captures/27-desktop-substituir.running.png` | **diverges** (screens.md) |
+| C26 | `browser - at 1440 × 900 on the captures' week, the same, save captures/27-desktop-substituir.running.png` | pass |
 | C26 | `run unit / ✓ unsavedLine describes the draft in the summary format` | pass |
 | C26 | `run unit / ✓ startForm opens the proposal, the draft as left, or asks first` | pass |
 | C26 | `run e2e / ✓ [phone] › e2e/assistant-proposal.spec.ts › a typed draft in the tab asks before the proposal repla` | pass |
@@ -80,16 +80,16 @@
 | C30 | `run e2e / ✓ [desktop] › e2e/assistant-turns.spec.ts › nothing found offers another request and the form` | pass |
 | C31 | `run e2e / ✓ [phone] › e2e/assistant-turns.spec.ts › nothing found offers another request and the form` | pass |
 | C31 | `run e2e / ✓ [desktop] › e2e/assistant-turns.spec.ts › nothing found offers another request and the form` | pass |
-| C32 | `browser - at 390 × 844 on the captures' Monday, send "Marcar Pedro Martins quinta às 15h", answered 503, save ` | **diverges** (screens.md) |
-| C32 | `browser - at 1440 × 900 on the captures' week, the same from the bar, save captures/34-desktop-indisponivel.ru` | **diverges** (screens.md) |
+| C32 | `browser - at 390 × 844 on the captures' Monday, send "Marcar Pedro Martins quinta às 15h", answered 503, save ` | pass |
+| C32 | `browser - at 1440 × 900 on the captures' week, the same from the bar, save captures/34-desktop-indisponivel.ru` | pass |
 | C32 | `run unit / ✓ turnResult maps every answer to what the conversation shows` | pass |
 | C32 | `run e2e / ✓ [phone] › e2e/assistant-turns.spec.ts › an unavailable assistant keeps the request and tries again` | pass |
 | C32 | `run e2e / ✓ [desktop] › e2e/assistant-turns.spec.ts › an unavailable assistant keeps the request and tries aga` | pass |
 | C32 | `run e2e / ✓ [phone] › e2e/assistant-turns.spec.ts › a turn with no answer in 35 seconds is unavailable` | pass |
 | C33 | `run e2e / ✓ [phone] › e2e/assistant-turns.spec.ts › an unavailable assistant keeps the request and tries again` | pass |
 | C33 | `run e2e / ✓ [desktop] › e2e/assistant-turns.spec.ts › an unavailable assistant keeps the request and tries aga` | pass |
-| C34 | `browser - at 390 × 844 on the captures' Monday, send "Marcar Pedro Martins quinta às 15h", answered 429, save ` | **diverges** (screens.md) |
-| C34 | `browser - at 1440 × 900 on the captures' week, the same from the bar, save captures/35-desktop-limite.running.` | **diverges** (screens.md) |
+| C34 | `browser - at 390 × 844 on the captures' Monday, send "Marcar Pedro Martins quinta às 15h", answered 429, save ` | pass |
+| C34 | `browser - at 1440 × 900 on the captures' week, the same from the bar, save captures/35-desktop-limite.running.` | pass |
 | C34 | `run e2e / ✓ [phone] › e2e/assistant-turns.spec.ts › the daily cap keeps the request and offers the form only` | pass |
 | C34 | `run e2e / ✓ [desktop] › e2e/assistant-turns.spec.ts › the daily cap keeps the request and offers the form only` | pass |
 | C35 | `run e2e / ✓ [phone] › e2e/assistant-turns.spec.ts › a turn answered 401 signs out` | pass |
@@ -116,14 +116,14 @@
 `Run e2e` - exit 0
 
 ```
-  ✓  332 [desktop] › tests/e2e/workplace.spec.ts:425:1 › a failed setting goes back and says so (813ms)
+  ✓  332 [desktop] › tests/e2e/workplace.spec.ts:425:1 › a failed setting goes back and says so (805ms)
 
   70 skipped
   262 passed (2.9m)
  Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
- Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Waiting 
+ Container fairy-oidc-1 Waiting 
  Container fairy-oidc-1 Healthy 
  Container fairy-db-1 Healthy 
 $ nest build && vite build --config vite.config.mts
@@ -136,21 +136,21 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run unit` - exit 0
 
 ```
- ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval passes at 90% with no date rule broken, and names what broke the bar 1901ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 3385ms
- ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval writes the pass rate, failing ids and tokens to the job summary 68ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/ 44ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses common importing a slice 17ms
+ ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval passes at 90% with no date rule broken, and names what broke the bar 1804ms
+ ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval writes the pass rate, failing ids and tokens to the job summary 67ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 3568ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/ 38ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses common importing a slice 14ms
  ✓ |unit| tests/repo/client-layout.test.ts > the conventions state the slice rule and where query options live 1ms
  ✓ |unit| tests/repo/client-layout.test.ts > ADR 0017 records the slice rule and zod/mini, indexed and linked from the conventions 1ms
 
  Test Files  39 passed (39)
       Tests  165 passed (165)
-   Start at  17:30:25
-   Duration  4.58s (tests 54%, import 41%, worker 3%, transform 3%)
+   Start at  17:35:32
+   Duration  4.70s (tests 53%, import 40%, transform 3%, worker 3%)
 
-    Isolate  39 workers spawned · ~411ms startup each (spawn + environment, per file)
-             at least ~1.05s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  39 workers spawned · ~427ms startup each (spawn + environment, per file)
+             at least ~1.09s faster with isolate: false — reuses workers across files instead of one per file
 ```
 
 `Run int` - exit 0
@@ -162,13 +162,13 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 
  Test Files  18 passed (18)
       Tests  151 passed (151)
-   Start at  17:30:31
-   Duration  71.12s (tests 78%, import 22%)
+   Start at  17:35:38
+   Duration  70.86s (tests 78%, import 22%)
 
- Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
- Container fairy-db-1 Waiting 
+ Container fairy-oidc-1 Running 
  Container fairy-oidc-1 Waiting 
- Container fairy-oidc-1 Healthy 
- Container fairy-db-1 Healthy
+ Container fairy-db-1 Waiting 
+ Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Healthy
 ```
