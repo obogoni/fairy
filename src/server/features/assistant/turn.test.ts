@@ -1,0 +1,166 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FakeProvider, toolReply } from '../../test-support/fake-assistant-provider.js';
+import type { ProviderReply } from './claude.provider.js';
+import type { TurnContext } from './outcome.js';
+import { runTurn, TURN_BUDGET_MS, TurnFailure } from './turn.js';
+
+const A = '0193a1b2-0000-7000-8000-00000000000a';
+const context: TurnContext = {
+  today: '2026-12-10',
+  timeZone: 'America/Sao_Paulo',
+  defaultDurationMinutes: 45,
+  workplaces: [{ id: A, name: 'Odonto Centro' }],
+};
+const booking = {
+  type: 'proposal',
+  patientName: 'Pedro',
+  workplaceId: A,
+  localDate: '2026-12-11',
+  localStart: '15:00',
+  dateFrom: 'tomorrow',
+};
+
+function turn(provider: FakeProvider) {
+  return runTurn({
+    context,
+    transcript: [],
+    message: { text: 'marcar Pedro amanhã 15h' },
+    provider,
+  });
+}
+
+async function failure(promise: Promise<unknown>): Promise<TurnFailure> {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof TurnFailure) {
+      return error;
+    }
+    throw error;
+  }
+  throw new Error('the turn did not fail');
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('assistant turn', () => {
+  it('one corrective call follows an outcome that does not parse, then the turn fails', async () => {
+    // Fails once, then parses: one corrective call carrying the first answer and an error result.
+    const once = new FakeProvider(
+      toolReply({ type: 'proposal', durationMinutes: 'sessenta' }),
+      toolReply(booking),
+    );
+    const result = await turn(once);
+    expect(result.outcome).toMatchObject({ type: 'proposal' });
+    expect(result).toMatchObject({ providerCalls: 2, inputTokens: 200, outputTokens: 40 });
+    const second = once.requests[1];
+    expect(second?.messages.at(-2)).toMatchObject({ role: 'assistant' });
+    expect(second?.messages.at(-1)).toMatchObject({
+      role: 'user',
+      content: [{ type: 'tool_result', tool_use_id: 'toolu_test', is_error: true }],
+    });
+
+    // Fails twice: no third call.
+    const twice = new FakeProvider(toolReply({ type: 'maybe' }));
+    const error = await failure(turn(twice));
+    expect(error.reason).toBe('unparsed');
+    expect(twice.requests).toHaveLength(2);
+    expect(error.usage.providerCalls).toBe(2);
+
+    // No tool call at all is an outcome that does not parse.
+    const text: ProviderReply = {
+      stop_reason: 'end_turn',
+      content: [{ type: 'text', text: 'Olá!', citations: null }],
+      usage: { input_tokens: 10, output_tokens: 2 },
+    };
+    const silent = new FakeProvider(text);
+    expect((await failure(turn(silent))).reason).toBe('unparsed');
+    expect(silent.requests).toHaveLength(2);
+    expect(silent.requests[1]?.messages.at(-1)).toMatchObject({ role: 'user' });
+
+    // A refusal ends the turn at once, with no corrective call.
+    const refusal = new FakeProvider({ ...toolReply(booking), stop_reason: 'refusal' });
+    expect((await failure(turn(refusal))).reason).toBe('refusal');
+    expect(refusal.requests).toHaveLength(1);
+
+    // A provider error ends it too.
+    const broken = new FakeProvider(new Error('overloaded'));
+    expect((await failure(turn(broken))).reason).toBe('provider_error');
+  });
+
+  it('the turn ends at 30 s, retries and the corrective call included', async () => {
+    expect(TURN_BUDGET_MS).toBe(30_000);
+    vi.useFakeTimers();
+
+    // A provider that never answers and ignores the signal.
+    let signal: AbortSignal | undefined;
+    let timeout: number | undefined;
+    const silent = {
+      create: (
+        _: Anthropic.MessageCreateParamsNonStreaming,
+        options: { signal: AbortSignal; timeout: number },
+      ) => {
+        signal = options.signal;
+        timeout = options.timeout;
+        return new Promise<ProviderReply>(() => undefined);
+      },
+    };
+    let settled: unknown = 'pending';
+    const pending = runTurn({
+      context,
+      transcript: [],
+      message: { text: 'oi' },
+      provider: silent,
+    }).then(
+      () => (settled = 'answered'),
+      (error: unknown) => (settled = error),
+    );
+    expect(timeout).toBe(30_000);
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(settled).toBe('pending');
+    expect(signal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+    expect(settled).toBeInstanceOf(TurnFailure);
+    expect((settled as TurnFailure).reason).toBe('timeout');
+    expect(signal?.aborted).toBe(true);
+
+    // The corrective call gets only what is left of the budget, and the budget still ends it.
+    let calls = 0;
+    const timeouts: number[] = [];
+    const slow = {
+      create: (_: Anthropic.MessageCreateParamsNonStreaming, options: { timeout: number }) => {
+        calls += 1;
+        timeouts.push(options.timeout);
+        if (calls === 1) {
+          return new Promise<ProviderReply>((resolve) =>
+            setTimeout(() => {
+              resolve(toolReply({ type: 'maybe' }));
+            }, 20_000),
+          );
+        }
+        return new Promise<ProviderReply>(() => undefined);
+      },
+    };
+    let ended: unknown = 'pending';
+    const second = runTurn({
+      context,
+      transcript: [],
+      message: { text: 'oi' },
+      provider: slow,
+    }).then(
+      () => (ended = 'answered'),
+      (error: unknown) => (ended = error),
+    );
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(timeouts).toEqual([30_000, 10_000]);
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(ended).toBe('pending');
+    await vi.advanceTimersByTimeAsync(1);
+    await second;
+    expect((ended as TurnFailure).reason).toBe('timeout');
+  });
+});

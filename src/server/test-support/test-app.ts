@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import { MeterProvider } from '@opentelemetry/sdk-metrics';
 import { AppModule } from '../app.module.js';
 import type { Clock } from '../common/clock.js';
+import type { AssistantProvider } from '../features/assistant/claude.provider.js';
 import type { AppConfig } from '../config/config.js';
 import { configureApp } from '../configure-app.js';
 
@@ -29,6 +30,7 @@ export async function createTestApp(
   extraControllers: Type[] = [],
   meterProvider = new MeterProvider(),
   clock?: Clock,
+  assistantProvider?: AssistantProvider,
 ): Promise<TestApp> {
   const lines: string[] = [];
   const options = {
@@ -46,6 +48,7 @@ export async function createTestApp(
     logDestination: { write: (line: string) => void lines.push(line) },
     meterProvider,
     ...(clock === undefined ? {} : { clock }),
+    ...(assistantProvider === undefined ? {} : { assistantProvider }),
   };
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule.register(options)],
