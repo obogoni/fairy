@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Compartilhar sem estar conectado</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4B36B8}a:hover{color:#2A1E5C}
+textarea::placeholder,input::placeholder{color:#6E6893}
+@keyframes pisca{0%,100%{opacity:.25}50%{opacity:1}}
+.ponto{display:inline-block;width:8px;height:8px;border-radius:4px;background:#7C5CFF;animation:pisca 1.2s infinite}
+.ponto+.ponto{animation-delay:.2s}.ponto+.ponto+.ponto{animation-delay:.4s}
+@media (prefers-reduced-motion: reduce){.ponto{animation:none;opacity:.6}}
+</style>
+</helmet>
+<main style="width: 390px; height: 844px; box-sizing: border-box; padding: 56px 28px 40px; background: #F7F4FF; font-family: Nunito, sans-serif; color: #2A1E5C; display: flex; flex-direction: column; justify-content: space-between">
+  <div role="status" style="display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 20px; background: #ECE6FF">
+    <span style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 16px; background: #2A1E5C; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4Z" fill="#FFC94A"></path></svg></span>
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <p style="margin: 0; font-size: 16px; font-weight: 700">Entre para usar a mensagem compartilhada</p>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #4A4370">Depois de entrar, compartilhe a mensagem de novo pelo WhatsApp. Por segurança, ela não fica guardada.</p>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 24px; text-align: center">
+    <svg width="88" height="88" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M16 10C10 10 8 16 8 22C8 30 12 34 14 42C16 50 18 56 22 56C26 56 26 46 28 42C29 40 31 38 32 38C33 38 35 40 36 42C38 46 38 56 42 56C46 56 48 50 50 42C52 34 56 30 56 22C56 16 54 10 48 10C42 10 38 14 32 14C26 14 22 10 16 10Z" fill="#7C5CFF"></path>
+      <path d="M53 1L55 6.5L60.5 8.5L55 10.5L53 16L51 10.5L45.5 8.5L51 6.5Z" fill="#FFC94A"></path>
+    </svg>
+    <h1 style="margin: 0; font-family: Fredoka, sans-serif; font-size: 56px; font-weight: 700; letter-spacing: -0.02em; line-height: 1">siso</h1>
+    <p style="margin: 0; font-size: 18px; line-height: 1.4; color: #5B5480; max-width: 280px">Sua agenda de todos os consultórios, num lugar só.</p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <a href="AssistHoje.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 56px; border-radius: 28px; background: #FFFFFF; border: 1.5px solid #D9D2F2; color: #2A1E5C; font-size: 17px; font-weight: 700; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3Z" fill="#4285F4"></path><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z" fill="#34A853"></path><path d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z" fill="#FBBC05"></path><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6Z" fill="#EA4335"></path></svg>
+      Entrar com Google
+    </a>
+    <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5B5480; text-align: center">O Siso é só para convidados. Entre com o e-mail que recebeu o convite.</p>  </div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
