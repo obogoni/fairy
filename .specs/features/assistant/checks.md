@@ -185,6 +185,6 @@ Proof: walk - after the deploy, sign in on fairy.obogoni.dev, send the turn from
 ## Handoff
 
 - **Settled mid-build:** none
-- **Dispatched:** none
+- **Dispatched:** Verifier (fresh sub-agent), 2026-12-08, at b50b36f, over 11c6190^..b50b36f; no screens sub-agent (no criterion cites a capture)
 - **Boundary:** none closed
 - **Abandoned:** none
