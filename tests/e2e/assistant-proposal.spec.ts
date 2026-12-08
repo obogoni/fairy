@@ -138,6 +138,10 @@ test('after the hand-off the conversation offers Abrir consulta', async ({ page 
   await bar(page).click();
   await requestBox(page).fill('Marcar quinta às 15h no Odonto Centro');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+  // While a turn reads the reply box sends nothing (AC 9): answer once the question is there.
+  await expect(conversation(page).locator('.thread__question')).toHaveText(
+    'Qual o nome do paciente?',
+  );
   await replyBox(page).fill('Pedro Martins');
   await replyBox(page).press('Enter');
   await expect(page).toHaveURL(/\/agendar$/);
