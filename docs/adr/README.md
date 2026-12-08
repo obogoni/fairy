@@ -48,3 +48,4 @@ Product and architecture decisions D1 to D10 live in [the first version's design
 | [0016](0016-tlc-skills-with-a-thin-fairy-layer.md) | Tech Leads Club skills, with a thin Fairy layer | Accepted |
 | [0017](0017-client-slices-apart-and-zod-mini.md) | Client slices kept apart by lint, and `zod/mini` in shared schemas | Accepted |
 | [0018](0018-a-database-per-worktree.md) | A database per worktree, made by `pnpm worktree` | Accepted |
+| [0019](0019-skip-heavy-ci-gates-on-docs-only-pull-requests.md) | Skip the heavy CI gates on docs-only pull requests | Accepted |

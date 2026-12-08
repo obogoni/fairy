@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 50,
+  "next_id": 53,
   "lessons": [
     {
       "id": "L-001",
@@ -886,6 +886,60 @@
       ],
       "created": "2026-12-07T11:16:01Z",
       "last_seen": "2026-12-07T11:16:01Z"
+    },
+    {
+      "id": "L-050",
+      "key": "ac_gap::before letting ci skip a gate for some paths grep every test that gate runs for those paths a skipped gate must read none of them",
+      "text": "Before letting CI skip a gate for some paths, grep every test that gate runs for those paths: a skipped gate must read none of them.",
+      "signal": "ac_gap",
+      "scope": "ci",
+      "status": "candidate",
+      "features": [
+        "ci-scope"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "tests/e2e/install.spec.ts:47 (ci)"
+      ],
+      "created": "2026-12-08T01:23:41Z",
+      "last_seen": "2026-12-08T01:23:41Z"
+    },
+    {
+      "id": "L-051",
+      "key": "weak_test::a claim about the order of gates needs the order of steps inside each job asserted not only the order between jobs",
+      "text": "A claim about the order of gates needs the order of steps inside each job asserted, not only the order between jobs.",
+      "signal": "weak_test",
+      "scope": "ci",
+      "status": "candidate",
+      "features": [
+        "ci-scope"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C12 (ci)"
+      ],
+      "created": "2026-12-08T01:23:41Z",
+      "last_seen": "2026-12-08T01:23:41Z"
+    },
+    {
+      "id": "L-052",
+      "key": "weak_test::a guard that greps source for a path must also match the path built from pieces such as join docs not only the literal with a slash",
+      "text": "A guard that greps source for a path must also match the path built from pieces, such as join('docs', ...), not only the literal with a slash.",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "ci-scope"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C15 (tests)"
+      ],
+      "created": "2026-12-08T01:23:41Z",
+      "last_seen": "2026-12-08T01:23:41Z"
     }
   ]
 }

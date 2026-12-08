@@ -308,6 +308,24 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: scripts/worktree.mts (scripts)
 - last seen: 2026-12-07T11:16:01Z
 
+### L-050 - Before letting CI skip a gate for some paths, grep every test that gate runs for those paths: a skipped gate must read none of them.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `ci` · harmful: 0
+- features: ci-scope
+- evidence: tests/e2e/install.spec.ts:47 (ci)
+- last seen: 2026-12-08T01:23:41Z
+
+### L-051 - A claim about the order of gates needs the order of steps inside each job asserted, not only the order between jobs.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `ci` · harmful: 0
+- features: ci-scope
+- evidence: C12 (ci)
+- last seen: 2026-12-08T01:23:41Z
+
+### L-052 - A guard that greps source for a path must also match the path built from pieces, such as join('docs', ...), not only the literal with a slash.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: ci-scope
+- evidence: C15 (tests)
+- last seen: 2026-12-08T01:23:41Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

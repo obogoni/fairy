@@ -43,8 +43,9 @@ test('the manifest and its icons are served as door 1 says', async ({ page }) =>
     expect(served.headers()['content-type']).toBe('image/png');
     const bytes = await served.body();
     expect(pngSize(bytes)).toEqual({ width: icon.size, height: icon.size });
-    // The design's own file, byte for byte.
-    expect(bytes.equals(readFileSync(`docs/design/agenda-screens/icons/${icon.file}`))).toBe(true);
+    // The source's file, byte for byte; tests/repo/agenda-slice.test.ts holds it to the design's.
+    // Not the design's file here: docs-only pull requests skip this gate (ADR 0019).
+    expect(bytes.equals(readFileSync(`src/client/public/assets/app/${icon.file}`))).toBe(true);
   }
 });
 
