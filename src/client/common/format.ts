@@ -83,7 +83,16 @@ export function timeRange(start: string, minutes: number): string {
   return `${start} – ${endTime(start, minutes)}`;
 }
 
-/** The line above "Salvar": "Hoje, 14:30 – 15:30 · Clínica Bela Vista", or null until it can say it. */
+/** "Quinta, 3 dez": the booking form's summary names a day that is neither today nor tomorrow. */
+export function bookingDay(day: string): string {
+  const [, month, date] = day.split('-').map(Number);
+  return `${WEEKDAYS[weekday(day)] ?? ''}, ${String(date)} ${MONTHS_SHORT[(month ?? 1) - 1] ?? ''}`;
+}
+
+/**
+ * The line above "Salvar": "Hoje, 14:30 – 15:30 · Clínica Bela Vista" or "Quinta, 3 dez · 15:00 –
+ * 16:00 · Odonto Centro" (capture 08), or null until it can say it.
+ */
 export function summaryLine(input: {
   day: string;
   today: string;
@@ -94,7 +103,9 @@ export function summaryLine(input: {
   if (input.start === '' || input.workplace === undefined) {
     return null;
   }
-  return `${formDay(input.day, input.today)}, ${timeRange(input.start, input.minutes)} · ${input.workplace}`;
+  const label = dayLabel(input.day, input.today);
+  const day = label === 'Hoje' || label === 'Amanhã' ? `${label},` : `${bookingDay(input.day)} ·`;
+  return `${day} ${timeRange(input.start, input.minutes)} · ${input.workplace}`;
 }
 
 /** A stored phone shown as typed in Brazil: (11) 98765-4321 or (11) 3456-7890. */
@@ -105,7 +116,10 @@ export function formatPhone(digits: string): string {
   return `(${area}) ${number.slice(0, split)}-${number.slice(split)}`;
 }
 
-/** "Ter, 1 dez": the edit form's chip for a day that is neither today nor tomorrow (capture 14). */
+/**
+ * "Ter, 1 dez": the booking and edit forms' chip for a day that is neither today nor tomorrow
+ * (captures 08 and 14).
+ */
 export function editDay(day: string): string {
   const [, month, date] = day.split('-').map(Number);
   return `${WEEKDAYS_SHORT[weekday(day)] ?? ''}, ${String(date)} ${MONTHS_SHORT[(month ?? 1) - 1] ?? ''}`;

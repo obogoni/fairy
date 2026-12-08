@@ -6,7 +6,7 @@ import { todayIn } from '../../../shared/local-date.js';
 import './appointment.css';
 import type { Workplace } from '../../../shared/workplace.js';
 import { APPOINTMENTS_KEY } from '../../common/appointments.js';
-import { shortDate, summaryLine } from '../../common/format.js';
+import { editDay, summaryLine } from '../../common/format.js';
 import { agendaPath, editPath, originOf } from '../../common/paths.js';
 import { LoadState } from '../../common/reads.js';
 import { sessionQuery } from '../../common/session.js';
@@ -177,7 +177,7 @@ function BookingForm({
         errors={errors}
         today={today}
         places={active}
-        otherDay={shortDate}
+        otherDay={editDay}
         onChange={change}
       />
     </FormShell>

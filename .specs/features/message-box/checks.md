@@ -252,7 +252,7 @@ Proof: run e2e | ✓ [desktop] › e2e/assistant-box.spec.ts › the bar shows o
 
 ## Handoff
 
-- **Settled mid-build:** none
+- **Settled mid-build:** 2026-12-08, asked whether Nova consulta shows captures 08/26's four day chips; user chose "Keep 3 chips (Recommended)" (AD-036, plan `## Differences from the source`)
 - **Dispatched:** none
 - **Boundary:** none closed
 - **Abandoned:** none

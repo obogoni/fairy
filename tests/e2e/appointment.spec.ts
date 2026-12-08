@@ -163,14 +163,14 @@ test('Outro dia picks any date and the chip shows it', async ({ page }) => {
   await page.getByRole('button', { name: 'Outro dia…' }).click();
   const date = page.getByLabel('Data da consulta');
   await date.fill('2026-12-10');
-  await expect(page.getByRole('button', { name: 'Qui, 10/12' })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'Qui, 10 dez' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
   await expect(page.getByRole('button', { name: 'Hoje' })).toHaveAttribute('aria-pressed', 'false');
 
   await date.fill('2025-03-04');
-  await expect(page.getByRole('button', { name: 'Ter, 04/03' })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'Ter, 4 mar' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );

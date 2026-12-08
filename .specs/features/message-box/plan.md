@@ -213,6 +213,7 @@ A proposal arriving while the tab holds another typed booking asks before replac
 | "Anexar print" (03), "Print" (04), the image button on the phone bar, the desktop bar and the reply box, and "ou um print com Ctrl+V" in the desktop help line | nothing until Screenshots (#44) | y - AD-033 |
 | the design's contract: `POST /appointments` and `PATCH /appointments/{id}` gain `origin` | `POST` only; `PATCH` in Move and cancel (#43) | y - AD-035 |
 | "Fernanda Dias, hoje às 14:30, na Clínica Bela Vista. O que fazer com ela?" (09, 27) | "Fernanda Dias · Hoje, 14:30 – 15:30 · Clínica Bela Vista. O que fazer com ela?", dropping what the draft lacks; "Consulta sem nome" and "Continuar com ela" without a patient | y - AD-034 |
+| four day chips, the chosen day "Qui, 3 dez" beside "Outro dia…" (08, 26) | three: the third chip reads the chosen day in place of "Outro dia…" and reopens the picker, as today and as the edit form | y - AD-036 |
 
 ## Sources
 

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import {
+  bookingDay,
   changeLine,
   dayLabel,
   editDay,
@@ -35,7 +36,7 @@ it('summaryLine shows day, time range and place', () => {
     'Hoje, 23:30 – 01:00 · Clínica Bela Vista',
   );
   expect(summaryLine({ ...base, day: '2026-12-10', start: '14:30', minutes: 60 })).toBe(
-    'Qui, 10/12, 14:30 – 15:30 · Clínica Bela Vista',
+    'Quinta, 10 dez · 14:30 – 15:30 · Clínica Bela Vista',
   );
   expect(summaryLine({ ...base, start: '', minutes: 60 })).toBeNull();
   expect(summaryLine({ ...base, start: '14:30', minutes: 60, workplace: undefined })).toBeNull();
@@ -75,4 +76,19 @@ it('changeLine says what moved, and nothing when only the name or the length cha
     changeLine(stored, { ...stored, start: '', day: '2026-12-01' }, 'Odonto Centro'),
   ).toBeNull();
   expect(changeLine(stored, { ...stored, workplaceId: null }, undefined)).toBeNull();
+});
+
+it('the booking form names other days by weekday, date and month', () => {
+  const today = '2026-11-30';
+  const line = (day: string) =>
+    summaryLine({ day, today, start: '15:00', minutes: 60, workplace: 'Odonto Centro' });
+  // The day pill: AppointmentFields shows "Hoje" and "Amanhã" itself, and editDay for the rest.
+  expect(editDay('2026-12-03')).toBe('Qui, 3 dez');
+  expect(editDay('2027-01-01')).toBe('Sex, 1 jan');
+  expect(bookingDay('2026-12-03')).toBe('Quinta, 3 dez');
+  expect(bookingDay('2027-01-01')).toBe('Sexta, 1 jan');
+  expect(line('2026-12-03')).toBe('Quinta, 3 dez · 15:00 – 16:00 · Odonto Centro');
+  expect(line('2026-11-30')).toBe('Hoje, 15:00 – 16:00 · Odonto Centro');
+  expect(line('2026-12-01')).toBe('Amanhã, 15:00 – 16:00 · Odonto Centro');
+  expect(line('2027-01-01')).toBe('Sexta, 1 jan · 15:00 – 16:00 · Odonto Centro');
 });
