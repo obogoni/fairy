@@ -1,6 +1,6 @@
 # message-box proofs
 
-**HEAD**: f51a7c9
+**HEAD**: 639caec
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 103 pass, 0 fail
@@ -116,16 +116,16 @@
 `Run e2e` - exit 0
 
 ```
-  ✓  332 [desktop] › tests/e2e/workplace.spec.ts:425:1 › a failed setting goes back and says so (805ms)
+  ✓  332 [desktop] › tests/e2e/workplace.spec.ts:425:1 › a failed setting goes back and says so (789ms)
 
   70 skipped
   262 passed (2.9m)
  Container fairy-oidc-1 Running 
  Container fairy-db-1 Running 
- Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
- Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Waiting 
  Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Healthy 
 $ nest build && vite build --config vite.config.mts
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (scripts/worktree-env.ts:3:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -136,9 +136,9 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 `Run unit` - exit 0
 
 ```
- ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval passes at 90% with no date rule broken, and names what broke the bar 1804ms
- ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval writes the pass rate, failing ids and tokens to the job summary 67ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 3568ms
+ ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval passes at 90% with no date rule broken, and names what broke the bar 1947ms
+ ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval writes the pass rate, failing ids and tokens to the job summary 70ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 3501ms
  ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/ 38ms
  ✓ |unit| tests/repo/client-layout.test.ts > lint refuses common importing a slice 14ms
  ✓ |unit| tests/repo/client-layout.test.ts > the conventions state the slice rule and where query options live 1ms
@@ -146,11 +146,11 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 
  Test Files  39 passed (39)
       Tests  165 passed (165)
-   Start at  17:35:32
-   Duration  4.70s (tests 53%, import 40%, transform 3%, worker 3%)
+   Start at  17:40:45
+   Duration  4.61s (tests 54%, import 40%, transform 3%, worker 3%)
 
-    Isolate  39 workers spawned · ~427ms startup each (spawn + environment, per file)
-             at least ~1.09s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  39 workers spawned · ~400ms startup each (spawn + environment, per file)
+             at least ~1.02s faster with isolate: false — reuses workers across files instead of one per file
 ```
 
 `Run int` - exit 0
@@ -162,13 +162,13 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 
  Test Files  18 passed (18)
       Tests  151 passed (151)
-   Start at  17:35:38
-   Duration  70.86s (tests 78%, import 22%)
+   Start at  17:40:50
+   Duration  70.93s (tests 78%, import 21%)
 
  Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
  Container fairy-oidc-1 Waiting 
  Container fairy-db-1 Waiting 
- Container fairy-db-1 Healthy 
- Container fairy-oidc-1 Healthy
+ Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Healthy
 ```
