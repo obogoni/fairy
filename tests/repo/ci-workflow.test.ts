@@ -3,11 +3,17 @@ import { expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 interface Step {
+  id?: string;
   name?: string;
+  if?: string;
   run?: string;
 }
 interface Job {
+  name: string;
+  if?: string;
   needs?: string | string[];
+  outputs?: Record<string, string>;
+  services?: Record<string, { image: string }>;
   steps: Step[];
 }
 interface Workflow {
@@ -25,6 +31,14 @@ function jobRunning(command: string): string {
   }
   throw new Error(`No job runs: ${command}`);
 }
+
+function stepRunning(command: string): Step {
+  const step = workflow.jobs[jobRunning(command)]?.steps.find((s) => s.run?.includes(command));
+  if (!step) throw new Error(`No step runs: ${command}`);
+  return step;
+}
+
+const notDocsOnly = "needs.checks.outputs.docs-only != 'true'";
 
 function needs(job: string): string[] {
   const value = workflow.jobs[job]?.needs ?? [];
@@ -58,4 +72,70 @@ it('ci workflow runs the eight gates on pull requests', () => {
   }
   expect(after(gates.e2e, gates.build)).toBe(true);
   expect(after(gates.e2e, gates.integration)).toBe(true);
+});
+
+it('the checks job decides the scope on pull requests only', () => {
+  const checks = workflow.jobs.checks;
+  const step = stepRunning('scripts/ci-scope.sh');
+  expect(jobRunning('scripts/ci-scope.sh')).toBe('checks');
+  expect(step.run).toBe('scripts/ci-scope.sh "origin/${{ github.base_ref }}"');
+  expect(step.if).toBe("github.event_name == 'pull_request'");
+  expect(step.id).toBe('scope');
+  expect(checks?.outputs?.['docs-only']).toBe('${{ steps.scope.outputs.docs-only }}');
+});
+
+it('build and end to end skip on docs-only pull requests', () => {
+  for (const job of [jobRunning('pnpm build'), jobRunning('playwright test')]) {
+    expect(workflow.jobs[job]?.if, job).toBe(notDocsOnly);
+    expect(needs(job), job).toContain('checks');
+  }
+});
+
+it('the test job runs only unit tests on docs-only pull requests', () => {
+  const unit = stepRunning('pnpm test:unit');
+  const integration = stepRunning('pnpm test:int');
+  const schema = stepRunning('scripts/check-schema-sync.sh');
+  expect(unit.if).toBeUndefined();
+  expect(unit.run).not.toContain('pnpm test:int');
+  expect(integration.if).toBe(notDocsOnly);
+  expect(schema.if).toBe(notDocsOnly);
+  expect(jobRunning('pnpm test:unit')).toBe(jobRunning('pnpm test:int'));
+  expect(workflow.jobs[jobRunning('pnpm test:int')]?.if).toBeUndefined();
+
+  const services = workflow.jobs[jobRunning('pnpm test:int')]?.services ?? {};
+  expect(services.postgres?.image).toBe(`\${{ ${notDocsOnly} && 'postgres:19' || '' }}`);
+  expect(services.oidc?.image).toBe(
+    `\${{ ${notDocsOnly} && 'ghcr.io/navikt/mock-oauth2-server:7.0.2' || '' }}`,
+  );
+});
+
+it('job names match the required checks', () => {
+  expect(Object.values(workflow.jobs).map((job) => job.name)).toEqual([
+    'Install, format, lint, types, migrations',
+    'Unit and integration tests, schema in sync',
+    'Build',
+    'End to end, phone and desktop',
+  ]);
+});
+
+it('adr 0019 records the docs-only scope', () => {
+  const adr = readFileSync(
+    'docs/adr/0019-skip-heavy-ci-gates-on-docs-only-pull-requests.md',
+    'utf8',
+  );
+  expect(adr).toContain('- **Status:** Accepted');
+  expect(readFileSync('docs/adr/README.md', 'utf8')).toMatch(
+    /\| \[0019\]\(0019-skip-heavy-ci-gates-on-docs-only-pull-requests\.md\) \| .+ \| Accepted \|/,
+  );
+});
+
+it('tests-and-ci names the gates a docs-only pull request runs', () => {
+  const doc = readFileSync('docs/conventions/tests-and-ci.md', 'utf8');
+  expect(doc).toContain('../adr/0019-skip-heavy-ci-gates-on-docs-only-pull-requests.md');
+  const section = doc.slice(doc.indexOf('## Docs-only pull requests'));
+  for (const place of ['`*.md`', '`docs/`', '`.design/`', '`.specs/`']) {
+    expect(section).toContain(place);
+  }
+  expect(section).toMatch(/runs gates 1 to 4 and the unit tests/);
+  expect(section).toMatch(/skips the integration tests, gate 6, gate 7 and gate 8/);
 });

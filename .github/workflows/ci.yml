@@ -1,4 +1,6 @@
 # The eight CI gates (tests-and-ci.md). Every pull request must pass all of them.
+# A docs-only pull request skips the gates docs cannot break (ADR 0019): the jobs still run and
+# report, because protect-main requires each of them by name, and a skipped job counts as passed.
 name: CI
 
 on:
@@ -20,6 +22,9 @@ jobs:
   checks:
     name: Install, format, lint, types, migrations
     runs-on: ubuntu-latest
+    outputs:
+      # Empty on a push, so every job that checks `!= 'true'` runs.
+      docs-only: ${{ steps.scope.outputs.docs-only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,14 +43,19 @@ jobs:
       - name: 'Gate 4: existing migrations untouched'
         if: github.event_name == 'pull_request'
         run: scripts/check-migrations-untouched.sh "origin/${{ github.base_ref }}"
+      - name: 'Scope: is this pull request docs-only?'
+        id: scope
+        if: github.event_name == 'pull_request'
+        run: scripts/ci-scope.sh "origin/${{ github.base_ref }}"
 
   test:
     name: Unit and integration tests, schema in sync
     needs: checks
     runs-on: ubuntu-latest
+    # An empty image starts no container: a docs-only pull request runs no database tests.
     services:
       postgres:
-        image: postgres:19
+        image: ${{ needs.checks.outputs.docs-only != 'true' && 'postgres:19' || '' }}
         env:
           POSTGRES_PASSWORD: postgres
         ports:
@@ -57,7 +67,7 @@ jobs:
           --health-retries 30
       # The mock OIDC issuer standing in for Google, as in compose.yaml.
       oidc:
-        image: ghcr.io/navikt/mock-oauth2-server:7.0.2
+        image: ${{ needs.checks.outputs.docs-only != 'true' && 'ghcr.io/navikt/mock-oauth2-server:7.0.2' || '' }}
         env:
           SERVER_PORT: '8090'
           JSON_CONFIG: '{"interactiveLogin":true}'
@@ -80,9 +90,13 @@ jobs:
         run: |
           echo "TEST_FAIRY_APP_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
           echo "TEST_FAIRY_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
-      - name: 'Gate 5: unit and integration tests'
-        run: pnpm test:unit --reporter=verbose && pnpm test:int --reporter=verbose
+      - name: 'Gate 5: unit tests'
+        run: pnpm test:unit --reporter=verbose
+      - name: 'Gate 5: integration tests'
+        if: needs.checks.outputs.docs-only != 'true'
+        run: pnpm test:int --reporter=verbose
       - name: 'Gate 6: generated schema in sync'
+        if: needs.checks.outputs.docs-only != 'true'
         env:
           DATABASE_OWNER_URL: postgres://postgres:postgres@localhost:5432/fairy_schema?sslmode=disable
         run: pnpm db:migrate && scripts/check-schema-sync.sh
@@ -90,6 +104,7 @@ jobs:
   build:
     name: Build
     needs: checks
+    if: needs.checks.outputs.docs-only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -109,7 +124,8 @@ jobs:
 
   e2e:
     name: End to end, phone and desktop
-    needs: [build, test]
+    needs: [checks, build, test]
+    if: needs.checks.outputs.docs-only != 'true'
     runs-on: ubuntu-latest
     services:
       postgres:

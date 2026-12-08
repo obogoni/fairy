@@ -1,6 +1,6 @@
 # Tests and CI gates
 
-Why: D2, D4, D10, [ADR 0002](../adr/0002-nestjs-for-the-api.md).
+Why: D2, D4, D10, [ADR 0002](../adr/0002-nestjs-for-the-api.md), [ADR 0019](../adr/0019-skip-heavy-ci-gates-on-docs-only-pull-requests.md).
 
 ## Levels
 
@@ -28,3 +28,9 @@ Why: D2, D4, D10, [ADR 0002](../adr/0002-nestjs-for-the-api.md).
 6. `pnpm db:migrate`, `pnpm db:pull`, then `git diff --exit-code src/server/db/generated`
 7. Client and server build
 8. Playwright against the build, at both widths
+
+## Docs-only pull requests
+
+A pull request is docs-only when every file it changes is a `*.md` file anywhere, or is under `docs/`, `.design/` or `.specs/` ([ADR 0019](../adr/0019-skip-heavy-ci-gates-on-docs-only-pull-requests.md)). `scripts/ci-scope.sh` decides it. A docs-only pull request runs gates 1 to 4 and the unit tests, which read docs, and skips the integration tests, gate 6, gate 7 and gate 8. The skipped jobs report as skipped, which the required checks accept.
+
+Any other pull request, docs included or not, and every push to `main`, runs all eight gates. A new folder of docs is not docs-only until it is added to the script and here.
