@@ -317,7 +317,7 @@ Metrics: turns by outcome, turn duration, proposals by kind. No attribute holds 
 
 **Contract**
 
-`POST /appointments` and `PATCH /appointments/{id}` gain an optional `origin` `{ kind: 'assistant', edited }`. It feeds a new saved-appointments counter and is never stored.
+`POST /appointments` gains an optional `origin` `{ kind: 'assistant', edited }`. It feeds a new saved-appointments counter, `fairy.appointment.bookings`, and is never stored. `PATCH /appointments/{id}` gains it in [Move and cancel](#move-and-cancel), with its first caller (AD-035).
 
 **Needs design**
 
@@ -343,7 +343,7 @@ Metrics: turns by outcome, turn duration, proposals by kind. No attribute holds 
 
 **Contract**
 
-The turn's outcome gains `kind: 'move'` and `kind: 'cancel'`, with the appointment's id. The assistant gains a tool that searches the tenant's appointments by name.
+The turn's outcome gains `kind: 'move'` and `kind: 'cancel'`, with the appointment's id. The assistant gains a tool that searches the tenant's appointments by name. `PATCH /appointments/{id}` gains the optional `origin` `{ kind: 'assistant', edited }` that Message box added to `POST /appointments` (AD-035).
 
 **Open — defaults taken**
 
