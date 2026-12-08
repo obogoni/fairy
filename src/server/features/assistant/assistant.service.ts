@@ -1,10 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import type {
-  AssistantTurnRequest,
-  AssistantTurnResponse,
-  TranscriptEntry,
-} from '../../../shared/assistant.js';
+import type { AssistantTurnRequest, AssistantTurnResponse } from '../../../shared/assistant.js';
 import { todayIn } from '../../../shared/local-date.js';
 import { settingsSchema } from '../../../shared/settings.js';
 import { type Clock, CLOCK } from '../../common/clock.js';
@@ -16,7 +12,7 @@ import { AssistantMetrics, type TurnOutcome } from './assistant.metrics.js';
 import { ASSISTANT_PROVIDER, type AssistantProvider } from './claude.provider.js';
 import type { TurnContext } from './outcome.js';
 import { TurnCap } from './turn-cap.js';
-import { runTurn, TurnFailure, type TurnUsage } from './turn.js';
+import { nextTranscript, runTurn, TurnFailure, type TurnUsage } from './turn.js';
 
 const NO_USAGE: TurnUsage = { providerCalls: 0, inputTokens: 0, outputTokens: 0 };
 
@@ -101,16 +97,6 @@ export class AssistantService {
     }
     const { outcome, ...usage } = result;
     this.end(tenantId, started, outcome.type, usage);
-    const transcript: TranscriptEntry[] = [
-      ...request.transcript,
-      { role: 'dentist', ...request.message },
-    ];
-    if (outcome.type === 'question') {
-      transcript.push({
-        role: 'assistant',
-        question: { field: outcome.field, choices: outcome.choices },
-      });
-    }
-    return { transcript, outcome };
+    return { transcript: nextTranscript(request.transcript, request.message, outcome), outcome };
   }
 }

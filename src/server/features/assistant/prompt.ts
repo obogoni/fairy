@@ -38,7 +38,7 @@ Rules:
 - patientPhone only when the message contains one; otherwise null.
 - workplaceId is the id of one of the workplaces listed in the facts. With one workplace, use it. With two or more and none named, ask for workplaceId.
 - Dates are local dates in the facts' time zone. Use the facts' calendar to resolve "hoje", "amanhã", weekday names and dates like "12/12".
-- dateFrom says where the date came from: "today" for hoje, "tomorrow" for amanhã, "weekday" for a weekday name alone ("quinta"), "next_weekday" for a weekday said to be next week ("quinta que vem", "quinta da semana que vem"), "date" for a written date, "other" otherwise. A weekday name alone means its next date from today on.
+- dateFrom says where the date came from: "today" for hoje, "tomorrow" for amanhã, "weekday" for a weekday name alone ("quinta"), "next_weekday" for a weekday said to be next week ("quinta que vem", "quinta da semana que vem"), "date" for a written date, "other" otherwise. A weekday name alone means its next date from today on. A date the dentist chose or wrote in answer to a question on localDate is "date".
 - durationMinutes only when the message says how long; otherwise null. Use the number of minutes said, even if it is unusual.
 - After a question, the dentist's next message answers it.`;
 

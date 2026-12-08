@@ -76,6 +76,26 @@ function corrective(
 }
 
 /**
+ * A date tapped from a question on `localDate` was chosen, not named by its weekday: without
+ * this, the today's-weekday question (AD-028) would ask again for the date just chosen.
+ */
+function chosenDate(
+  raw: RawOutcome,
+  transcript: TranscriptEntry[],
+  message: AssistantMessage,
+): RawOutcome {
+  const last = transcript.at(-1);
+  const answersDate =
+    'choice' in message &&
+    last !== undefined &&
+    'question' in last &&
+    last.question.field === 'localDate' &&
+    raw.type === 'proposal' &&
+    raw.localDate === message.choice;
+  return answersDate ? { ...raw, dateFrom: 'date' } : raw;
+}
+
+/**
  * One turn: the request built from the transcript and the agenda facts, one provider call, one
  * corrective call when the outcome does not parse, then Fairy's checks (D5). The endpoint and
  * the eval both run this. Reads and writes no database.
@@ -132,8 +152,24 @@ export async function runTurn({
     if (raw === undefined) {
       throw new TurnFailure('unparsed', usage);
     }
-    return { ...usage, outcome: checkOutcome(raw, context) };
+    return { ...usage, outcome: checkOutcome(chosenDate(raw, transcript, message), context) };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * The transcript the answer carries: the one sent, the dentist's message, and the question when
+ * the turn asked one. After a proposal or nothing the client starts a new conversation.
+ */
+export function nextTranscript(
+  transcript: TranscriptEntry[],
+  message: AssistantMessage,
+  outcome: AssistantOutcome,
+): TranscriptEntry[] {
+  const next: TranscriptEntry[] = [...transcript, { role: 'dentist', ...message }];
+  if (outcome.type === 'question') {
+    next.push({ role: 'assistant', question: { field: outcome.field, choices: outcome.choices } });
+  }
+  return next;
 }

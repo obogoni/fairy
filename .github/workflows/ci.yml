@@ -1,4 +1,5 @@
-# The eight CI gates (tests-and-ci.md). Every pull request must pass all of them.
+# The eight CI gates (tests-and-ci.md), and the assistant eval. Every pull request must pass all
+# of them.
 # A docs-only pull request skips the gates docs cannot break (ADR 0019): the jobs still run and
 # report, because protect-main requires each of them by name, and a skipped job counts as passed.
 name: CI
@@ -171,3 +172,34 @@ jobs:
           echo "TEST_FAIRY_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
       - name: 'Gate 8: Playwright at phone and desktop widths'
         run: pnpm exec playwright test --reporter=list
+
+  # The assistant eval (assistant plan S4): fake messages through the turn code against Anthropic's
+  # API, with the `staging` environment's own key, only when the pull request changes the assistant
+  # or its eval. Otherwise it passes without calling the provider.
+  assistant-eval:
+    name: Assistant eval
+    needs: checks
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 'Scope: does this pull request change the assistant or its eval?'
+        id: scope
+        run: scripts/assistant-eval-scope.sh "origin/${{ github.base_ref }}"
+      - uses: pnpm/action-setup@v4
+        if: steps.scope.outputs.assistant-changed == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.scope.outputs.assistant-changed == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.scope.outputs.assistant-changed == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Eval the assistant against claude-haiku-5-5
+        if: steps.scope.outputs.assistant-changed == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: pnpm eval:assistant

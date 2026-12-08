@@ -163,4 +163,46 @@ describe('assistant turn', () => {
     await second;
     expect((ended as TurnFailure).reason).toBe('timeout');
   });
+
+  it("a date chosen from today's-weekday question is proposed, not asked again", async () => {
+    const asked = {
+      role: 'assistant' as const,
+      question: { field: 'localDate' as const, choices: ['2026-12-10', '2026-12-17'] },
+    };
+    const quinta = { text: 'marcar Pedro quinta 15h' };
+    const proposal = { ...booking, localDate: '2026-12-17', dateFrom: 'weekday' };
+
+    const chosen = await runTurn({
+      context,
+      transcript: [{ role: 'dentist', ...quinta }, asked],
+      message: { choice: '2026-12-17' },
+      provider: new FakeProvider(toolReply(proposal)),
+    });
+    expect(chosen.outcome).toMatchObject({
+      type: 'proposal',
+      proposal: { localDate: '2026-12-17', localStart: '15:00' },
+    });
+
+    // The same weekday-only proposal is still asked when nothing was chosen.
+    const typed = await runTurn({
+      context,
+      transcript: [],
+      message: quinta,
+      provider: new FakeProvider(toolReply(proposal)),
+    });
+    expect(typed.outcome).toEqual({
+      type: 'question',
+      field: 'localDate',
+      choices: ['2026-12-10', '2026-12-17'],
+    });
+
+    // A choice that is not the proposed date changes nothing.
+    const other = await runTurn({
+      context,
+      transcript: [{ role: 'dentist', ...quinta }, asked],
+      message: { choice: '2026-12-10' },
+      provider: new FakeProvider(toolReply(proposal)),
+    });
+    expect(other.outcome).toMatchObject({ type: 'question', field: 'localDate' });
+  });
 });
