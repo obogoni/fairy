@@ -21,6 +21,8 @@ A pull request is **docs-only** when every file it changes against its base is a
 
 `scripts/ci-scope.sh` decides it in the first job, on pull requests only. On a docs-only pull request, CI runs gates 1 to 4 and the unit tests, and skips the integration tests, the schema sync, the build and end to end; the test job starts no Postgres or mock issuer. Every other pull request, and every push to `main`, runs all eight gates, so a deploy still follows a full run.
 
+Integration and end-to-end tests read no file under those paths, so a docs-only pull request cannot break a gate it skips. The one that did, the end-to-end comparison of the served icons with the design's, now compares them with `src/client/public/assets/app/`; a unit test already holds those to the design's files. A test in `tests/repo/ci-scope.test.ts` keeps it so.
+
 ## Alternatives considered
 
 - **Markdown-only.** Skip only when every changed file ends in `.md`. Misses design pull requests like #56, which carry pictures and canvas files that nothing builds.

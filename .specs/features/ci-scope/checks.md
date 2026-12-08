@@ -8,7 +8,7 @@ Plan: none - ticket #48, small gardening change with no one-way door
 
 Every pull request runs all eight CI gates, even one that only changes documentation: PR #56 (35 `.png`, 34 `.dc.html` and 2 `.md` under `docs/design/` and `.design/`) waited about 5 minutes, 3 of them end to end. After this ships, a pull request whose changed files are all `*.md`, or under `docs/`, `.design/` or `.specs/`, runs install, format, lint, types, the migrations gate and the unit tests (which read docs), and skips integration tests, schema sync, build and end to end. The four required checks still report, as passed or skipped, so it can merge. Any other pull request, and every push to `main`, runs all eight gates as today.
 
-14 checks in 3 slices · 0 one-way doors · 0 open, of which 0 block
+15 checks in 3 slices · 0 one-way doors · 0 open, of which 0 block
 
 ## Checks
 
@@ -60,6 +60,9 @@ Proof: run unit | ✓ tests/repo/ci-workflow.test.ts > adr 0019 records the docs
 **C14** - `docs/conventions/tests-and-ci.md` links ADR 0019 and names the gates a docs-only pull request runs and skips
 Proof: run unit | ✓ tests/repo/ci-workflow.test.ts > tests-and-ci names the gates a docs-only pull request runs
 
+**C15** - No end-to-end test, integration test, their support files, `playwright.config.ts` or `scripts/e2e-server.mjs` mentions a path under `docs/`, `.design/` or `.specs/`, or a `.md` file: a docs-only pull request skips those gates, so a docs file they read could break `main` unseen. `tests/e2e/install.spec.ts` compares the served icons with `src/client/public/assets/app/`, which `tests/repo/agenda-slice.test.ts` holds to the design's files
+Proof: run unit | ✓ tests/repo/ci-scope.test.ts > no integration or end-to-end test reads a docs-only path
+
 ## Coverage
 
 | Set (size) | Member -> proof | Unproven |
@@ -70,6 +73,7 @@ Proof: run unit | ✓ tests/repo/ci-workflow.test.ts > tests-and-ci names the ga
 | diff shapes (4) | add C1 · rename C3 · empty C4 · bad base C5 | - |
 | jobs, docs-only vs full (4) | checks C8 · test C10 · build C9 · e2e C9 | - |
 | events (2) | `pull_request` C8 C9 · `push` to `main` C8 C9 | - |
+| tests that read docs (3 levels) | unit `tests/repo/` runs on docs-only C10 · integration none C15 · end to end none C15 | - |
 | required checks (4) | `Install, format, lint, types, migrations` C11 · `Unit and integration tests, schema in sync` C11 · `Build` C11 · `End to end, phone and desktop` C11 | - |
 
 ## Swept
@@ -91,6 +95,6 @@ Proof: run unit | ✓ tests/repo/ci-workflow.test.ts > tests-and-ci names the ga
 ## Handoff
 
 - **Settled mid-build:** "yes, update #48 and implement it" - the docs-only rule is by path (`*.md`, `docs/`, `.design/`, `.specs/`), not Markdown only; #48 updated to match
-- **Dispatched:** none
+- **Dispatched:** Verifier at `87c486a`
 - **Boundary:** none yet
 - **Abandoned:** none

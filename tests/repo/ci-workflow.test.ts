@@ -72,6 +72,32 @@ it('ci workflow runs the eight gates on pull requests', () => {
   }
   expect(after(gates.e2e, gates.build)).toBe(true);
   expect(after(gates.e2e, gates.integration)).toBe(true);
+
+  // And in order inside each job: a gate runs only after the ones before it pass.
+  const order = (job: string, commands: string[]) =>
+    commands.map((command) =>
+      (workflow.jobs[job]?.steps ?? []).findIndex((step) => step.run?.includes(command)),
+    );
+  const checks = order(gates.install, [
+    'pnpm install --frozen-lockfile',
+    'pnpm format:check',
+    'pnpm typecheck',
+    'scripts/check-migrations-untouched.sh',
+    'scripts/ci-scope.sh',
+  ]);
+  expect(checks).toEqual([...checks].sort((a, b) => a - b));
+  expect(checks[0]).toBeGreaterThanOrEqual(0);
+  const tests = order(gates.unit, [
+    'pnpm test:unit',
+    'pnpm test:int',
+    'scripts/check-schema-sync.sh',
+  ]);
+  expect(tests).toEqual([...tests].sort((a, b) => a - b));
+  expect(tests[0]).toBeGreaterThanOrEqual(0);
+  expect(gates.format).toBe(gates.install);
+  expect(gates.lint).toBe(gates.install);
+  expect(gates.typecheck).toBe(gates.install);
+  expect(gates.migrations).toBe(gates.install);
 });
 
 it('the checks job decides the scope on pull requests only', () => {

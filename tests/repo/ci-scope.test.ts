@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -127,4 +127,29 @@ describe('ci scope', () => {
     change('src/tela início.ts');
     expect(scope()).toEqual({ status: 0, stdout: 'docs-only=false\n' });
   });
+});
+
+/** Every file under `dir`, as a path from the repo root. */
+function filesUnder(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name));
+}
+
+it('no integration or end-to-end test reads a docs-only path', () => {
+  // Docs-only pull requests skip these gates, so a docs file they read could break main unseen.
+  const skipped = [
+    ...filesUnder('tests/e2e'),
+    ...filesUnder('src').filter((path) => path.endsWith('.int.test.ts')),
+    ...filesUnder('src/server/test-support'),
+    'playwright.config.ts',
+    'scripts/e2e-server.mjs',
+  ];
+  expect(skipped.filter((path) => path.startsWith('tests/e2e/')).length).toBeGreaterThan(10);
+  expect(skipped.filter((path) => path.endsWith('.int.test.ts')).length).toBeGreaterThan(5);
+  for (const path of skipped) {
+    const text = readFileSync(path, 'utf8');
+    expect(text, path).not.toMatch(/(^|[^\w.-])(docs|\.design|\.specs)\//m);
+    expect(text, path).not.toMatch(/\.md['"`]/);
+  }
 });
