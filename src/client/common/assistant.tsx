@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -210,72 +211,78 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
     setOpen(false);
   }, [abandon, update]);
 
-  const assistant: Assistant = {
-    conversation,
-    open,
-    handoff,
-    focusBar,
-    show: () => {
-      setOpen(true);
-    },
-    start: (text, pasted) => {
-      const turn: AssistantTurnRequest = { transcript: [], message: { text } };
-      update({
-        shown: [{ kind: 'request', text, pasted }],
-        transcript: [],
-        phase: 'reading',
-        turn,
-        proposal: null,
-      });
-      setOpen(true);
-      void run(turn);
-    },
-    reply: (text) => {
-      send({ kind: 'reply', text }, { text });
-    },
-    choose: (value) => {
-      const question = current.current?.shown.at(-1);
-      if (question?.kind === 'question') {
-        send({ kind: 'choice', field: question.field, value }, { choice: value });
-      }
-    },
-    retry: () => {
-      const base = current.current;
-      if (base?.phase === 'unavailable') {
-        update({ ...base, phase: 'reading' });
-        void run(base.turn);
-      }
-    },
-    end,
-    again: () => {
-      end();
-      setOpen(true);
-      setFocusBar((count) => count + 1);
-    },
-    toForm: () => {
-      setOpen(false);
-      toBooking({ from: here.current, assistant: true });
-    },
-    fillWithout: () => {
-      end();
-      toBooking({ from: here.current });
-    },
-    openProposal: () => {
-      const proposal = current.current?.proposal ?? null;
-      if (proposal !== null) {
-        setHandoff(proposal);
+  // The actions read the conversation through a ref, so they are made once and every screen
+  // that only calls them is not drawn again when the conversation changes.
+  const actions = useMemo<Omit<Assistant, 'conversation' | 'open' | 'handoff' | 'focusBar'>>(
+    () => ({
+      show: () => {
+        setOpen(true);
+      },
+      start: (text, pasted) => {
+        const turn: AssistantTurnRequest = { transcript: [], message: { text } };
+        update({
+          shown: [{ kind: 'request', text, pasted }],
+          transcript: [],
+          phase: 'reading',
+          turn,
+          proposal: null,
+        });
+        setOpen(true);
+        void run(turn);
+      },
+      reply: (text) => {
+        send({ kind: 'reply', text }, { text });
+      },
+      choose: (value) => {
+        const question = current.current?.shown.at(-1);
+        if (question?.kind === 'question') {
+          send({ kind: 'choice', field: question.field, value }, { choice: value });
+        }
+      },
+      retry: () => {
+        const base = current.current;
+        if (base?.phase === 'unavailable') {
+          update({ ...base, phase: 'reading' });
+          void run(base.turn);
+        }
+      },
+      end,
+      again: () => {
+        end();
+        setOpen(true);
+        setFocusBar((count) => count + 1);
+      },
+      toForm: () => {
         setOpen(false);
         toBooking({ from: here.current, assistant: true });
-      }
-    },
-    takeHandoff: () => {
-      setHandoff(null);
-    },
-    back: (origin, showConversation) => {
-      setOpen(showConversation && current.current !== null);
-      void navigate(origin);
-    },
-  };
+      },
+      fillWithout: () => {
+        end();
+        toBooking({ from: here.current });
+      },
+      openProposal: () => {
+        const proposal = current.current?.proposal ?? null;
+        if (proposal !== null) {
+          setHandoff(proposal);
+          setOpen(false);
+          toBooking({ from: here.current, assistant: true });
+        }
+      },
+      takeHandoff: () => {
+        setHandoff(null);
+      },
+      back: (origin, showConversation) => {
+        setOpen(showConversation && current.current !== null);
+        void navigate(origin);
+      },
+    }),
+    [end, navigate, run, send, toBooking, update],
+  );
+
+  const assistant = useMemo<Assistant>(
+    () => ({ conversation, open, handoff, focusBar, ...actions }),
+    [actions, conversation, focusBar, handoff, open],
+  );
 
   return (
     <AssistantContext.Provider value={assistant}>

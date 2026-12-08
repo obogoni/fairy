@@ -9,6 +9,7 @@ import {
   longDate,
   shortDate,
   summaryLine,
+  summaryParts,
 } from './format.js';
 
 it('dayLabel names yesterday, today, tomorrow and other dates', () => {
@@ -91,4 +92,14 @@ it('the booking form names other days by weekday, date and month', () => {
   expect(line('2026-11-30')).toBe('Hoje, 15:00 – 16:00 · Odonto Centro');
   expect(line('2026-12-01')).toBe('Amanhã, 15:00 – 16:00 · Odonto Centro');
   expect(line('2027-01-01')).toBe('Sexta, 1 jan · 15:00 – 16:00 · Odonto Centro');
+  // The day, set in bold, and the rest.
+  expect(
+    summaryParts({
+      day: '2026-12-03',
+      today,
+      start: '15:00',
+      minutes: 60,
+      workplace: 'Odonto Centro',
+    }),
+  ).toEqual({ day: 'Quinta, 3 dez', rest: ' · 15:00 – 16:00 · Odonto Centro' });
 });

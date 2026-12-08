@@ -372,3 +372,36 @@ test("the form's close button returns to the conversation", async ({ page }) => 
   await expect(banner(page)).toContainText(BANNER);
   expect(turns.requests).toHaveLength(1);
 });
+
+test("saving an earlier proposal's draft keeps the other conversation", async ({ page }) => {
+  phoneOnly();
+  const { pedro } = await assistantMonday(page);
+  const later = { ...pedro, localStart: '17:00' };
+  const turns = await stubTurns(page, { proposal: pedro }, { proposal: later });
+
+  // Proposal A in the form; a reload ends its conversation and keeps the draft with its mark.
+  await propose(page);
+  await page.reload();
+  await expect(banner(page)).toContainText(BANNER);
+  await page.goto('/');
+
+  // Proposal B, with A's draft kept.
+  await propose(page, 'Marcar Pedro Martins quinta às 17h no Odonto Centro');
+  await unsaved(page).getByRole('button', { name: 'Continuar com Pedro Martins' }).click();
+  await expect(page.getByLabel('Início')).toHaveValue('15:00');
+  const sent = bookings(page);
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page).toHaveURL(new RegExp(`/semana\\?de=${THURSDAY}$`));
+  expect(sent[0]?.origin).toEqual({ kind: 'assistant', edited: false });
+  expect(sent[0]?.localStart).toBe('15:00');
+
+  // B is still in the assistant, as the sheet promised.
+  await bar(page).click();
+  const panel = conversation(page);
+  await expect(panel.getByText('Consulta pronta para conferir.')).toBeVisible();
+  await expect(panel.locator('.thread__sub')).toHaveText(
+    'Quinta, 3 dez · 17:00 – 18:00 · Odonto Centro',
+  );
+  await expect(panel.getByRole('button', { name: 'Abrir consulta' })).toBeVisible();
+  expect(turns.requests).toHaveLength(2);
+});

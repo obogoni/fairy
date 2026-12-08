@@ -4,7 +4,7 @@ import {
   assistantTurnResponseSchema,
   TEXT_MAX,
 } from '../../shared/assistant.js';
-import { dayLabel, editDay } from './format.js';
+import { editDay, nearDay } from './format.js';
 import { type Workplace, workplaceColor } from '../../shared/workplace.js';
 
 /** Whether "Enviar" may send `text`: 1 to 4,000 characters after trimming, as the turn takes. */
@@ -49,10 +49,8 @@ export function choiceLabel(
         ? { text: value }
         : { text: workplace.name, dot: workplaceColor(workplace.position) };
     }
-    case 'localDate': {
-      const label = dayLabel(value, context.today);
-      return { text: label === 'Hoje' || label === 'Amanhã' ? label : editDay(value) };
-    }
+    case 'localDate':
+      return { text: nearDay(value, context.today) ?? editDay(value) };
     case 'durationMinutes':
       return { text: `${value} min` };
     default:

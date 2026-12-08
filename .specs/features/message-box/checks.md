@@ -6,7 +6,7 @@ Run int: `docker compose up -d --wait db oidc && pnpm vitest run --project integ
 Run e2e: `docker compose up -d --wait db oidc && pnpm build && pnpm exec playwright test --reporter=list`
 Plan: `.specs/features/message-box/plan.md`
 
-43 checks in 3 slices · 2 one-way doors · 0 open, of which 0 block
+44 checks in 3 slices · 2 one-way doors · 0 open, of which 0 block
 
 Proofs run with Node 26 on `PATH` and Docker available. Every e2e test runs in the `phone` (Pixel 7) and `desktop` projects; a test that belongs to one width skips itself in the other, so its proof names that project only. The browser sits in `Asia/Tokyo`, the tenant in `America/Sao_Paulo`, and every dated e2e test pins the browser clock. In the e2e tests `POST /assistant/turns` is answered by a Playwright route that parses every request with `assistantTurnRequestSchema` and fails the test on a request the server would refuse; the endpoint itself is #41's, proven by its integration tests with the fake provider. Pictures are taken at 390 × 844 and 1440 × 900, scale 2, on the captures' Monday (30 November 2026, 10:20 in São Paulo, `tests/e2e/agenda-support.ts`), with the proposal "Pedro Martins, Qui 3 dez, 15:00, 60 min, Odonto Centro".
 
@@ -203,6 +203,9 @@ Proof: run unit | ✓ a stored draft without a proposal mark reads as a form dra
 Proof: run e2e | ✓ [phone] › e2e/assistant-box.spec.ts › the bar shows on Hoje and Semana only
 Proof: run e2e | ✓ [desktop] › e2e/assistant-box.spec.ts › the bar shows on Hoje and Semana only
 
+**C44** - Saving a draft that came from an earlier proposal, kept with "Continuar com <patient>" while another proposal waits, sends `origin` for the earlier proposal and keeps the conversation that proposed the other one, with "Abrir consulta" (AC 28, found by the PR #60 review)
+Proof: run e2e | ✓ [phone] › e2e/assistant-proposal.spec.ts › saving an earlier proposal's draft keeps the other conversation
+
 ## Coverage
 
 | Set (size) | Member -> proof | Unproven |
@@ -252,7 +255,7 @@ Proof: run e2e | ✓ [desktop] › e2e/assistant-box.spec.ts › the bar shows o
 
 ## Handoff
 
-- **Settled mid-build:** 2026-12-08, asked whether Nova consulta shows captures 08/26's four day chips; user chose "Keep 3 chips (Recommended)" (AD-036, plan `## Differences from the source`); 2026-12-08, after round 1, asked which of capture 22 and AC 3 wins for the desktop help line, user chose "Only while empty (Recommended)" (AD-037, AC 3 and C3 narrowed); asked which of captures 23 and 27 wins for the desktop bar after sending, user chose "Bar empties (Recommended)" (AD-038)
+- **Settled mid-build:** 2026-12-08, asked whether Nova consulta shows captures 08/26's four day chips; user chose "Keep 3 chips (Recommended)" (AD-036, plan `## Differences from the source`); 2026-12-08, after round 1, asked which of capture 22 and AC 3 wins for the desktop help line, user chose "Only while empty (Recommended)" (AD-037, AC 3 and C3 narrowed); asked which of captures 23 and 27 wins for the desktop bar after sending, user chose "Bar empties (Recommended)" (AD-038); 2026-12-08, after the-judge's review of PR #60, user said "Ok fix all comments" (F1 to F5)
 - **Dispatched:** round 1 at `a87c674` - Verifier (fresh sub-agent) returned, screens sub-agent (fresh sub-agent) returned; round 2 at `15476ee` - screens sub-agent (resumed) returned
 - **After screens round 2:** `b00ed4d` changed only `tests/e2e/assistant-turns.spec.ts` (CI read the booking draft before Nova consulta wrote it), after round 2 judged `15476ee`. No third round, so it goes to the user; all 23 pictures retaken at `b00ed4d` with the same script are byte-identical to the judged ones.
 - **Boundary:** C1-C43 closed at `15476ee` (code); pictures retaken there and judged in round 2

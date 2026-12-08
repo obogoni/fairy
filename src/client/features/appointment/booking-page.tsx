@@ -8,7 +8,7 @@ import type { Workplace } from '../../../shared/workplace.js';
 import { APPOINTMENTS_KEY } from '../../common/appointments.js';
 import { fromAssistant, useAssistant } from '../../common/assistant.js';
 import { AssistantMark } from '../../common/brand.js';
-import { dayName, editDay, summaryLine } from '../../common/format.js';
+import { editDay, summaryParts } from '../../common/format.js';
 import { agendaPath, editPath, originOf } from '../../common/paths.js';
 import { type ProposalMark, sameProposal } from '../../common/proposal.js';
 import { LoadState } from '../../common/reads.js';
@@ -143,7 +143,7 @@ function BookingForm({
   }, [offered, takeHandoff]);
 
   const workplace = active.find((w) => w.id === form.workplaceId);
-  const summary = summaryLine({
+  const summary = summaryParts({
     day: form.day,
     today,
     start: form.localStart,
@@ -171,8 +171,9 @@ function BookingForm({
       }),
     onStored: (outcome) => {
       clearDraft();
-      if (form.proposal !== undefined) {
-        // Its booking is saved: the conversation that proposed it ends (AC 18).
+      if (sameProposal(assistant.conversation?.proposal ?? undefined, form.proposal)) {
+        // Its booking is saved: the conversation that proposed it ends (AC 18). Another
+        // conversation, kept with "Continuar com", stays in the assistant (AC 28).
         assistant.end();
       }
       writeLastWorkplace(outcome.appointment.workplaceId);
@@ -203,7 +204,14 @@ function BookingForm({
           onCorrect={() => void navigate(editPath(appointment))}
         />
       )}
-      summary={summary === null ? null : <DayFirst line={summary} day={dayName(form.day, today)} />}
+      summary={
+        summary === null ? null : (
+          <>
+            <strong>{summary.day}</strong>
+            {summary.rest}
+          </>
+        )
+      }
       submitLabel="Salvar"
       onClose={close}
       banner={
@@ -259,16 +267,6 @@ function BookingForm({
         onChange={change}
       />
     </FormShell>
-  );
-}
-
-/** The summary with its day in bold: "**Quinta, 3 dez** · 15:00 – 16:00 · Odonto Centro". */
-function DayFirst({ line, day }: { line: string; day: string }) {
-  return (
-    <>
-      <strong>{day}</strong>
-      {line.slice(day.length)}
-    </>
   );
 }
 
