@@ -385,12 +385,13 @@ test('Cancelados loads with the tooth and fails without saying the day is empty'
     }
     // 'hang': never answered.
   });
+  const view = cancelados(page);
   const empty = page.getByText('Nenhuma consulta cancelada neste dia.');
 
   // Loading: the tooth.
   await page.goto(`/cancelados?dia=${MONDAY}`);
-  await expect(loader(page)).toBeVisible();
-  await expect(loader(page).locator('.loader__tooth')).toHaveCount(1);
+  await expect(loader(view)).toBeVisible();
+  await expect(loader(view).locator('.loader__tooth')).toHaveCount(1);
   await expect(empty).toHaveCount(0);
   mode = 'pass';
   await Promise.all(held.map((route) => route.continue()));
@@ -399,26 +400,26 @@ test('Cancelados loads with the tooth and fails without saying the day is empty'
   // A 500.
   mode = '500';
   await page.reload();
-  await expect(failure(page).getByRole('heading')).toHaveText(
+  await expect(failure(view).getByRole('heading')).toHaveText(
     'Não foi possível carregar sua agenda',
   );
-  await expect(failure(page).getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+  await expect(failure(view).getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
   await expect(empty).toHaveCount(0);
 
   // No answer in 15 seconds.
   mode = 'hang';
   const asked = page.waitForRequest((request) => cancelledRead(new URL(request.url())));
-  await failure(page).getByRole('button', { name: 'Tentar de novo' }).click();
+  await failure(view).getByRole('button', { name: 'Tentar de novo' }).click();
   await asked;
-  await expect(loader(page)).toBeVisible();
+  await expect(loader(view)).toBeVisible();
   await page.clock.runFor(14_000);
-  await expect(failure(page)).toHaveCount(0);
+  await expect(failure(view)).toHaveCount(0);
   await page.clock.runFor(1_500);
-  await expect(failure(page)).toBeVisible();
+  await expect(failure(view)).toBeVisible();
   await expect(empty).toHaveCount(0);
 
   mode = 'pass';
-  await failure(page).getByRole('button', { name: 'Tentar de novo' }).click();
+  await failure(view).getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(empty).toBeVisible();
 });
 
