@@ -1,8 +1,8 @@
 # Message box screens
 
 **Verifier**: independent sub-agent (author != verifier)
-**Round**: 1
-**HEAD**: a87c674
+**Round**: 2
+**HEAD**: 15476ee
 
 | Screen | Compared with | Verdict | Finding |
 | --- | --- | --- | --- |
@@ -11,24 +11,29 @@
 | `captures/03-aberto.running.png` | `captures/03-aberto.png` | matches | |
 | `captures/04-colando.running.png` | `captures/04-colando.png` | matches | |
 | `captures/05-lendo.running.png` | `captures/05-lendo.png` | matches | |
-| `captures/06-pergunta.running.png` | `captures/06-pergunta.png` | diverges | 1 row differs |
+| `captures/06-pergunta.running.png` | `captures/06-pergunta.png` | matches | round 2: the round-1 row now same |
 | `captures/07-resposta.running.png` | `captures/07-resposta.png` | matches | |
 | `captures/08-agendar.running.png` | `captures/08-agendar.png` | matches | |
 | `captures/09-substituir.running.png` | `captures/09-substituir.png` | matches | |
 | `captures/15-nada.running.png` | `captures/15-nada.png` | matches | |
-| `captures/16-indisponivel.running.png` | `captures/16-indisponivel.png` | diverges | 1 row differs |
-| `captures/17-limite.running.png` | `captures/17-limite.png` | diverges | 1 row differs |
+| `captures/16-indisponivel.running.png` | `captures/16-indisponivel.png` | matches | round 2: the round-1 row now same |
+| `captures/17-limite.running.png` | `captures/17-limite.png` | matches | round 2: the round-1 row now same |
 | `captures/20-desktop-semana.running.png` | `captures/20-desktop-semana.png` | matches | |
 | `captures/21-desktop-aberto.running.png` | `captures/21-desktop-aberto.png` | matches | |
-| `captures/22-desktop-colando.running.png` | `captures/22-desktop-colando.png` | diverges | 1 row differs |
+| `captures/22-desktop-colando.running.png` | `captures/22-desktop-colando.png` | matches | round 2: the round-1 row now same |
 | `captures/23-desktop-lendo.running.png` | `captures/23-desktop-lendo.png` | matches | |
-| `captures/24-desktop-pergunta.running.png` | `captures/24-desktop-pergunta.png` | diverges | 1 row differs |
+| `captures/24-desktop-pergunta.running.png` | `captures/24-desktop-pergunta.png` | matches | round 2: the round-1 row now same |
 | `captures/25-desktop-resposta.running.png` | `captures/25-desktop-resposta.png` | matches | |
 | `captures/26-desktop-agendar.running.png` | `captures/26-desktop-agendar.png` | matches | |
-| `captures/27-desktop-substituir.running.png` | `captures/27-desktop-substituir.png` | diverges | 1 row differs |
+| `captures/27-desktop-substituir.running.png` | `captures/27-desktop-substituir.png` | matches | round 2: the round-1 row now same |
 | `captures/33-desktop-nada.running.png` | `captures/33-desktop-nada.png` | matches | |
-| `captures/34-desktop-indisponivel.running.png` | `captures/34-desktop-indisponivel.png` | diverges | 1 row differs |
-| `captures/35-desktop-limite.running.png` | `captures/35-desktop-limite.png` | diverges | 1 row differs |
+| `captures/34-desktop-indisponivel.running.png` | `captures/34-desktop-indisponivel.png` | matches | round 2: the round-1 row now same |
+| `captures/35-desktop-limite.running.png` | `captures/35-desktop-limite.png` | matches | round 2: the round-1 row now same |
+
+Round 2 reopened only the eight rows marked `differs` in round 1, on the pictures re-saved at
+`15476ee`; every one is now `same`. No row that passed in round 1 is visibly broken on the reopened
+pictures. Rows 22 and 27 are judged against AD-037 and AD-038, added to `## Differences from the
+source` after round 1.
 
 Every picture is at the capture's size (780 × 1688 phone, 2880 × 1800 desktop) and its text reads at
 the capture's size: no picture is resized. The pictures draw text in a slightly different face from
@@ -116,7 +121,7 @@ type, noted here once and not repeated on every row.
 | three choice pills, indented under the question: ● Clínica Bela Vista, ● Odonto Centro, ● Consultório Jardins, each with its colour dot | same | |
 | image button left of the reply box | same | absent, as AD-033 requires |
 | reply box "Ou escreva a resposta" | same | |
-| round send arrow drawn active (filled violet) beside the empty reply box | differs | send arrow drawn disabled (pale lilac). The capture draws it active with the box empty; criterion 4's empty-text rule is the likely reason, but the capture does not draw it |
+| round send arrow drawn active (filled violet) beside the empty reply box | same | round 2: arrow drawn active (filled violet). Round 1: drawn disabled (pale lilac) |
 
 ### `captures/07-resposta.running.png`
 
@@ -177,7 +182,7 @@ type, noted here once and not repeated on every row.
 | Hoje dimmed behind | same | |
 | sheet: handle, "Assistente", "×" | same | |
 | request bubble on the right "Marcar Pedro Martins quinta às 15h" | same | |
-| pink alert box: small red alert icon beside the red title "O assistente não está disponível agora." on one line | differs | alert icon drawn about twice the size, which pushes the title to wrap onto two lines ("…disponível / agora.") |
+| pink alert box: small red alert icon beside the red title "O assistente não está disponível agora." on one line | same | round 2: small icon, title on one line. Round 1: icon about twice the size, title wrapped |
 | alert body "Seu pedido continua aqui. Tente de novo em alguns minutos ou agende pelo formulário." | same | |
 | "Agendar pelo formulário" filled dark índigo | same | |
 | "Tentar de novo" outlined white | same | |
@@ -189,7 +194,7 @@ type, noted here once and not repeated on every row.
 | Hoje dimmed behind | same | |
 | sheet: handle, "Assistente", "×" | same | |
 | "MENSAGEM COLADA" with the pasted message on the left | same | |
-| pink alert box: small red alert icon beside the red title "O assistente já leu muitos pedidos hoje." | differs | alert icon drawn about twice the size |
+| pink alert box: small red alert icon beside the red title "O assistente já leu muitos pedidos hoje." | same | round 2: small icon. Note: the title now fits on one line where the capture wraps "hoje." (type width). Round 1: icon about twice the size |
 | alert body "Ele volta amanhã. Seu pedido continua aqui, e o formulário funciona como sempre.", no number | same | |
 | "Agendar pelo formulário" filled dark índigo, only button | same | |
 
@@ -220,7 +225,7 @@ type, noted here once and not repeated on every row.
 | header as in 20 | same | |
 | bar with violet focus border holding the pasted message "Oi doutora! Consegue me encaixar na quinta à tarde? Umas 15h. É a revisão do aparelho", "Enviar" | same | |
 | image button | same | absent, as AD-033 requires |
-| nothing between the bar and the agenda: left column and grid start right under the bar | differs | the help line "Dá para marcar, remarcar ou cancelar. Escreva do seu jeito, ou cole a mensagem do paciente." shows under the bar and pushes the agenda down. Criterion 3 asks for this line whenever the bar has focus, but capture 22 does not draw it |
+| nothing between the bar and the agenda: left column and grid start right under the bar | same | round 2: no help line under the focused bar holding the message, as AD-037 now binds. Round 1: the help line showed and pushed the agenda down |
 | left column and week grid | same | |
 
 ### `captures/23-desktop-lendo.running.png`
@@ -246,7 +251,7 @@ type, noted here once and not repeated on every row.
 | three full-width choice pills indented under the question, each with colour dot | same | |
 | image button | same | absent, as AD-033 requires |
 | reply box "Ou escreva a resposta" | same | |
-| round send arrow drawn active (filled violet) beside the empty reply box | differs | send arrow drawn disabled (pale lilac) |
+| round send arrow drawn active (filled violet) beside the empty reply box | same | round 2: arrow drawn active (filled violet). Round 1: drawn disabled (pale lilac) |
 
 ### `captures/25-desktop-resposta.running.png`
 
@@ -282,7 +287,7 @@ type, noted here once and not repeated on every row.
 | Element | Result | Picture draws |
 | --- | --- | --- |
 | header dimmed | same | |
-| bar behind the dim, with violet focus border, holding the pasted message "Oi doutora! Consegue me encaixar na quinta à tarde? Umas 15h. É a revisão do aparelho" | differs | the bar is empty with the placeholder "Peça ao assistente. Ex.: …" and no focus border. Criterion 8 says the desktop bar empties on send, so this may be the plan over the capture, but the capture draws the message in the bar and `## Differences from the source` does not list it |
+| bar behind the dim, with violet focus border, holding the pasted message "Oi doutora! Consegue me encaixar na quinta à tarde? Umas 15h. É a revisão do aparelho" | same | round 2: bar empty with the placeholder, no focus border, the departure AD-038 approves |
 | image button in the bar | same | absent, as AD-033 requires |
 | agenda dimmed behind | same | |
 | centred dialog "Você tem uma consulta sem salvar" | same | |
@@ -309,7 +314,7 @@ type, noted here once and not repeated on every row.
 | agenda dimmed behind | same | |
 | side panel: "Assistente", "×" | same | |
 | request bubble on the right | same | |
-| pink alert box: small red alert icon beside red title "O assistente não está disponível agora." | differs | alert icon drawn about 1.7 times the size |
+| pink alert box: small red alert icon beside red title "O assistente não está disponível agora." | same | round 2: small icon. Round 1: about 1.7 times the size |
 | alert body "Seu pedido continua aqui. Tente de novo em alguns minutos ou agende pelo formulário." | same | |
 | "Agendar pelo formulário" filled índigo and "Tentar de novo" outlined, at the bottom | same | |
 
@@ -320,6 +325,6 @@ type, noted here once and not repeated on every row.
 | agenda dimmed behind | same | |
 | side panel: "Assistente", "×" | same | |
 | "MENSAGEM COLADA" with the pasted message | same | |
-| pink alert box: small red alert icon beside red title "O assistente já leu muitos pedidos hoje." | differs | alert icon drawn about 1.7 times the size |
+| pink alert box: small red alert icon beside red title "O assistente já leu muitos pedidos hoje." | same | round 2: small icon. Round 1: about 1.7 times the size |
 | alert body "Ele volta amanhã. Seu pedido continua aqui, e o formulário funciona como sempre.", no number | same | |
 | "Agendar pelo formulário" only, at the bottom | same | |
