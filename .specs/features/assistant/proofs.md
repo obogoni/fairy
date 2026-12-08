@@ -1,9 +1,9 @@
 # assistant proofs
 
-**HEAD**: b50b36f
+**HEAD**: 1690e43
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 51 pass, 2 fail
+**Result**: 55 pass, 2 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -56,6 +56,10 @@
 | C36 | `pnpm eval:assistant` | **fail** |
 | C37 | `run unit / ✓ docs: ADR 0020, the design, the environments rows and provision name the Anthropic key` | pass |
 | C38 | `walk - after the deploy, sign in on fairy.obogoni.dev, send the turn from the browser console, and read fairy.` | **no Walked line** |
+| C39 | `run unit / ✓ past 12 entries a question becomes nothing, so the next turn is never refused` | pass |
+| C39 | `run int / ✓ POST /assistant/turns answers nothing instead of a question past 12 entries` | pass |
+| C40 | `run unit / ✓ with more than 6 places the place question offers no choices` | pass |
+| C41 | `gh api repos/obogoni/fairy/issues/41 --jq .body / grep -q 'ADR 0020' && ! gh api repos/obogoni/fairy/issues/41` | pass |
 | Build | `pnpm format:check` | pass |
 | Build | `pnpm lint` | pass |
 | Build | `pnpm typecheck` | pass |
@@ -66,19 +70,19 @@
 `Run int` - exit 0
 
 ```
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 38ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > a web manifest under /assets/app/ is served as application/manifest+json 6ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 4ms
+ ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: validation errors list paths and codes without values 7ms
+ ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: other client errors answer bad_request, malformed JSON validation_error 9ms
+ ✓ |integration| src/server/common/errors.int.test.ts > errors > errors: unknown routes answer 404 not_found 3ms
 
  Test Files  17 passed (17)
-      Tests  145 passed (145)
-   Start at  11:09:48
-   Duration  70.46s (tests 84%, import 16%)
+      Tests  146 passed (146)
+   Start at  11:40:44
+   Duration  68.81s (tests 86%, import 14%)
 
- Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
- Container fairy-db-1 Waiting 
+ Container fairy-db-1 Running 
  Container fairy-oidc-1 Waiting 
+ Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Healthy 
  Container fairy-db-1 Healthy
 ```
@@ -86,21 +90,21 @@
 `Run unit` - exit 0
 
 ```
- ✓ |unit| src/client/common/single-flight.test.ts > singleFlight passes a job's rejection to its caller 1ms
- ✓ |unit| src/client/common/tab-storage.test.ts > readStored returns a valid value and removes an unparsable or failing one 4ms
- ✓ |unit| src/client/common/tab-storage.test.ts > forgetTab removes every fairy key and keeps the others 1ms
- ✓ |unit| tests/repo/appointment-changes.test.ts > the docs list the new problem types and mark the hidden controls ended by #9 3ms
- ✓ |unit| src/client/features/workplace/archive-text.test.ts > futureLine counts one future appointment in the singular and more in the plural 2ms
+ ✓ |unit| src/client/common/queries.test.ts > the agenda's reads refetch on mount, on visibility and offline, and session and active workplaces keep the defaults 3ms
+ ✓ |unit| tests/repo/toolchain.test.ts > toolchain pins Node 26 and pnpm 3ms
+ ✓ |unit| tests/repo/migrations-roles.test.ts > migrations create roles nologin and hold no password 3ms
  ✓ |unit| src/client/common/paths.test.ts > agendaPath is Hoje for today and the week of the date otherwise 2ms
- ✓ |unit| tests/repo/toolchain.test.ts > toolchain pins Node 26 and pnpm 2ms
+ ✓ |unit| tests/repo/appointment-changes.test.ts > the docs list the new problem types and mark the hidden controls ended by #9 3ms
+ ✓ |unit| src/client/features/workplace/settings-options.test.ts > settings options map each label to its stored value 4ms
+ ✓ |unit| src/client/features/workplace/archive-text.test.ts > futureLine counts one future appointment in the singular and more in the plural 2ms
 
  Test Files  37 passed (37)
-      Tests  147 passed (147)
-   Start at  11:10:59
-   Duration  5.34s (tests 79%, import 18%, worker 2%, transform 1%)
+      Tests  152 passed (152)
+   Start at  11:41:53
+   Duration  5.34s (tests 78%, import 19%, transform 2%, worker 2%)
 
-    Isolate  37 workers spawned · ~114ms startup each (spawn + environment, per file)
-             at least ~1.29s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  37 workers spawned · ~116ms startup each (spawn + environment, per file)
+             at least ~1.32s faster with isolate: false — reuses workers across files instead of one per file
 ```
 
 `pnpm eval:assistant` - exit 1
@@ -109,4 +113,10 @@
 $ tsx scripts/eval-assistant.mts
 ANTHROPIC_API_KEY is not set: the eval calls Anthropic with the staging key.
 [ELIFECYCLE] Command failed with exit code 1.
+```
+
+`gh api repos/obogoni/fairy/issues/41 --jq .body / grep -q 'ADR 0020' && ! gh api repos/obogoni/fairy/issues/41` - exit 0
+
+```
+(no output)
 ```
