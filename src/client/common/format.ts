@@ -65,10 +65,21 @@ export function shortDate(day: string): string {
   return `${WEEKDAYS_SHORT[weekday(day)] ?? ''}, ${date ?? ''}/${month ?? ''}`;
 }
 
+/** "Hoje" or "Amanhã" for those days, else null: the forms name every other day by its date. */
+export function nearDay(day: string, today: string): 'Hoje' | 'Amanhã' | null {
+  const label = dayLabel(day, today);
+  return label === 'Ontem' ? null : label;
+}
+
 /** "Hoje" or "Amanhã" when it is, else the short date: how the form names its day. */
 export function formDay(day: string, today: string): string {
-  const label = dayLabel(day, today);
-  return label === 'Hoje' || label === 'Amanhã' ? label : shortDate(day);
+  return nearDay(day, today) ?? shortDate(day);
+}
+
+/** A day by weekday, date and month: "Ter, 1 dez" or "Terça, 1 dez" with the long names. */
+function weekdayDate(day: string, weekdays: readonly string[]): string {
+  const [, month, date] = day.split('-').map(Number);
+  return `${weekdays[weekday(day)] ?? ''}, ${String(date)} ${MONTHS_SHORT[(month ?? 1) - 1] ?? ''}`;
 }
 
 /** The clock time `minutes` after `start` (`HH:MM`), past midnight wrapping round. */
@@ -83,18 +94,60 @@ export function timeRange(start: string, minutes: number): string {
   return `${start} – ${endTime(start, minutes)}`;
 }
 
-/** The line above "Salvar": "Hoje, 14:30 – 15:30 · Clínica Bela Vista", or null until it can say it. */
-export function summaryLine(input: {
+/** "Quinta, 3 dez": the booking form's summary names a day that is neither today nor tomorrow. */
+export function bookingDay(day: string): string {
+  return weekdayDate(day, WEEKDAYS);
+}
+
+/**
+ * When a booking is, as the booking form says it, in two parts: the day ("Hoje", "Quinta, 3 dez")
+ * and the rest (", 14:30 – 15:30" or " · 15:00 – 16:00"), empty while no start is chosen.
+ */
+export function whenParts(
+  day: string,
+  today: string,
+  start: string,
+  minutes: number,
+): { day: string; rest: string } {
+  const near = nearDay(day, today);
+  const name = near ?? bookingDay(day);
+  if (start === '') {
+    return { day: name, rest: '' };
+  }
+  return { day: name, rest: `${near === null ? ' ·' : ','} ${timeRange(start, minutes)}` };
+}
+
+/** "Hoje, 14:30 – 15:30" or "Quinta, 3 dez · 15:00 – 16:00"; the day alone with no start. */
+export function whenLine(day: string, today: string, start: string, minutes: number): string {
+  const parts = whenParts(day, today, start, minutes);
+  return `${parts.day}${parts.rest}`;
+}
+
+/**
+ * The line above "Salvar" in two parts, the day first, so the form can set it in bold (capture
+ * 08); null until the start and the place are chosen.
+ */
+export function summaryParts(input: {
   day: string;
   today: string;
   start: string;
   minutes: number;
   workplace: string | undefined;
-}): string | null {
+}): { day: string; rest: string } | null {
   if (input.start === '' || input.workplace === undefined) {
     return null;
   }
-  return `${formDay(input.day, input.today)}, ${timeRange(input.start, input.minutes)} · ${input.workplace}`;
+  const parts = whenParts(input.day, input.today, input.start, input.minutes);
+  return { day: parts.day, rest: `${parts.rest} · ${input.workplace}` };
+}
+
+/**
+ * The line above "Salvar": "Hoje, 14:30 – 15:30 · Clínica Bela Vista" or "Quinta, 3 dez · 15:00 –
+ * 16:00 · Odonto Centro" (capture 08), or null until it can say it.
+ */
+export function summaryLine(input: Parameters<typeof summaryParts>[0]): string | null {
+  const parts = summaryParts(input);
+  return parts === null ? null : `${parts.day}${parts.rest}`;
 }
 
 /** A stored phone shown as typed in Brazil: (11) 98765-4321 or (11) 3456-7890. */
@@ -105,10 +158,12 @@ export function formatPhone(digits: string): string {
   return `(${area}) ${number.slice(0, split)}-${number.slice(split)}`;
 }
 
-/** "Ter, 1 dez": the edit form's chip for a day that is neither today nor tomorrow (capture 14). */
+/**
+ * "Ter, 1 dez": the booking and edit forms' chip for a day that is neither today nor tomorrow
+ * (captures 08 and 14).
+ */
 export function editDay(day: string): string {
-  const [, month, date] = day.split('-').map(Number);
-  return `${WEEKDAYS_SHORT[weekday(day)] ?? ''}, ${String(date)} ${MONTHS_SHORT[(month ?? 1) - 1] ?? ''}`;
+  return weekdayDate(day, WEEKDAYS_SHORT);
 }
 
 /** "seg 30, 11:30". */

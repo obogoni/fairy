@@ -326,6 +326,30 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: C15 (tests)
 - last seen: 2026-12-08T01:23:41Z
 
+### L-053 - Assert a live region announces the same message twice in a row, not only a change of message
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `client-a11y` · harmful: 0
+- features: message-box
+- evidence: verification.md finding 1; C41 (client-a11y)
+- last seen: 2026-12-08T20:42:52Z
+
+### L-054 - Prove a retry resends the failed request mid-conversation, not only the opening one
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `client` · harmful: 0
+- features: message-box
+- evidence: verification.md finding 2; C33 (client)
+- last seen: 2026-12-08T20:42:53Z
+
+### L-055 - Compare every capture of a control's states before fixing when its help text shows
+- signal: `spec_deviation` · recurrence: 1 feature(s) · scope: `client-screens` · harmful: 0
+- features: message-box
+- evidence: verification.md finding 3; captures 21, 22 (client-screens)
+- last seen: 2026-12-08T20:42:53Z
+
+### L-056 - Check background regions across captures for contradictions before freezing a criterion
+- signal: `spec_deviation` · recurrence: 1 feature(s) · scope: `client-screens` · harmful: 0
+- features: message-box
+- evidence: verification.md finding 4; captures 23, 27 (client-screens)
+- last seen: 2026-12-08T20:42:53Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

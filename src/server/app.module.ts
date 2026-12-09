@@ -50,7 +50,7 @@ export class AppModule {
         HealthModule,
         TenantModule,
         WorkplaceModule,
-        AppointmentModule,
+        AppointmentModule.register(meterProvider),
         AssistantModule.register({
           config,
           meterProvider,

@@ -133,6 +133,8 @@ export function FormShell({
   submitLabel,
   onClose,
   onSubmit,
+  banner,
+  cover,
   children,
 }: {
   titleId: string;
@@ -145,10 +147,17 @@ export function FormShell({
   /** Where Entrar returns after the session ended. */
   returnTo: string;
   savedSheet?: (appointment: Appointment) => ReactNode;
-  summary: string | null;
+  summary: ReactNode;
   submitLabel: string;
   onClose: () => void;
   onSubmit: (event: SubmitEvent) => void;
+  /** Above the fields: the assistant's banner on a form it filled (capture 08). */
+  banner?: ReactNode;
+  /**
+   * A sheet the dentist answers before the form: over the form, dimmed, on the phone; alone over
+   * the agenda on the desktop (captures 09 and 27).
+   */
+  cover?: ReactNode;
   /** The fields. */
   children: ReactNode;
 }) {
@@ -185,14 +194,24 @@ export function FormShell({
     sheet = <SessionEndedSheet returnTo={returnTo} />;
   }
 
+  const covered = sheet === null && cover !== undefined;
+  let layer = 'booking__layer';
+  if (sheet !== null) {
+    layer = 'booking__layer booking__layer--sheet';
+  } else if (covered) {
+    layer = 'booking__layer booking__layer--cover';
+  }
+
   return (
-    <div className={sheet === null ? 'booking__layer' : 'booking__layer booking__layer--sheet'}>
+    <div className={layer}>
       {sheet === null ? (
         <form
           className="booking__form"
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
+          aria-hidden={covered ? true : undefined}
+          inert={covered}
           onSubmit={onSubmit}
           noValidate
         >
@@ -210,11 +229,14 @@ export function FormShell({
                 <CloseMark />
               </button>
             </div>
+            {banner}
             {children}
           </div>
 
           <div className="booking__footer">
-            {summary === null ? null : <p className="booking__summary">{summary}</p>}
+            {summary === null || summary === undefined ? null : (
+              <p className="booking__summary">{summary}</p>
+            )}
             {send.refused ? (
               <p role="alert" className="error booking__refused">
                 Não foi possível salvar. Confira os campos.
@@ -225,7 +247,9 @@ export function FormShell({
             </button>
           </div>
         </form>
-      ) : (
+      ) : null}
+      {covered ? cover : null}
+      {sheet === null ? null : (
         <>
           <div className="booking__compact" aria-hidden="true">
             <p className="booking__title">{title}</p>

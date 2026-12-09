@@ -3,10 +3,12 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import './desktop.css';
 import { parseDay } from '../../../shared/local-date.js';
 import { workplaceColor } from '../../../shared/workplace.js';
+import { useAssistant } from '../../common/assistant.js';
 import { agendaPath, appointmentPath } from '../../common/paths.js';
 import { Place } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
 import { Topbar, type WeekNav } from '../../common/topbar.js';
+import { DesktopAssistantBar, DesktopAssistantPanel } from './assistant.js';
 import { Cancelados } from './cancelados.js';
 import {
   AgendaWaiting,
@@ -58,6 +60,7 @@ export function DesktopAgenda({ target, ready }: { target: Target; ready: Ready 
 
 function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
   const { now, workplaces, timeZone, base } = ready;
+  const assistant = useAssistant();
   const monday = mondayOf(target, now.day);
   const hoje = useHojeRows(now.day);
   const week = useWeekRows(monday);
@@ -190,10 +193,19 @@ function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
     );
   }
 
+  // The assistant's conversation is a side panel too, on the agenda (captures 23 to 25).
+  const { conversation } = assistant;
+  if (panel === null && assistant.open && conversation !== null) {
+    panel = (
+      <DesktopAssistantPanel conversation={conversation} today={now.day} workplaces={workplaces} />
+    );
+  }
+
   return (
     <>
       <div className="page" inert={panel !== null}>
         <Topbar week={weekNav(monday)} />
+        <DesktopAssistantBar />
         {body}
       </div>
       {panel}

@@ -1,4 +1,7 @@
+import { isProposalMark, type ProposalMark } from '../../common/proposal.js';
 import { readStored, readText, writeStored, writeText } from '../../common/tab-storage.js';
+
+export type { ProposalMark };
 
 /**
  * The booking form kept in this tab's storage (door 4, D4): it survives a reload and the
@@ -19,11 +22,14 @@ export interface Draft {
   localStart: string;
   durationMinutes: number;
   workplaceId: string | null;
+  /** Absent for a draft typed in the form, and for every draft written before Message box. */
+  proposal?: ProposalMark;
 }
 
 function isDraft(value: unknown): value is Draft {
   const draft = value as Partial<Draft> | null;
   return (
+    (draft?.proposal === undefined || isProposalMark(draft.proposal)) &&
     typeof draft?.tenantId === 'string' &&
     typeof draft.submissionId === 'string' &&
     typeof draft.patientName === 'string' &&

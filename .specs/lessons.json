@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 53,
+  "next_id": 57,
   "lessons": [
     {
       "id": "L-001",
@@ -940,6 +940,78 @@
       ],
       "created": "2026-12-08T01:23:41Z",
       "last_seen": "2026-12-08T01:23:41Z"
+    },
+    {
+      "id": "L-053",
+      "key": "weak_test::assert a live region announces the same message twice in a row not only a change of message",
+      "text": "Assert a live region announces the same message twice in a row, not only a change of message",
+      "signal": "weak_test",
+      "scope": "client-a11y",
+      "status": "candidate",
+      "features": [
+        "message-box"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 1; C41 (client-a11y)"
+      ],
+      "created": "2026-12-08T20:42:52Z",
+      "last_seen": "2026-12-08T20:42:52Z"
+    },
+    {
+      "id": "L-054",
+      "key": "weak_test::prove a retry resends the failed request mid conversation not only the opening one",
+      "text": "Prove a retry resends the failed request mid-conversation, not only the opening one",
+      "signal": "weak_test",
+      "scope": "client",
+      "status": "candidate",
+      "features": [
+        "message-box"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 2; C33 (client)"
+      ],
+      "created": "2026-12-08T20:42:53Z",
+      "last_seen": "2026-12-08T20:42:53Z"
+    },
+    {
+      "id": "L-055",
+      "key": "spec_deviation::compare every capture of a control s states before fixing when its help text shows",
+      "text": "Compare every capture of a control's states before fixing when its help text shows",
+      "signal": "spec_deviation",
+      "scope": "client-screens",
+      "status": "candidate",
+      "features": [
+        "message-box"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 3; captures 21, 22 (client-screens)"
+      ],
+      "created": "2026-12-08T20:42:53Z",
+      "last_seen": "2026-12-08T20:42:53Z"
+    },
+    {
+      "id": "L-056",
+      "key": "spec_deviation::check background regions across captures for contradictions before freezing a criterion",
+      "text": "Check background regions across captures for contradictions before freezing a criterion",
+      "signal": "spec_deviation",
+      "scope": "client-screens",
+      "status": "candidate",
+      "features": [
+        "message-box"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 4; captures 23, 27 (client-screens)"
+      ],
+      "created": "2026-12-08T20:42:53Z",
+      "last_seen": "2026-12-08T20:42:53Z"
     }
   ]
 }

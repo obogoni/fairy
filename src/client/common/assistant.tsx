@@ -1,0 +1,295 @@
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router';
+import type {
+  AssistantField,
+  AssistantTurnRequest,
+  TranscriptEntry,
+} from '../../shared/assistant.js';
+import { signedOut } from './session.js';
+import { questionText } from './assistant-rules.js';
+import { sendTurn } from './assistant-turn.js';
+import { markOf, type ProposalMark } from './proposal.js';
+
+/** One line of the conversation as the dentist sees it. */
+export type Shown =
+  | { kind: 'request'; text: string; pasted: boolean }
+  | { kind: 'reply'; text: string }
+  | { kind: 'choice'; field: AssistantField; value: string }
+  | { kind: 'question'; field: AssistantField; choices: string[] };
+
+/** The plan's state diagram, past "Empty": where the conversation stands. */
+export type Phase = 'reading' | 'asking' | 'proposed' | 'nothing' | 'unavailable' | 'capped';
+
+export interface Conversation {
+  shown: Shown[];
+  /** The transcript the last turn returned, sent with the next message. */
+  transcript: TranscriptEntry[];
+  phase: Phase;
+  /** The last turn sent: "Tentar de novo" sends it again. */
+  turn: AssistantTurnRequest;
+  /** The proposal it ended with, once handed to Nova consulta. */
+  proposal: ProposalMark | null;
+}
+
+export interface Assistant {
+  /** Held in this tab's memory only (D2): a reload or a sign-out ends it. */
+  conversation: Conversation | null;
+  /** The phone's sheet or the desktop's side panel is on screen. */
+  open: boolean;
+  /** A proposal on its way to Nova consulta, taken once the form shows it. */
+  handoff: ProposalMark | null;
+  /** Grows when the desktop bar should take focus ("Fazer outro pedido"). */
+  focusBar: number;
+  show: () => void;
+  start: (text: string, pasted: boolean) => void;
+  reply: (text: string) => void;
+  choose: (value: string) => void;
+  retry: () => void;
+  /** "×" or Escape: the conversation ends and a turn still reading is abandoned. */
+  end: () => void;
+  /** "Fazer outro pedido". */
+  again: () => void;
+  /** "Agendar pelo formulário": Nova consulta as from "+", the conversation kept. */
+  toForm: () => void;
+  /** "Preencher sem o assistente": the turn is abandoned and the conversation ends. */
+  fillWithout: () => void;
+  /** "Abrir consulta": the proposal again, with no turn. */
+  openProposal: () => void;
+  takeHandoff: () => void;
+  /** Back from Nova consulta to `origin`, with the conversation open when it was reached from it. */
+  back: (origin: string, showConversation: boolean) => void;
+}
+
+const AssistantContext = createContext<Assistant | null>(null);
+
+export function useAssistant(): Assistant {
+  const assistant = useContext(AssistantContext);
+  if (assistant === null) {
+    throw new Error('useAssistant outside AssistantScope');
+  }
+  return assistant;
+}
+
+/** What a form opened from the conversation carries in its history state. */
+export interface FromAssistant {
+  from: string;
+  assistant: true;
+}
+
+export function fromAssistant(state: unknown): boolean {
+  return (state as Partial<FromAssistant> | null)?.assistant === true;
+}
+
+/**
+ * The assistant's conversation for the screens behind sign-in: above the routes, so it outlives
+ * a trip to Nova consulta, and in memory, so nothing of it reaches storage or the address (D2).
+ * Announcements go to one polite live region that every screen shares.
+ */
+export function AssistantScope({ children }: { children?: ReactNode }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
+  const [conversation, setConversation] = useState<Conversation | null>(null);
+  const [open, setOpen] = useState(false);
+  const [handoff, setHandoff] = useState<ProposalMark | null>(null);
+  const [focusBar, setFocusBar] = useState(0);
+  const [announcement, setAnnouncement] = useState('');
+  const here = useRef('/');
+  const current = useRef<Conversation | null>(null);
+  const turnId = useRef(0);
+  const inFlight = useRef<AbortController | null>(null);
+
+  // Where the conversation is: the agenda page a form opened from it returns to.
+  useLayoutEffect(() => {
+    if (location.pathname !== '/agendar') {
+      here.current = `${location.pathname}${location.search}`;
+    }
+  }, [location.pathname, location.search]);
+
+  const update = useCallback((next: Conversation | null) => {
+    current.current = next;
+    setConversation(next);
+  }, []);
+
+  /** Abandons the turn in flight: its answer, when it comes, changes nothing. */
+  const abandon = useCallback(() => {
+    turnId.current += 1;
+    inFlight.current?.abort();
+    inFlight.current = null;
+  }, []);
+
+  const toBooking = useCallback(
+    (state: { from: string; assistant?: true }) => {
+      void navigate('/agendar', { state });
+    },
+    [navigate],
+  );
+
+  const run = useCallback(
+    async (turn: AssistantTurnRequest) => {
+      abandon();
+      const id = turnId.current;
+      const controller = new AbortController();
+      inFlight.current = controller;
+      // Cleared at each turn, so an answer worded as the last one is announced again (AC 41).
+      setAnnouncement('');
+      const result = await sendTurn(turn, controller.signal);
+      const base = current.current;
+      if (id !== turnId.current || base === null) {
+        return;
+      }
+      inFlight.current = null;
+      switch (result.kind) {
+        case 'signed-out':
+          update(null);
+          setOpen(false);
+          signedOut(queryClient);
+          return;
+        case 'capped':
+          update({ ...base, phase: 'capped' });
+          setAnnouncement('O assistente já leu muitos pedidos hoje.');
+          return;
+        case 'unavailable':
+          update({ ...base, phase: 'unavailable' });
+          setAnnouncement('O assistente não está disponível agora.');
+          return;
+        default:
+      }
+      const { transcript, outcome } = result.response;
+      if (outcome.type === 'question') {
+        update({
+          ...base,
+          transcript,
+          phase: 'asking',
+          shown: [
+            ...base.shown,
+            { kind: 'question', field: outcome.field, choices: outcome.choices },
+          ],
+        });
+        setAnnouncement(questionText(outcome.field));
+      } else if (outcome.type === 'nothing') {
+        update({ ...base, transcript, phase: 'nothing' });
+        setAnnouncement('Não encontrei um pedido de consulta nesta mensagem.');
+      } else {
+        const mark = markOf(outcome.proposal);
+        update({ ...base, transcript, phase: 'proposed', proposal: mark });
+        setHandoff(mark);
+        setOpen(false);
+        setAnnouncement('Preenchido pelo assistente. Confira e salve.');
+        toBooking({ from: here.current, assistant: true });
+      }
+    },
+    [abandon, queryClient, toBooking, update],
+  );
+
+  const send = useCallback(
+    (shown: Shown, message: AssistantTurnRequest['message']) => {
+      const base = current.current;
+      if (base?.phase !== 'asking') {
+        return;
+      }
+      const turn = { transcript: base.transcript, message };
+      update({ ...base, shown: [...base.shown, shown], phase: 'reading', turn });
+      void run(turn);
+    },
+    [run, update],
+  );
+
+  const end = useCallback(() => {
+    abandon();
+    update(null);
+    setOpen(false);
+  }, [abandon, update]);
+
+  // The actions read the conversation through a ref, so they are made once and every screen
+  // that only calls them is not drawn again when the conversation changes.
+  const actions = useMemo<Omit<Assistant, 'conversation' | 'open' | 'handoff' | 'focusBar'>>(
+    () => ({
+      show: () => {
+        setOpen(true);
+      },
+      start: (text, pasted) => {
+        const turn: AssistantTurnRequest = { transcript: [], message: { text } };
+        update({
+          shown: [{ kind: 'request', text, pasted }],
+          transcript: [],
+          phase: 'reading',
+          turn,
+          proposal: null,
+        });
+        setOpen(true);
+        void run(turn);
+      },
+      reply: (text) => {
+        send({ kind: 'reply', text }, { text });
+      },
+      choose: (value) => {
+        const question = current.current?.shown.at(-1);
+        if (question?.kind === 'question') {
+          send({ kind: 'choice', field: question.field, value }, { choice: value });
+        }
+      },
+      retry: () => {
+        const base = current.current;
+        if (base?.phase === 'unavailable') {
+          update({ ...base, phase: 'reading' });
+          void run(base.turn);
+        }
+      },
+      end,
+      again: () => {
+        end();
+        setOpen(true);
+        setFocusBar((count) => count + 1);
+      },
+      toForm: () => {
+        setOpen(false);
+        toBooking({ from: here.current, assistant: true });
+      },
+      fillWithout: () => {
+        end();
+        toBooking({ from: here.current });
+      },
+      openProposal: () => {
+        const proposal = current.current?.proposal ?? null;
+        if (proposal !== null) {
+          setHandoff(proposal);
+          setOpen(false);
+          toBooking({ from: here.current, assistant: true });
+        }
+      },
+      takeHandoff: () => {
+        setHandoff(null);
+      },
+      back: (origin, showConversation) => {
+        setOpen(showConversation && current.current !== null);
+        void navigate(origin);
+      },
+    }),
+    [end, navigate, run, send, toBooking, update],
+  );
+
+  const assistant = useMemo<Assistant>(
+    () => ({ conversation, open, handoff, focusBar, ...actions }),
+    [actions, conversation, focusBar, handoff, open],
+  );
+
+  return (
+    <AssistantContext.Provider value={assistant}>
+      {children ?? <Outlet />}
+      <p className="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="announcer">
+        {announcement}
+      </p>
+    </AssistantContext.Provider>
+  );
+}

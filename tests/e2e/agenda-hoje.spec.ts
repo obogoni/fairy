@@ -245,7 +245,8 @@ test('a free day shows Dia livre, the next appointment and when the agenda was r
   await expect(today(page).getByText('Agenda atualizada às 07:42')).toBeVisible();
   await expect(card(page)).toHaveCount(0);
   if (!isDesktop()) {
-    await expect(page.locator('.fab')).toHaveCount(0);
+    // The assistant's bar and its "+" replace the floating "Agendar" (Message box, AC 1).
+    await expect(page.locator('.assist-bar')).toBeVisible();
   }
 
   // Five minutes on, with no new read, it is still the time of the last one.

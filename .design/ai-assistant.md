@@ -244,7 +244,7 @@ What needs somebody before this ships, each with an owner.
 | Slice | Delivers | Status |
 |---|---|---|
 | [Assistant](#assistant) | the turn endpoint for bookings, its tools, the ceiling, the eval and ADR 0020 | built in #41; go-live waits on retention and terms |
-| [Message box](#message-box) | booking from a written request or a pasted message, through the booking screen | clear — screens drawn |
+| [Message box](#message-box) | booking from a written request or a pasted message, through the booking screen | built in #42; go-live waits on retention and terms |
 | [Move and cancel](#move-and-cancel) | moving and cancelling from a request or a message | clear — screens drawn |
 | [Screenshots](#screenshots) | a screenshot read like a message | clear — screens drawn |
 | [Share target](#share-target) | Fairy in Android's share menu, opening the message box | spike — screens drawn |
@@ -302,7 +302,7 @@ Metrics: turns by outcome, turn duration, proposals by kind. No attribute holds 
 ### Message box
 
 > **Delivers:** the dentist pastes or types a message, answers questions, and saves a booking proposal on the booking screen.
-> **Status:** clear — screens drawn · **Applies:** D1 (the assistant proposes, the dentist saves), D2 (the conversation lives in the tab), D5 (the assistant answers in the form's terms), D6 (spend has a ceiling) · **Depends on:** Assistant · **Screens:** [drawn](../docs/design/assistant-screens/README.md#screens-by-state)
+> **Status:** built in #42; go-live waits on retention and terms · **Applies:** D1 (the assistant proposes, the dentist saves), D2 (the conversation lives in the tab), D5 (the assistant answers in the form's terms), D6 (spend has a ceiling) · **Depends on:** Assistant · **Screens:** [drawn](../docs/design/assistant-screens/README.md#screens-by-state)
 
 **Behaviour**
 
@@ -317,7 +317,7 @@ Metrics: turns by outcome, turn duration, proposals by kind. No attribute holds 
 
 **Contract**
 
-`POST /appointments` and `PATCH /appointments/{id}` gain an optional `origin` `{ kind: 'assistant', edited }`. It feeds a new saved-appointments counter and is never stored.
+`POST /appointments` gains an optional `origin` `{ kind: 'assistant', edited }`. It feeds a new saved-appointments counter, `fairy.appointment.bookings`, and is never stored. `PATCH /appointments/{id}` gains it in [Move and cancel](#move-and-cancel), with its first caller (AD-035).
 
 **Needs design**
 
@@ -343,7 +343,7 @@ Metrics: turns by outcome, turn duration, proposals by kind. No attribute holds 
 
 **Contract**
 
-The turn's outcome gains `kind: 'move'` and `kind: 'cancel'`, with the appointment's id. The assistant gains a tool that searches the tenant's appointments by name.
+The turn's outcome gains `kind: 'move'` and `kind: 'cancel'`, with the appointment's id. The assistant gains a tool that searches the tenant's appointments by name. `PATCH /appointments/{id}` gains the optional `origin` `{ kind: 'assistant', edited }` that Message box added to `POST /appointments` (AD-035).
 
 **Open — defaults taken**
 

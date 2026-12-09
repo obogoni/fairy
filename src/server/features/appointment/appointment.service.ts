@@ -16,6 +16,7 @@ import { serializeError } from '../../common/errors.js';
 import { ProblemException } from '../../common/problem.exception.js';
 import type { Tx } from '../../db/drizzle.js';
 import { lockTenant, TenantDb } from '../../db/tenant-db.js';
+import { AppointmentMetrics } from './appointment.metrics.js';
 import { OverlapException } from './overlap.exception.js';
 
 /** One submission, one appointment (door 2, D6). */
@@ -143,6 +144,7 @@ export class AppointmentService {
     private readonly tenantDb: TenantDb,
     private readonly logger: PinoLogger,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly metrics: AppointmentMetrics,
   ) {
     this.logger.setContext(AppointmentService.name);
   }
@@ -166,8 +168,17 @@ export class AppointmentService {
    * Books one appointment. In order: a stored submission answers with what is stored (door 2);
    * a workplace the tenant does not have is refused, and so is an archived one; an overlap not
    * yet confirmed answers `409 overlap` and writes nothing (door 3); else the row is inserted.
+   * A new booking, once committed, is counted by its `origin`, which is never stored.
    */
   async book(tenantId: string, booking: NewAppointment): Promise<BookingResult> {
+    const result = await this.insert(tenantId, booking);
+    if (!result.repeated) {
+      this.metrics.booked(booking.origin);
+    }
+    return result;
+  }
+
+  private async insert(tenantId: string, booking: NewAppointment): Promise<BookingResult> {
     try {
       return await this.tenantDb.withTenant(tenantId, async (tx) => {
         // A resend waits for the first send and finds it, and of two bookings at the same time

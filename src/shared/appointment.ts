@@ -61,10 +61,22 @@ export const fieldsShape = {
   overlapConfirmed: z.boolean(),
 };
 
+/**
+ * Where a booking came from (door 1): absent for the form, else the assistant's proposal and
+ * whether any field differs from it. It feeds a counter and is never stored.
+ */
+export const bookingOriginSchema = z.strictObject({
+  kind: z.literal('assistant'),
+  edited: z.boolean(),
+});
+
+export type BookingOrigin = z.infer<typeof bookingOriginSchema>;
+
 /** `POST /appointments`. */
 export const createAppointmentRequestSchema = z.strictObject({
   submissionId: z.uuid(),
   ...fieldsShape,
+  origin: z.optional(bookingOriginSchema),
 });
 
 export type CreateAppointmentRequest = z.input<typeof createAppointmentRequestSchema>;

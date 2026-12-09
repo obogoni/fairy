@@ -277,3 +277,44 @@ export function ArchiveMark() {
     </LineIcon>
   );
 }
+
+/** The assistant's mark: the logo's yellow star on índigo (assistant screens README). */
+export function AssistantMark({ size = 32 }: { size?: number }) {
+  const star = Math.round(size * 0.56);
+  return (
+    <span className="assistant-mark" style={{ width: size, height: size }} aria-hidden="true">
+      <svg width={star} height={star} viewBox="0 0 24 24">
+        <path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4Z" fill="#FFC94A" />
+      </svg>
+    </span>
+  );
+}
+
+/** "Colar mensagem" (capture 03). */
+export function ClipboardMark() {
+  return (
+    <LineIcon size={20} stroke="currentColor">
+      <rect x="8" y="3" width="8" height="4" rx="1" />
+      <path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2" />
+    </LineIcon>
+  );
+}
+
+/** The reply box's send button (capture 06). */
+export function ArrowMark() {
+  return (
+    <LineIcon size={20} stroke="currentColor" width={2.5}>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </LineIcon>
+  );
+}
+
+/** The assistant cannot help now (captures 16 and 17). */
+export function AlertMark({ size = 22 }: { size?: number }) {
+  return (
+    <LineIcon size={size} stroke="currentColor">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v6M12 16.5v.5" />
+    </LineIcon>
+  );
+}
