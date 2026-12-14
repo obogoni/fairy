@@ -22,6 +22,7 @@ Exit codes: 0 all mutants killed and the baseline is clean, 1 otherwise.
 """
 
 import json
+import importlib.util
 import os
 import re
 import shutil
@@ -255,20 +256,11 @@ def with_diff(old, new):
 RUNNING = "screens/billing.running.png"
 
 
-JUDGED = "**Round**: 1\n**HEAD**: 0a1b2c3\n"
-
-
-def screens_md(verdict, judged=JUDGED):
+def screens_md(verdict, round_line="**Round**: 1\n"):
     return lambda s: (
-        "# Billing screens\n\n**Verifier**: independent sub-agent (author != verifier)\n" + judged + "\n"
+        "# Billing screens\n\n**Verifier**: independent sub-agent (author != verifier)\n" + round_line + "\n"
         "| Screen | Compared with | Verdict | Finding |\n| --- | --- | --- | --- |\n"
         f"| `{RUNNING}` | AC 9 | {verdict} | - |\n")
-
-
-def judged_capture(judged=JUDGED):
-    """A binding capture with the author's picture, judged in screens.md."""
-    return {"plan.md": with_binding, "screens.md": screens_md("matches", judged),
-            "captures/billing--card-form.running.png": lambda s: "png"}
 
 
 def with_browser_shot(rel):
@@ -327,15 +319,16 @@ MULTI_CASES = [
     ("validate_verification", "proofs.md where a run group failed",
      {"proofs.md": lambda s: s.replace("| Build |", "| Run billing | `bin/rails test test/billing -v` | **fail** - exit 1 |\n| Build |")},
      1, "Run billing reads"),
-    ("validate_verification", "a report with no Checks table",
-     {"verification.md": lambda s: re.sub(r"## Checks\n.*?\n## Findings", "## Findings", s, flags=re.S)},
-     1, "no `## Checks` table"),
-    ("validate_verification", "a Checks table with no row for a check",
-     {"verification.md": lambda s: re.sub(r"^\| C7 \|[^\n]*\n", "", s, flags=re.M)},
-     1, "`## Checks` has no row for C7"),
-    ("validate_verification", "a Checks row that names no test",
-     {"verification.md": lambda s: s.replace("| C9 | `test/webhooks/ingest_test.rb` `test_missing_subscription_id_is_422` |", "| C9 | - |")},
-     1, "row C9 names no test"),
+    ("validate_verification", "a screen that diverges and the user accepted it passes",
+     {"plan.md": with_screen, "screens.md": screens_md('diverges - user: "keep the card form below the list"'),
+      "checks.md": with_browser_shot(RUNNING), RUNNING: lambda s: "png"},
+     0, "0 error(s)"),
+    ("validate_verification", "a finding closed by the user's quoted decision passes",
+     {"verification.md": lambda s: s.replace("| e4f5a6b C4 |", '| user: "ship it as it is" |')},
+     0, "0 error(s)"),
+    ("validate_verification", "a finding closed by an unquoted decision fails",
+     {"verification.md": lambda s: s.replace("| e4f5a6b C4 |", "| accepted by the user |")},
+     1, "is not closed"),
     ("validate_verification", "a finding with no commit in Closed",
      {"verification.md": lambda s: s.replace("| e4f5a6b C4 |", "|  |")},
      1, "is not closed"),
@@ -359,26 +352,13 @@ MULTI_CASES = [
      {"checks.md": with_walk_proof},
      1, "no `**Walked:**` line"),
     ("validate_verification", "screens.md with no Round line",
-     judged_capture("**HEAD**: 0a1b2c3\n"),
+     {"plan.md": with_binding, "screens.md": screens_md("matches", ""),
+      "captures/billing--card-form.running.png": lambda s: "png"},
      1, "no `**Round**:` line"),
     ("validate_verification", "screens.md in a third round",
-     judged_capture("**Round**: 3\n**HEAD**: 0a1b2c3\n"),
+     {"plan.md": with_binding, "screens.md": screens_md("matches", "**Round**: 3\n"),
+      "captures/billing--card-form.running.png": lambda s: "png"},
      1, "there is no third round"),
-    ("validate_verification", "screens.md that names no judged HEAD",
-     judged_capture("**Round**: 1\n"),
-     1, "names no `**HEAD**`"),
-    ("validate_verification", "a plan with no approval line",
-     {"plan.md": lambda s: s.replace('**Approved**: 2026-10-23 - user: "approved, go ahead"\n', "")},
-     1, "plan.md has no `**Approved**"),
-    ("validate_checks", "checks written from a plan nobody approved",
-     {"plan.md": lambda s: s.replace('**Approved**: 2026-10-23 - user: "approved, go ahead"\n', "")},
-     1, "plan.md has no `**Approved**"),
-    ("validate_checks", "an approval without the user's words",
-     {"plan.md": lambda s: s.replace('user: "approved, go ahead"', "the plan is complete")},
-     1, "plan.md has no `**Approved**"),
-    ("validate_checks", "an approval with no date",
-     {"plan.md": lambda s: s.replace("**Approved**: 2026-10-23 -", "**Approved**: yes -")},
-     1, "plan.md has no `**Approved**"),
     ("validate_plan", "a binding source with no Differences section",
      {"plan.md": lambda s: with_binding(s).replace(DIFFERENCES, "")},
      1, "no `## Differences from the source` section"),
@@ -449,9 +429,9 @@ NEGATIVE_CONTROLS = [
     ("validate_checks", "a screen check citing the criterion's capture is accepted",
      {"plan.md": with_binding, "checks.md": with_screen_check}),
     ("validate_verification", "a plan with a binding source and matching pictures is accepted",
-     judged_capture()),
-    ("validate_verification", "a capture judged again in round 2 is accepted",
-     judged_capture("**Round**: 2\n**HEAD**: 0a1b2c3\n")),
+     {"plan.md": with_binding,
+      "screens.md": screens_md("matches"),
+      "captures/billing--card-form.running.png": lambda s: "png"}),
     ("validate_verification", "a picture at twice its capture's size is the same layout",
      {"plan.md": lambda s: with_screen(with_binding(s)), "screens.md": screens_md("matches"),
       "captures/billing--card-form.png": lambda s: png(1024, 839),
@@ -459,6 +439,8 @@ NEGATIVE_CONTROLS = [
       RUNNING: lambda s: png(1024, 839)}),
     ("validate_verification", "a screen no capture draws owes no picture and no screens.md",
      {"plan.md": with_screen}),
+    ("validate_verification", "a report with no Checks table and a Notes section is accepted",
+     {"verification.md": lambda s: re.sub(r"## Checks\n.*?\n## Findings", "## Findings", s, flags=re.S) + "\n## Notes\n\n- C7's test is loose; the probe behaved\n"}),
     ("validate_verification", "proofs.md green and no finding is accepted",
      {"verification.md": lambda s: s.split("## Findings")[0] + "## Findings\n\nNone - every rule probed held\n"}),
     ("validate_verification", "a browser proof whose screenshot exists is accepted",
@@ -466,6 +448,9 @@ NEGATIVE_CONTROLS = [
       "checks.md": with_browser_shot("screens/billing.running.png"), RUNNING: lambda s: "png"}),
     ("validate_verification", "a screen judged in screens.md is accepted",
      {"plan.md": with_screen, "screens.md": screens_md("matches"), RUNNING: lambda s: "png"}),
+    ("validate_verification", "a capture judged again in round 2 is accepted",
+     {"plan.md": with_binding, "screens.md": screens_md("matches", "**Round**: 2\n"),
+      "captures/billing--card-form.running.png": lambda s: "png"}),
     ("validate_checks", "a walk proof needs no test selector and no picture",
      {"checks.md": with_walk_proof}, "names no test selector"),
     ("validate_verification", "a walk proof with its visit in the Walked line is accepted",
@@ -506,20 +491,41 @@ def run_script(name, *args, cwd=None, env=None, here=HERE):
     return proc.returncode, proc.stdout + proc.stderr
 
 
+# A path that does not exist: check_commit's diff checks do not run there, whatever repo holds the skill.
+NO_REPO = os.path.join(tempfile.gettempdir(), "selftest-no-such-repo")
+
 # (script, description, argv, expected exit, expected output fragment)
 TOOLING = [
     ("check_commit.py", "a conventional message passes",
-     ["feat: suspend the subscription on a failed charge"], 0, "OK"),
+     ["feat: suspend the subscription on a failed charge", "--root", NO_REPO], 0, "OK"),
     ("check_commit.py", "a non-conventional message fails",
-     ["Updated stuff."], 1, "does not match"),
+     ["Updated stuff.", "--root", NO_REPO], 1, "does not match"),
     ("check_commit.py", "a capitalized description fails",
-     ["feat: Suspend the subscription"], 1, "start lowercase"),
+     ["feat: Suspend the subscription", "--root", NO_REPO], 1, "start lowercase"),
     ("check_commit.py", "an unknown type fails",
-     ["wip: suspend the subscription"], 1, "is not one of"),
+     ["wip: suspend the subscription", "--root", NO_REPO], 1, "is not one of"),
     ("lessons.py", "normalization regressions pass", ["selftest"], 0, "ok"),
     ("lessons.py", "--root before the subcommand is the documented form",
      ["--root", tempfile.gettempdir(), "list", "--status", "confirmed"], 0, ""),
 ]
+
+
+TASKS = """# Billing Tasks
+
+{approval}**Slice gate**: `npx vitest run src/billing`
+**Build**: `exit 0`
+Run unit: `npx vitest run src/billing --reporter=verbose`
+
+## Slices
+
+- [ ] **S1** Suspend on a failed charge - BILL-02
+  Where: `src/billing.ts`, `src/billing.test.ts`
+
+## Checks
+
+**C1** - A failed charge suspends the subscription (AC 1)
+Proof: run unit | ✓ billing > suspends on a failed charge
+"""
 
 
 def run_tooling():
@@ -547,9 +553,9 @@ def run_tooling():
     try:
         fdir = os.path.join(root, ".specs", "features", FEATURE)
         os.makedirs(fdir)
-        write_artifact(os.path.join(fdir, "checks.md"), "# Billing checks\n\n## Checks\n")
-        for desc, verified, want in [] if not shipped("check_commit") else [
-            ("an unverified feature is told what follows its last commit", False, True),
+        write_artifact(os.path.join(fdir, "tasks.md"), "# Billing Tasks\n\n## Checks\n")
+        for desc, verified, want in [
+            ("an unverified feature is told what follows its last slice", False, True),
             ("a verified feature is not", True, False),
         ]:
             if verified:
@@ -563,24 +569,60 @@ def run_tooling():
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
-    # Before building, the Build line runs once: a command red before any change is not the gate.
-    for desc, build, argv, want_code, want_frag in [] if not shipped("validate_checks") else [
-        ("--execute passes a green Build line", "exit 0", ["--execute"], 0, "0 error"),
-        ("--execute fails a Build line red before building", "exit 3", ["--execute"], 1,
-         "Build is red before building: `exit 3` exit 3"),
-        ("without --execute the Build line is not run", "exit 3", [], 0, "0 error"),
-    ]:
-        root = scaffold()
-        path = os.path.join(root, ".specs", "features", FEATURE, "checks.md")
-        write_artifact(path, read_artifact(path).replace("Build: `bin/rubocop app/billing`", f"Build: `{build}`", 1))
-        code, out = run_script("validate_checks.py", FEATURE, "--root", root, *argv)
-        shutil.rmtree(root, ignore_errors=True)
-        if code == want_code and want_frag in out:
-            print(f"  ok      validate_checks.py: {desc}")
-        else:
-            ok = False
-            print(f"  BROKEN  validate_checks.py: {desc} - expected exit={want_code} and {want_frag!r}, "
-                  f"got exit={code}: {out.strip()[:300]}")
+    # A test is never weakened to pass: the commit check refuses a skip, a lost assertion and a deleted test.
+    repo = tempfile.mkdtemp(prefix="anticheat-")
+    try:
+        def sh(*a):
+            subprocess.run(["git", *a], cwd=repo, capture_output=True, check=True)
+        os.makedirs(os.path.join(repo, "test"))
+        test = os.path.join(repo, "test", "billing.test.ts")
+        body = 'test("BILL-01 suspends", () => {\n  expect(1).toBe(1)\n  expect(2).toBe(2)\n})\n'
+        write_artifact(test, body)
+        sh("init", "-q")
+        sh("add", "-A")
+        sh("-c", "user.email=s@t", "-c", "user.name=s", "commit", "-qm", "init")
+        for desc, edit, msg, want_code, want in [
+            ("an untouched test passes", lambda: None, "feat: x", 0, "OK"),
+            ("a skip marker fails", lambda: write_artifact(test, body.replace("test(", "test.skip(")), "feat: x", 1, "skip or only"),
+            ("a parameterized skip fails", lambda: write_artifact(test, body.replace("test(", "test.skip.each([1])(")),
+                "feat: x", 1, "skip or only"),
+            ("two assertions joined on one line pass", lambda: write_artifact(test, body.replace(
+                "  expect(1).toBe(1)\n  expect(2).toBe(2)\n", "  expect(1).toBe(1); expect(2).toBe(2)\n")), "feat: x", 0, "OK"),
+            ("a lost assertion fails", lambda: write_artifact(test, body.replace("  expect(2).toBe(2)\n", "")), "feat: x", 1, "lose 1 assertion"),
+            ("an assertion moved to another file passes", lambda: (write_artifact(test, body.replace("  expect(2).toBe(2)\n", "")),
+                write_artifact(os.path.join(repo, "test", "more.test.ts"), 'test("BILL-01 b", () => { expect(2).toBe(2) })\n')), "feat: x", 0, "OK"),
+            ("a deleted test fails", lambda: os.remove(test), "feat: x", 1, "deletes it"),
+            ("a deleted test named in the body passes", lambda: os.remove(test),
+                "refactor: drop billing\n\nTest deleted: test/billing.test.ts - BILL-01 left the spec", 0, "OK"),
+        ]:
+            sh("reset", "-q", "--hard")
+            sh("clean", "-qfd")
+            edit()
+            code, out = run_script("check_commit.py", "--message", msg, "--root", repo)
+            if code == want_code and want.lower() in out.lower():
+                print(f"  ok      check_commit.py: {desc}")
+            else:
+                ok = False
+                print(f"  BROKEN  check_commit.py: {desc} - exit {code}: {out.strip()[:300]}")
+        # As the commit-msg hook, git passes a message file and records the index, not the tree.
+        msgfile = os.path.join(tempfile.mkdtemp(prefix="msg-"), "COMMIT_EDITMSG")
+        write_artifact(msgfile, "feat: x\n")
+        for desc, staged, want_code in [("as the hook, a skip staged and undone in the tree fails", True, 1),
+                                        ("as the hook, a skip left unstaged passes", False, 0)]:
+            sh("reset", "-q", "--hard")
+            write_artifact(test, body.replace("test(", "test.skip("))
+            if staged:
+                sh("add", "-A")
+                write_artifact(test, body)
+            code, out = run_script("check_commit.py", msgfile, "--root", repo)
+            if code == want_code:
+                print(f"  ok      check_commit.py: {desc}")
+            else:
+                ok = False
+                print(f"  BROKEN  check_commit.py: {desc} - exit {code}: {out.strip()[:300]}")
+        shutil.rmtree(os.path.dirname(msgfile), ignore_errors=True)
+    finally:
+        shutil.rmtree(repo, ignore_errors=True)
 
     # The completion gate must not go green on an empty run. This is a control, not a mutant:
     # "no report found" once exited 0, which reads as a pass to anything checking exit codes.
@@ -601,38 +643,147 @@ def run_tooling():
     finally:
         shutil.rmtree(empty, ignore_errors=True)
 
-    # A verdict holds for the code it judged: a commit to .specs/ keeps it, a commit to code does not.
-    if shipped("validate_verification") and shutil.which("git"):
-        root = scaffold()
-        fdir = os.path.join(root, ".specs", "features", FEATURE)
-        for artifact, edit in judged_capture().items():
-            path = os.path.join(fdir, artifact)
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            write_artifact(path, edit(read_artifact(path)))
+    # The spec-driven flow keeps its checks in tasks.md and its criteria in spec.md: the same gate
+    # has to read them there, and still fail when a proof does.
+    if shipped("validate_verification"):
+        def spec_driven_layout():
+            root = scaffold()
+            fdir = os.path.join(root, ".specs", "features", FEATURE)
+            for old, new in (("checks.md", "tasks.md"), ("plan.md", "spec.md")):
+                text = read_artifact(os.path.join(fdir, old))
+                os.remove(os.path.join(fdir, old))
+                title, rest = text.split("\n", 1)
+                write_artifact(os.path.join(fdir, new),
+                               f"{title}\n\n**Approved**: 2026-10-25 - user: \"Aprovado, pode seguir.\"\n{rest}")
+            return root, fdir
 
-        def git(*cmd):
-            return subprocess.run(["git", *cmd], cwd=root, capture_output=True, text=True).stdout.strip()
+        def edit(path, old, new):
+            text = read_artifact(path)
+            write_artifact(path, text.replace(old, new, 1))
+            return text != text.replace(old, new, 1)
 
-        def commit(message):
-            git("add", "-A")
-            git("-c", "user.email=s@t", "-c", "user.name=selftest", "commit", "-qm", message)
-            return git("rev-parse", "--short", "HEAD")
+        approval = '**Approved**: 2026-10-25 - user: "Aprovado, pode seguir."'
+        for desc, file, old, new, want_code, want_frag in [
+            ("reads tasks.md and spec.md approved by the user", None, None, None, 0, ""),
+            ("fails a missing proof in that layout", "proofs.md", "| C3 |", "| C3x |", 1, "C3"),
+            ("fails a spec with no approval line", "spec.md", approval, "", 1, "spec.md has no `**Approved**"),
+            ("fails tasks approved without the user's words", "tasks.md", approval,
+             "**Approved**: 2026-10-25 - agent, the plan is complete", 1, "tasks.md has no `**Approved**"),
+            ("fails an approval with no date", "spec.md", approval,
+             '**Approved**: yes - user: "ok"', 1, "spec.md has no `**Approved**"),
+        ]:
+            root, fdir = spec_driven_layout()
+            applied = file is None or edit(os.path.join(fdir, file), old, new)
+            code, out = run("validate_verification", root)
+            shutil.rmtree(root)
+            if applied and code == want_code and want_frag in out:
+                print(f"  ok      validate_verification.py: spec-driven layout {desc}")
+            else:
+                ok = False
+                print(f"  BROKEN  validate_verification.py: spec-driven layout {desc} - applied={applied} "
+                      f"exit {code}: {out.strip()[:300]}")
 
-        git("init", "-q")
-        judged = commit("feat: the screen")
-        screens = os.path.join(fdir, "screens.md")
-        write_artifact(screens, read_artifact(screens).replace("0a1b2c3", judged))
-        commit("docs: the verdict")
-        _, kept = run("validate_verification", root)
-        write_artifact(os.path.join(root, "app.ts"), "export const late = true\n")
-        commit("fix: a change after the judge")
-        _, stale = run("validate_verification", root)
-        shutil.rmtree(root, ignore_errors=True)
-        if "code changed since" not in kept and "code changed since (app.ts)" in stale:
-            print("  ok      validate_verification.py: a verdict survives a .specs commit and not a code commit")
-        else:
-            ok = False
-            print(f"  BROKEN  validate_verification.py: judged HEAD - kept: {kept.strip()[:200]} | stale: {stale.strip()[:200]}")
+    if shipped("validate_tasks"):
+        approval = '**Approved**: 2026-10-25 - user: "Aprovado, pode seguir."\n'
+        for desc, spec, tasks, argv, want_code, want_frag in [
+            ("--execute passes with both approvals", approval, approval, ["--execute"], 0, ""),
+            ("--execute fails with the spec unapproved", "", approval, ["--execute"], 1, "spec.md has no"),
+            ("--execute fails with the tasks unapproved", approval, "**Status**: Approved\n", ["--execute"], 1,
+             "tasks.md has no"),
+            ("--execute fails a Build line red before the first slice", approval, approval, ["--execute"], 1,
+             "Build is red before the first slice: `exit 3` exit 3"),
+            ("a Build line red before approval is not run", "", "", [], 0, "0 error"),
+            ("before approval the tasks are validated without one", "", "", [], 0, ""),
+            ("a run proof with no Run line fails", "", "", [], 1, "no `Run unit: <command>` line defines it"),
+            ("a run proof with no expected line fails", "", "", [], 1, "names no line after `|`"),
+            ("a tasks.md with no Run line fails", "", "", [], 1, "no `Run <name>: <command>` line"),
+            ("a tasks.md with no Checks section is accepted", "", "", [], 0, "0 error"),
+            ("an old tasks.md with a Mutations line is accepted", "", "", [], 0, "0 error"),
+            ("a slice with no IDs fails", "", "", [], 1, "S1: names no requirement ID"),
+            ("a tasks.md with no slice fails", "", "", [], 1, "no slices"),
+            ("a tasks.md with no Slice gate line fails", "", "", [], 1, "no `Slice gate:` line"),
+            ("a requirement no slice closes fails", "", "", [], 1, "BILL-01: no slice closes it"),
+            ("a slice closing an ID the spec lacks fails", "", "", [], 1, "S1: closes BILL-02, which no criterion"),
+            ("an old tasks.md with ### S1 and Closes is accepted", "", "", [], 0, "0 error"),
+            ("a Must never row with no mechanism in design.md fails", "", "", [], 1, "Must never N1: design.md names no mechanism"),
+            ("a Must never row with its mechanism in design.md passes", "", "", [], 0, "0 error"),
+            ("review: a design with no Reviewed line fails", "", "", [], 1, "no `**Reviewed**:` line"),
+            ("review: a plan reviewer still dispatched fails", "", "", [], 1, "`dispatched`"),
+            ("review: a finding left open fails", "", "", [], 1, "R1 is open"),
+            ("review: a finding escalated with no user's words fails", "", "", [], 1, "escalated with no answer"),
+            ("review: a finding contested with no file fails", "", "", [], 1, "contested with no file"),
+            ("review: a review written by the author fails", "", "", [], 1, "not an independent sub-agent"),
+            ("review: every finding resolved passes", "", "", [], 0, "0 error"),
+            ("review: not run with a reason warns", "", "", [], 0, "did not run"),
+            ("review: no Reviewed line when a capture binds passes", "", "", [], 0, "0 error"),
+        ]:
+            root = tempfile.mkdtemp(prefix="tasks-")
+            fdir = os.path.join(root, ".specs", "features", FEATURE)
+            os.makedirs(fdir)
+            tasks_md = TASKS.replace("{approval}", tasks)
+            if "no Run line" in desc:
+                tasks_md = tasks_md.replace("Run unit: `npx vitest run src/billing --reporter=verbose`\n", "")
+            elif "no expected line" in desc:
+                tasks_md = tasks_md.replace(" | ✓ billing > suspends on a failed charge", "")
+            elif "no Run line" in desc and "tasks.md" in desc:
+                tasks_md = tasks_md.split("## Checks")[0].replace("Run unit: `npx vitest run src/billing --reporter=verbose`\n", "")
+            elif "no Checks section" in desc:
+                tasks_md = tasks_md.split("## Checks")[0]
+            elif "Mutations" in desc:
+                tasks_md = tasks_md.replace("**Build**:", "**Mutations**: 3\n**Build**:")
+            elif "no slice fails" in desc:
+                tasks_md = tasks_md.replace("- [ ] **S1** Suspend on a failed charge - BILL-02\n", "")
+            elif "no IDs" in desc:
+                tasks_md = tasks_md.replace(" - BILL-02\n", "\n")
+            elif "no Slice gate" in desc:
+                tasks_md = tasks_md.replace("**Slice gate**: `npx vitest run src/billing`\n", "")
+            elif "old tasks.md" in desc:
+                tasks_md = tasks_md.replace("- [ ] **S1** Suspend on a failed charge - BILL-02\n",
+                                            "### S1: Suspend on a failed charge\n\n**Closes**: BILL-02\n")
+            elif "Build line red" in desc:
+                tasks_md = tasks_md.replace("**Build**: `exit 0`", "**Build**: `exit 3`")
+            crit = ""
+            if "no slice closes" in desc:
+                crit = ("\n## User Stories\n\n**Acceptance Criteria**:\n\n1. **BILL-01** WHEN a charge fails THEN the "
+                        "system SHALL suspend\n2. **BILL-02** WHEN it is paid THEN the system SHALL resume\n")
+            elif "the spec lacks" in desc:
+                crit = "\n## User Stories\n\n**Acceptance Criteria**:\n\n1. **BILL-01** WHEN a charge fails THEN the system SHALL suspend\n"
+            if "Must never row" in desc:
+                crit += ("\n## Must never\n\n| # | Must never | Criterion |\n| --- | --- | --- |\n"
+                         "| N1 | An account stays active after a failed charge | BILL-02 |\n")
+                mech = "| N1 | the charge handler suspends in the same transaction |\n" if "passes" in desc else ""
+                write_artifact(os.path.join(fdir, "design.md"), "# Billing Design\n\n**Reviewed**: review.md\n\n"
+                               "## Must never\n\n| # | Mechanism |\n"
+                               "| --- | --- |\n" + mech + "\n## Risks & Concerns\n\nNone found\n")
+                write_artifact(os.path.join(fdir, "review.md"), "# Billing Plan Review\n\n**Reviewer**: independent "
+                               "sub-agent (author != reviewer)\n\n## Findings\n\nNone - read every cited path\n")
+            if desc.startswith("review:"):
+                mark = {"no Reviewed": "", "dispatched": "**Reviewed**: dispatched\n",
+                        "not run": "**Reviewed**: not run - no sub-agent in this harness\n"}
+                line = next((v for k, v in mark.items() if k in desc), "**Reviewed**: review.md\n")
+                write_artifact(os.path.join(fdir, "design.md"), "# Billing Design\n\n" + line + "\n## Components\n")
+                res = {"left open": "", "no user's": "escalated - the user decides",
+                       "contested with no file": "contested - intentional",
+                       "resolved": "fixed - design.md Components names the retry queue"}
+                resolution = next((v for k, v in res.items() if k in desc), "fixed - design.md Components")
+                who = "the author" if "by the author" in desc else "independent sub-agent (author != reviewer)"
+                write_artifact(os.path.join(fdir, "review.md"),
+                               f"# Billing Plan Review\n\n**Reviewer**: {who}\n\n## What this builds\n\nx\n\n## Findings\n\n"
+                               "| ID | Severity | Where | Finding | Evidence | Smallest fix | Resolution |\n"
+                               "| --- | --- | --- | --- | --- | --- | --- |\n"
+                               f"| R1 | Major | design.md Components | no retry on a failed charge | src/billing.ts:42 | add one | {resolution} |\n")
+            if "capture binds" in desc:
+                crit += "\n## Sources\n\n- ![card](captures/card.png) - binding - the card form\n"
+            write_artifact(os.path.join(fdir, "spec.md"), "# Billing Specification\n\n" + spec + crit)
+            write_artifact(os.path.join(fdir, "tasks.md"), tasks_md)
+            code, out = run_script("validate_tasks.py", FEATURE, "--root", root, *argv)
+            shutil.rmtree(root, ignore_errors=True)
+            if code == want_code and want_frag in out:
+                print(f"  ok      validate_tasks.py: {desc}")
+            else:
+                ok = False
+                print(f"  BROKEN  validate_tasks.py: {desc} - expected exit={want_code} and {want_frag!r}, "
+                      f"got exit={code}: {out.strip()[:300]}")
 
     # the lessons store has to survive a real round-trip on disk, not only its unit checks
     if not shipped("lessons"):
@@ -714,6 +865,223 @@ def result_rows(text):
     return rows
 
 
+SPEC = """# Billing Specification
+
+{approval}
+## Problem Statement
+
+A failed charge leaves the account active.
+
+## Out of Scope
+
+| Feature | Reason |
+| --- | --- |
+| Dunning emails | Another feature |
+
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | An account stays active after a failed charge | BILL-01 |
+
+## External behavior
+
+| Behavior relied on | Verified by | Evidence |
+| --- | --- | --- |
+| The provider retries a failed webhook | doc | https://example.com/webhooks#retries |
+
+## Assumptions & Open Questions
+
+| Assumption / decision | Chosen default | Rationale | Confirmed? |
+| --- | --- | --- | --- |
+| Replayed delivery | Suspend once | The provider retries | {confirmed} |
+
+**Open questions:** {open}
+
+## Answers
+
+{answers}
+
+## User Stories
+
+### P1: Suspend on a failed charge
+
+**Acceptance Criteria**:
+
+1. **BILL-01** WHEN a charge fails THEN the system SHALL suspend the subscription
+"""
+
+
+def run_proof_reuse():
+    """validate_verification.py: proofs hold across commits that touch only the report, not across
+    code, spec.md or tasks.md, nor from a commit HEAD does not descend from. The project sits in a
+    subfolder of its repo, as in a monorepo."""
+    import shutil
+    repo = tempfile.mkdtemp(prefix="reuse-")
+    root = os.path.join(repo, "packages", "api")
+    fdir = os.path.join(root, ".specs", "features", FEATURE)
+    os.makedirs(fdir)
+    os.makedirs(os.path.join(root, "src"))
+    os.makedirs(os.path.join(repo, "web"))
+    git = lambda *a: subprocess.run(["git", *a], cwd=repo, capture_output=True, encoding="utf-8")
+    git("init", "-q"); git("config", "user.email", "t@t"); git("config", "user.name", "t")
+    files = {"report": os.path.join(fdir, "verification.md"), "tasks": os.path.join(fdir, "tasks.md"),
+             "spec": os.path.join(fdir, "spec.md"), "code": os.path.join(root, "src", "billing.ts"),
+             "other package": os.path.join(repo, "web", "app.ts")}
+    for path in files.values():
+        write_artifact(path, "v1\n")
+    git("add", "-A"); git("commit", "-qm", "proofs")
+    base = git("rev-parse", "--short", "HEAD").stdout.strip()
+    ok = True
+    try:
+        spec = importlib.util.spec_from_file_location("vv_reuse", os.path.join(HERE, "validate_verification.py"))
+        vv = importlib.util.module_from_spec(spec); sys.path.insert(0, HERE); spec.loader.exec_module(vv)
+        cases = [("a commit of the report only keeps the proofs", "report", None),
+                 ("a commit to tasks.md owes a rerun", "tasks", "tasks.md"),
+                 ("a commit to spec.md owes a rerun", "spec", "spec.md"),
+                 ("a code commit owes a rerun", "code", "src/billing.ts"),
+                 ("a commit in another package owes a rerun", "other package", "../web/app.ts"),
+                 ("proofs from another branch do not hold", "side", "not an ancestor")]
+        for desc, what, want in cases:
+            git("checkout", "-q", "--detach", base)
+            sha = base
+            if what == "side":
+                write_artifact(files["code"], "side\n"); git("commit", "-qam", "side")
+                sha = git("rev-parse", "--short", "HEAD").stdout.strip()
+                git("checkout", "-q", "--detach", base)
+                write_artifact(files["report"], "v2\n"); git("commit", "-qam", "report")
+            else:
+                write_artifact(files[what], "v2\n"); git("commit", "-qam", what)
+            got = vv._proofs_stale(root, fdir, sha)
+            if (got is None) if want is None else (got is not None and want in got):
+                print(f"  ok      validate_verification.py: {desc}")
+            else:
+                ok = False
+                print(f"  BROKEN  validate_verification.py: {desc} - expected {want!r}, got {got!r}")
+    finally:
+        shutil.rmtree(repo, ignore_errors=True)
+    return ok
+
+
+def run_verifier_history():
+    """validate_verification.py: a second Verifier shows in verification.md's history as a second
+    `**Proofs**` commit, and is warned about; fixes that keep the Verifier's line are not."""
+    import shutil
+    root = tempfile.mkdtemp(prefix="verifiers-")
+    fdir = os.path.join(root, ".specs", "features", FEATURE)
+    os.makedirs(fdir)
+    git = lambda *a: subprocess.run(["git", *a], cwd=root, capture_output=True, text=True)
+    git("init", "-q"); git("config", "user.email", "t@t"); git("config", "user.name", "t")
+    report = "# F verification\n\n**Verdict**: FAIL\n**Proofs**: `proofs.md` at {sha}\n\n## Findings\n\n{body}\n"
+    path = os.path.join(fdir, "verification.md")
+    ok = True
+    try:
+        for i, (sha, body) in enumerate([("aaaa111", "None - first"), ("aaaa111", 'None - closed by a fix, user: "Á vista, não"')]):
+            write_artifact(path, report.format(sha=sha, body=body))
+            git("add", "-A"); git("commit", "-qm", f"r{i}")
+        spec = importlib.util.spec_from_file_location("vv", os.path.join(HERE, "validate_verification.py"))
+        vv = importlib.util.module_from_spec(spec); sys.path.insert(0, HERE); spec.loader.exec_module(vv)
+        one = vv._verifiers_run(root, fdir)
+        write_artifact(path, report.format(sha="bbbb222", body="None - a second Verifier"))
+        git("add", "-A"); git("commit", "-qm", "r2")
+        two = vv._verifiers_run(root, fdir)
+        for desc, got, want in [("one Verifier, its report fixed twice, counts once (a non-ASCII report reads on Windows too)", one, ["aaaa111"]),
+                                ("a second Verifier's report counts twice", two, ["aaaa111", "bbbb222"])]:
+            if got == want:
+                print(f"  ok      validate_verification.py: {desc}")
+            else:
+                ok = False
+                print(f"  BROKEN  validate_verification.py: {desc} - expected {want}, got {got}")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    return ok
+
+
+def run_spec_tooling():
+    """validate_spec.py: replies quoted with what carries them, and no Confirmed n row left unasked."""
+    root = tempfile.mkdtemp(prefix="spec-")
+    fdir = os.path.join(root, ".specs", "features", FEATURE)
+    os.makedirs(fdir)
+    quoted = '- Q1 replayed delivery: "Suspend once; a replay changes nothing." - criteria BILL-01'
+    approved = '**Approved**: 2026-01-02 - user: "ok"\n'
+    cases = [
+        ("a clean spec passes", dict(approval="", confirmed="y", open="none", answers=quoted), 0, "0 error"),
+        ("no Answers section", dict(approval="", confirmed="y", open="none", answers=quoted), 1, "## Answers", True),
+        ("an Answers line that paraphrases instead of quoting",
+         dict(approval="", confirmed="y", open="none", answers="- Q1 replayed delivery: suspend once - criteria BILL-01"), 1, "no quoted reply"),
+        ("an Answers line that names nothing carrying it",
+         dict(approval="", confirmed="y", open="none", answers='- Q1 replayed delivery: "Suspend once."'), 1, "names nothing that carries it"),
+        ("an n row while Open questions reads none",
+         dict(approval="", confirmed="n", open="none", answers=quoted), 1, "name it there and ask it"),
+        ("an n row named on Open questions before the approval passes",
+         dict(approval="", confirmed="n", open="replayed delivery - suspend once?", answers=quoted), 0, "0 error"),
+        ("an n row after the approval",
+         dict(approval=approved, confirmed="n", open="replayed delivery - suspend once?", answers=quoted), 1, "never asked"),
+        ("no question asked, yet a row is Confirmed y",
+         dict(approval="", confirmed="y", open="none", answers="- none - no question was asked"), 1, "Confirmed y and ## Answers quotes no reply"),
+        ("a criterion that does not start with its ID",
+         dict(approval="", confirmed="y", open="none", answers=quoted), 1, "does not start with its requirement ID", "noid"),
+        ("a Must never row citing no requirement",
+         dict(approval="", confirmed="y", open="none", answers=quoted), 1, "cites no requirement ID", "mn-nocrit"),
+        ("a Must never row citing an ID the spec lacks",
+         dict(approval="", confirmed="y", open="none", answers=quoted), 1, "which no criterion starts with", "mn-badid"),
+        ("an empty Must never with no user quote",
+         dict(approval="", confirmed="y", open="none", answers=quoted), 1, "Must never has no rows", "mn-empty"),
+        ("an empty Must never the user cleared passes",
+         dict(approval="", confirmed="y", open="none", answers=quoted), 0, "0 error", "mn-none"),
+        ("an External behavior row verified by a hunch",
+         dict(approval="", confirmed="y", open="none", answers=quoted), 1, "Verified by is", "eb-bad"),
+        ("an assumed External behavior with no blocks question",
+         dict(approval="", confirmed="y", open="none", answers=quoted), 1, "no open question is marked `blocks`", "eb-assumed"),
+        ("an empty External behavior with no reason",
+         dict(approval="", confirmed="y", open="none", answers=quoted), 1, "External behavior has no rows", "eb-empty"),
+        ("External behavior: None with a reason passes",
+         dict(approval="", confirmed="y", open="none", answers=quoted), 0, "0 error", "eb-none"),
+    ]
+    ok = True
+    try:
+        for desc, fields, want_code, want_msg, *drop in cases:
+            text = SPEC.format(**fields)
+            MN = "| N1 | An account stays active after a failed charge | BILL-01 |\n"
+            EB = "| The provider retries a failed webhook | doc | https://example.com/webhooks#retries |\n"
+            edits = {"mn-nocrit": (MN, MN.replace("BILL-01", "always")),
+                     "mn-badid": (MN, MN.replace("BILL-01", "BILL-09")),
+                     "mn-empty": (MN, ""),
+                     "mn-none": (MN, "\nNone - user: \"Nada pode dar errado aqui.\"\n"),
+                     "eb-bad": (EB, EB.replace("| doc |", "| pretty sure |")),
+                     "eb-assumed": (EB, EB.replace("| doc |", "| assumed |")),
+                     "eb-empty": (EB, ""),
+                     "eb-none": (EB, "\nNone - no third party is called\n")}
+            if drop and drop[0] in edits:
+                old, new = edits[drop[0]]
+                text = text.replace(old, new, 1)
+            elif drop == ["noid"]:
+                text = text.replace("**BILL-01** ", "", 1)
+            elif drop:
+                text = text.replace("## Answers\n", "", 1)
+            write_artifact(os.path.join(fdir, "spec.md"), text)
+            code, out = run_script("validate_spec.py", FEATURE, "--root", root)
+            if code == want_code and want_msg in out:
+                print(f"  ok      validate_spec.py: {desc}")
+            else:
+                ok = False
+                print(f"  BROKEN  validate_spec.py: {desc} - expected exit={want_code} and {want_msg!r}, got {code}")
+                print("          " + out.strip().replace("\n", "\n          "))
+        write_artifact(os.path.join(fdir, "spec.md"),
+                       SPEC.format(approval=approved, confirmed="n", open="none", answers=quoted))
+        write_artifact(os.path.join(fdir, "tasks.md"), TASKS.format(approval=approved))
+        code, out = run_script("validate_tasks.py", FEATURE, "--root", root, "--execute")
+        if code == 1 and "never asked" in out:
+            print("  ok      validate_tasks.py --execute: an n row left in an approved spec")
+        else:
+            ok = False
+            print(f"  BROKEN  validate_tasks.py --execute: an n row left in an approved spec - got {code}")
+            print("          " + out.strip().replace("\n", "\n          "))
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    return ok
+
+
 def run_proofs_tooling():
     """check_proofs.py runs the project's own commands, so it is checked with a fake runner: a
     group runs once, each check reads its line from the group's output, and a line that is not
@@ -749,6 +1117,8 @@ def run_proofs_tooling():
          1, {"C1": "pass", "C2": "**no test ran**"}, None),
         ("a POSIX shell proof runs as written, on Windows through Git Bash",
          proofs_md({}, ["`printf a | tr a b | grep -q b`"]), 0, {"C1": "pass"}, None),
+        ("a command that fails before a pipe fails the proof (pipefail)",
+         proofs_md({}, [f"`{r} 3 boom | cat`"]), 1, {"C1": "**fail**"}, None),
         ("a failing build command is a fail row",
          proofs_md(unit, ["run unit | PASS suspends"], build=f'`{r} 2 "error: 2 offenses"`'),
          1, {"C1": "pass", "Build": "**fail** - error: 2 offenses"}, None),
@@ -774,6 +1144,67 @@ def run_proofs_tooling():
                 print(f"  BROKEN  check_proofs.py: {desc} - expected exit={want_code}, rows {want_rows}"
                       f"{'' if want_runs is None else f', {want_runs} run(s)'}; got exit={code}, {runs} run(s)")
                 print("          " + (out + written).strip().replace("\n", "\n          "))
+        # With no bash, a pipe is refused - its exit code would be the last command's - and the rest runs.
+        if HERE not in sys.path:
+            sys.path.insert(0, HERE)
+        spec = importlib.util.spec_from_file_location("check_proofs", os.path.join(HERE, "check_proofs.py"))
+        cp = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cp)
+        piped = cp.run(root, f"{r} 3 boom | {r} 0 ok", None)
+        quoted = cp.run(root, f'{r} 0 "a|b"', None)
+        if piped[0] != 0 and "refused" in piped[1] and quoted[0] == 0:
+            print("  ok      check_proofs.py: with no bash a pipe is refused, a quoted | runs")
+        else:
+            ok = False
+            print(f"  BROKEN  check_proofs.py: with no bash - got piped={piped}, quoted={quoted}")
+        spec_of = lambda ids: ("# Billing Specification\n\n## User Stories\n\n**Acceptance Criteria**:\n\n"
+                               + "".join(f"{n}. **{i}** WHEN x THEN the system SHALL y\n" for n, i in enumerate(ids, 1)))
+        lone_check = f"\n## Checks\n\n**C1** - the picture of the paid state (BILL-02)\nProof: `{r} 0 ok`\n"
+        req_cases = [
+            ("a requirement a passing test names passes; one no test names fails",
+             ["BILL-01", "BILL-02"], {"unit": f'{r} 0 "PASS BILL-01 suspends on a failed charge"'}, "",
+             1, {"BILL-01": "pass", "BILL-02": "**no test names it**"}),
+            ("a requirement named only on a skipped line fails",
+             ["BILL-01"], {"unit": f'{r} 0 "SKIPPED BILL-01 suspends" "PASS billing keeps a paid account"'}, "",
+             1, {"BILL-01": "**no test names it**"}),
+            ("BILL-1 is not BILL-10",
+             ["BILL-1"], {"unit": f'{r} 0 "PASS BILL-10 suspends"'}, "", 1, {"BILL-1": "**no test names it**"}),
+            ("a requirement named only in a red run fails",
+             ["BILL-01"], {"unit": f'{r} 1 "FAIL BILL-01 suspends"'}, "", 1, {"BILL-01": "**fail** - its run is red"}),
+            ("a check that names a requirement covers it",
+             ["BILL-01", "BILL-02"], {"unit": f'{r} 0 "PASS BILL-01 suspends"'}, lone_check,
+             0, {"BILL-01": "pass", "BILL-02": "pass", "C1": "pass"}),
+        ]
+        for desc, ids, runs_, extra, want_code, want_rows in req_cases:
+            write_artifact(os.path.join(fdir, "spec.md"), spec_of(ids))
+            body = "# Billing tasks\n\nBuild: none - fixture\n" + "".join(f"Run {n}: `{c}`\n" for n, c in runs_.items()) + extra
+            write_artifact(os.path.join(fdir, "checks.md"), body)
+            code, out = run_script("check_proofs.py", FEATURE, "--root", root)
+            rows = result_rows(read_artifact(os.path.join(fdir, "proofs.md")))
+            if code == want_code and all(rows.get(k, "").startswith(v) for k, v in want_rows.items()):
+                print(f"  ok      check_proofs.py: {desc}")
+            else:
+                ok = False
+                print(f"  BROKEN  check_proofs.py: {desc} - expected exit={want_code}, rows {want_rows}; got exit={code}, {rows}")
+        # A screen row that diverges passes only when it quotes the user accepting what differs.
+        os.makedirs(os.path.join(fdir, "captures"), exist_ok=True)
+        for n in ("a", "b"):
+            write_artifact(os.path.join(fdir, "captures", f"{n}.running.png"), "png")
+        write_artifact(os.path.join(fdir, "screens.md"),
+                       "# Billing screens\n\n**Round**: 2\n\n| Screen | Compared with | Verdict | Finding |\n| --- | --- | --- | --- |\n"
+                       '| `captures/a.running.png` | a.png | diverges | button left-aligned - user: "aceito como está" |\n'
+                       "| `captures/b.running.png` | b.png | diverges | nav wraps |\n")
+        write_artifact(os.path.join(fdir, "checks.md"), "# Billing tasks\n\nBuild: none - fixture\n\n## Checks\n\n"
+                       "**C1** - the picture a\nProof: browser captures/a.running.png\n\n"
+                       "**C2** - the picture b\nProof: browser captures/b.running.png\n")
+        code, out = run_script("check_proofs.py", FEATURE, "--root", root)
+        rows = result_rows(read_artifact(os.path.join(fdir, "proofs.md")))
+        if code == 1 and rows.get("C1", "").startswith("pass") and not rows.get("C2", "").startswith("pass"):
+            print("  ok      check_proofs.py: a diverging screen the user accepted passes; one nobody accepted fails")
+        else:
+            ok = False
+            print(f"  BROKEN  check_proofs.py: a screen the user accepted - got exit={code}, {rows}")
+        os.remove(os.path.join(fdir, "spec.md"))
         code, out = run_script("check_proofs.py", FEATURE, "--root", root, "--mutations", "spec.json")
         if code == 2:
             print("  ok      check_proofs.py: --mutations is gone and exits 2")
@@ -891,8 +1322,14 @@ def main(argv=None):
         shutil.rmtree(root)
 
     tooling = [run_tooling()]
+    if shipped("validate_verification"):
+        tooling.append(run_proof_reuse())
     if shipped("check_proofs"):
         tooling.append(run_proofs_tooling())
+    if shipped("validate_spec"):
+        tooling.append(run_spec_tooling())
+    if shipped("validate_verification"):
+        tooling.append(run_verifier_history())
     tooling_ok = all(tooling)
 
     print(f"\nselftest: {killed} killed, {survived} survived, "

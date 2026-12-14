@@ -91,6 +91,40 @@ describe('the TLC skills', () => {
   });
 });
 
+// FRY-61 and ADR 0022: tlc-spec-driven replaces tlc-plan and tlc-implement.
+
+function lockSkills(): Record<string, { agents: string[]; method: string; global: boolean }> {
+  const lock = JSON.parse(readFileSync('.agents/.skill-lock.json', 'utf8')) as {
+    skills: Record<string, { agents: string[]; method: string; global: boolean }>;
+  };
+  return lock.skills;
+}
+
+describe('tlc-spec-driven', () => {
+  it('SKL-01 tlc-spec-driven 5.1.0 is installed', () => {
+    const text = readFileSync(`${SKILLS}/tlc-spec-driven/SKILL.md`, 'utf8');
+    expect(frontmatter(text).get('name')).toBe('tlc-spec-driven');
+    expect(text).toMatch(/^ {2}version: 5\.1\.0$/m);
+  });
+
+  it('SKL-02 the lock holds tlc-spec-driven as a local copy for Claude Code', () => {
+    expect(lockSkills()['tlc-spec-driven']).toMatchObject({
+      agents: ['claude-code'],
+      method: 'copy',
+      global: false,
+    });
+  });
+
+  it('SKL-05 tlc-plan and tlc-implement are gone from the skills and the lock', () => {
+    const installed = readdirSync(SKILLS);
+    const locked = Object.keys(lockSkills());
+    for (const name of ['tlc-plan', 'tlc-implement']) {
+      expect(installed, name).not.toContain(name);
+      expect(locked, name).not.toContain(name);
+    }
+  });
+});
+
 describe('the fairy skill', () => {
   const text = readFileSync(FAIRY, 'utf8');
   const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');

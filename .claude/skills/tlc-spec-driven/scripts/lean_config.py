@@ -10,6 +10,7 @@ one gate demands what the other does not.
 Every function takes lines already stripped of fenced blocks.
 """
 
+import os
 import re
 
 RUN_RE = re.compile(r"^\**\s*Run\s+([\w-]+)\s*\**\s*:\s*(.+)$", re.IGNORECASE)
@@ -23,12 +24,75 @@ CRITERION_RE = re.compile(r"^\s*\d+\.\s+(.*)$")
 APPROVED_RE = re.compile(
     r"^\**\s*Approved\s*\**\s*:\s*\**\s*\d{4}-\d{2}-\d{2}\b.*\buser\s*:\s*[\"“][^\"”]*\S[^\"”]*[\"”]",
     re.IGNORECASE)
+APPROVED_FILES = ("spec.md", "tasks.md")
 
 
-def plan_approved(plan_lines):
-    """True when plan.md carries `**Approved**: <date> - user: "<their words>"`. The approval is the
-    user's, so it carries their words; the chat that held it does not survive a compaction."""
-    return any(APPROVED_RE.match(s.strip()) for s in plan_lines)
+def unapproved(fdir):
+    """spec.md and tasks.md each owe `**Approved**: <date> - user: "<their words>"`. The approval is
+    the user's, so it carries their words; the chat that held it does not survive a compaction."""
+    missing = []
+    for name in APPROVED_FILES:
+        path = os.path.join(fdir, name)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines, in_fence = [], False
+            for ln in f.read().splitlines():
+                if ln.strip().startswith("```"):
+                    in_fence = not in_fence
+                elif not in_fence:
+                    lines.append(ln.strip())
+        if not any(APPROVED_RE.match(ln) for ln in lines):
+            missing.append(name)
+    return missing
+
+
+def checks_file(fdir):
+    """checks.md, or tasks.md (or spec.md with no tasks) where the spec-driven flow keeps `## Checks`."""
+    for name in ("checks.md", "tasks.md", "spec.md"):
+        path = os.path.join(fdir, name)
+        if os.path.exists(path):
+            return path
+    return os.path.join(fdir, "checks.md")
+
+
+def plan_file(fdir):
+    """plan.md, or spec.md in the spec-driven flow."""
+    for name in ("plan.md", "spec.md"):
+        path = os.path.join(fdir, name)
+        if os.path.exists(path):
+            return path
+    return os.path.join(fdir, "plan.md")
+
+
+REQ_ID_RE = re.compile(r"^\|?\s*`?([A-Z][A-Z0-9]*-\d+)`?\s*\|")
+CRIT_ID_RE = re.compile(r"^[*`\s]*([A-Z][A-Z0-9]*-\d+)\b[*`]*\s*[-:\u2013\u2014]?\s*")
+
+
+def criterion_id(text):
+    """The requirement ID a criterion starts with (`**COUNT-01** WHEN ...`), or None."""
+    m = CRIT_ID_RE.match(text)
+    return m.group(1) if m else None
+
+
+def requirement_ids(spec_lines):
+    """The requirement IDs the spec's criteria start with, in order. A spec written before 4.8 keeps
+    them in a `## Requirement Traceability` table instead; that table is read when present."""
+    out = []
+    for text in plan_criteria(spec_lines):
+        rid = criterion_id(text)
+        if rid and rid not in out:
+            out.append(rid)
+    for s in _section(spec_lines, "Requirement Traceability"):
+        m = REQ_ID_RE.match(s)
+        if m and m.group(1) not in out:
+            out.append(m.group(1))
+    return out
+
+
+def names_id(text, rid):
+    """True when `text` names the requirement `rid` - COUNT-1 is not COUNT-10."""
+    return re.search(r"(?<![\w-])" + re.escape(rid) + r"(?!\d)", text) is not None
 
 
 def read_runs(lines):
@@ -55,9 +119,9 @@ def _section(lines, name):
 
 
 def plan_criteria(plan_lines):
-    """The text of every numbered criterion under `## Criteria`."""
+    """The text of every numbered criterion under `## Criteria` (`## User Stories` in a spec)."""
     out = []
-    for s in _section(plan_lines, "Criteria"):
+    for s in _section(plan_lines, "Criteria") or _section(plan_lines, "User Stories"):
         m = CRITERION_RE.match(s)
         if m:
             out.append(m.group(1))
