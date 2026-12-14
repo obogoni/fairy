@@ -20,6 +20,6 @@ Debt found outside the task's scope is never fixed in passing.
 
 1. Draft each item as a `gardening` or `risk` ticket in the format of [docs/ai/tickets.md](../../../docs/ai/tickets.md): a Problem with its evidence (files, lines), Options when there is a real choice, and Done when.
 2. Rank the drafts, most costly first, and list them to the human with a one-line reason each.
-3. Open only the drafts the human picks, with `gh issue create` and the ticket's label.
+3. Open only the drafts the human picks, in the Linear team `FRY` through its MCP server, with the ticket's label.
 
 When nothing is found, say so in one line and draft nothing.
