@@ -20,6 +20,7 @@ Fairy is a dentist business management app.
 - Use /pr for opening PRs.
 - Right after a PR with application code is published, run /the-judge on it in a fresh subagent, which posts its review on the PR. Then stop: the human reads the review and decides what happens to each finding.
 - A decision with real alternatives gets an ADR in [docs/adr/](docs/adr/README.md). The convention it shapes links the ADR.
+- Before any UI work, read [docs/design/README.md](docs/design/README.md): it says which drawing of each screen is current, and every screen is drawn for both phone and desktop.
 
 ## Conventions
 
