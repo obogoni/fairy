@@ -20,4 +20,4 @@ Siso's screens, and which drawing of each one is current. Read this before any U
 | Settings | Ajustes, Arquivar | [agenda-screens](agenda-screens/README.md) 18–19 | |
 | Assistant | Aberto, Colando, Lendo, Pergunta, Resposta, Substituir, Várias, Nenhuma, Print, Nada, Indisponível, Limite, Compartilhado | [assistant-screens](assistant-screens/README.md) 03–19 | "Anexar print" and "Print" are not built yet ([AD-033](../../.specs/features/message-box/plan.md)) |
 | Installed app | Tela inicial, Abertura, Ícone | [agenda-screens](agenda-screens/README.md#installed-app) | Ready-to-use icons in `agenda-screens/icons/` |
-| Mês | Month, a day opened from the month, a free day, desktop month | Being designed in FRY-64: [Claude Design canvas](https://claude.ai/artifact/WYE6o5f3gHncEXUs3AviBW) | Add a folder here once the design is final |
+| Mês | Mês, Dia, Dia livre, desktop month | [month-screens](month-screens/README.md) 01–05 | Built in FRY-63 |
