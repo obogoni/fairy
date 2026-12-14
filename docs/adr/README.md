@@ -50,3 +50,4 @@ Product and architecture decisions D1 to D10 live in [the first version's design
 | [0018](0018-a-database-per-worktree.md) | A database per worktree, made by `pnpm worktree` | Accepted |
 | [0019](0019-skip-heavy-ci-gates-on-docs-only-pull-requests.md) | Skip the heavy CI gates on docs-only pull requests | Accepted |
 | [0020](0020-anthropic-as-the-assistants-provider.md) | Anthropic as the assistant's provider | Accepted |
+| [0021](0021-tickets-in-linear.md) | Tickets in Linear | Accepted |
