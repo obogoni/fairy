@@ -30,7 +30,7 @@ function frontmatter(text: string): Map<string, string> {
   const block = /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? '';
   const fields = new Map<string, string>();
   for (const line of block.split('\n')) {
-    const match = /^(\w+):\s*(.*)$/.exec(line);
+    const match = /^([\w-]+):\s*(.*)$/.exec(line);
     if (match?.[1] !== undefined && match[2] !== undefined) {
       fields.set(match[1], match[2]);
     }
@@ -122,6 +122,27 @@ describe('tlc-spec-driven', () => {
       expect(installed, name).not.toContain(name);
       expect(locked, name).not.toContain(name);
     }
+  });
+});
+
+describe('the /dev and /discover aliases', () => {
+  function expectAlias(alias: string, target: string): void {
+    const text = readFileSync(`${SKILLS}/${alias}/SKILL.md`, 'utf8');
+    const fields = frontmatter(text);
+    const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
+    expect(fields.get('name')).toBe(alias);
+    expect(fields.get('disable-model-invocation')).toBe('true');
+    expect(body).toContain(`Invoke the \`${target}\` skill`);
+    expect(body).toContain('$ARGUMENTS');
+    expect(readdirSync(`${SKILLS}/${alias}`)).toEqual(['SKILL.md']);
+  }
+
+  it('SKL-06 /dev is a user-only alias for tlc-spec-driven', () => {
+    expectAlias('dev', 'tlc-spec-driven');
+  });
+
+  it('SKL-07 /discover is a user-only alias for tlc-discover', () => {
+    expectAlias('discover', 'tlc-discover');
   });
 });
 
