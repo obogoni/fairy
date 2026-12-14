@@ -1,6 +1,6 @@
 # dev-skills proofs
 
-**HEAD**: af9320a
+**HEAD**: a76e6cc
 **Tree**: clean
 **Shell**: /usr/bin/bash -o pipefail
 **Result**: 23 pass, 0 fail
@@ -36,21 +36,21 @@
 `Run skills` - exit 0
 
 ```
- ✓ |unit| tests/repo/skills.test.ts > the fairy skill > fairy says when to load each TLC skill 0ms
+ ✓ |unit| tests/repo/skills.test.ts > the fairy skill > fairy says when to load each TLC skill 1ms
  ✓ |unit| tests/repo/skills.test.ts > the fairy skill > fairy skips the Next.js rules and links ADR 0001 0ms
  ✓ |unit| tests/repo/skills.test.ts > the fairy skill > fairy defers to the conventions 0ms
- ✓ |unit| tests/repo/skills.test.ts > the fairy skill > fairy drafts debt as tickets and opens only those picked 0ms
- ✓ |unit| tests/repo/skills.test.ts > the dry runs > the coupling dry run ends with ranked drafts and opens nothing 1ms
- ✓ |unit| tests/repo/skills.test.ts > the workflow and the record > AGENTS.md loads /fairy from the Workflow 0ms
- ✓ |unit| tests/repo/skills.test.ts > the workflow and the record > ADR 0016 records the options, the commit and the cost 1ms
+ ✓ |unit| tests/repo/skills.test.ts > the fairy skill > fairy drafts debt as tickets and opens only those picked 1ms
+ ✓ |unit| tests/repo/skills.test.ts > the dry runs > the coupling dry run ends with ranked drafts and opens nothing 3ms
+ ✓ |unit| tests/repo/skills.test.ts > the workflow and the record > AGENTS.md loads /fairy from the Workflow 1ms
+ ✓ |unit| tests/repo/skills.test.ts > the workflow and the record > ADR 0016 records the options, the commit and the cost 2ms
  ✓ |unit| tests/repo/skills.test.ts > the docs name /dev and /discover > SKL-09 tickets.md sends discovery to /discover and slices to /dev 1ms
  ✓ |unit| tests/repo/skills.test.ts > the docs name /dev and /discover > SKL-11 ADR 0022 records the switch, the pin, the alternatives and the layouts 1ms
  ✓ |unit| tests/repo/skills.test.ts > the docs name /dev and /discover > SKL-11 the aliases link ADR 0022 1ms
 
  Test Files  1 passed (1)
       Tests  22 passed (22)
-   Start at  15:31:58
-   Duration  353ms (tests 40%, import 33%, transform 17%, worker 9%)
+   Start at  15:36:27
+   Duration  288ms (tests 45%, import 31%, transform 13%, worker 10%)
 ```
 
 `scripts/check-tlc-skills.sh 790fa0e270b08398d381de1d759c1883d7daf810` - exit 0
@@ -72,7 +72,7 @@ react-best-practices identical to 790fa0e270b08398d381de1d759c1883d7daf810
 security-best-practices identical to 790fa0e270b08398d381de1d759c1883d7daf810
 coupling-analysis identical to 790fa0e270b08398d381de1d759c1883d7daf810
 tlc-discover identical to 790fa0e270b08398d381de1d759c1883d7daf810
-diff -r -x .skill-meta.json -x __pycache__ /tmp/tmp.ABQrjalTZx/packages/skills-catalog/skills/(development)/tlc-spec-driven/SKILL.md .claude/skills/tlc-spec-driven/SKILL.md
+diff -r -x .skill-meta.json -x __pycache__ /tmp/tmp.hZAAVwTQ4H/packages/skills-catalog/skills/(development)/tlc-spec-driven/SKILL.md .claude/skills/tlc-spec-driven/SKILL.md
 175a176
 > # edited
 Only in .claude/skills/tlc-spec-driven: SKILL.md.orig
