@@ -1,6 +1,6 @@
 # 0016. Tech Leads Club skills, with a thin Fairy layer
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [0022](0022-tlc-spec-driven-behind-dev-and-discover.md) (`tlc-spec-driven` replaces `tlc-plan` and `tlc-implement`; the pin moves to `790fa0e`)
 - **Date:** 2026-12-05
 - **Decided by:** obogoni (project owner), in #38
 - **Builds on:** ADR 0001
