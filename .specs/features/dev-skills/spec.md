@@ -145,4 +145,4 @@ Proof: `test -z "$(git diff --name-status main -- .specs/features ':!.specs/feat
 
 **Settled mid-build:** none
 **Dispatched:** none
-**Walked:** not yet
+**Walked:** 2026-12-14, C4: updated both labels with Linear MCP `save_issue_label`, then read them back with `list_issue_labels` for team FRY: `discovery` = "Planning session for a big or uncertain feature, with /discover"; `slice` = "Chunk of big work from discovery, planned and built with /dev".

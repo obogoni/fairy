@@ -273,3 +273,57 @@ describe('the workflow and the record', () => {
     expect(index).toContain('| [0016](0016-tlc-skills-with-a-thin-fairy-layer.md) |');
   });
 });
+
+describe('the docs name /dev and /discover', () => {
+  const ADR_0022 = 'docs/adr/0022-tlc-spec-driven-behind-dev-and-discover.md';
+  const PIN = '790fa0e270b08398d381de1d759c1883d7daf810';
+
+  it('SKL-09 tickets.md sends discovery to /discover and slices to /dev', () => {
+    const tickets = readFileSync('docs/ai/tickets.md', 'utf8');
+    const line = (label: string): string =>
+      tickets.split('\n').find((candidate) => candidate.includes(`[${label}]`)) ?? '';
+    expect(line('discovery')).toContain('/discover');
+    expect(line('slice')).toContain('/dev');
+    for (const old of ['/tlc-plan', '/tlc-implement', '/tlc-discover']) {
+      expect(tickets, old).not.toContain(old);
+    }
+  });
+
+  it('SKL-11 ADR 0022 records the switch, the pin, the alternatives and the layouts', () => {
+    const adr = readFileSync(ADR_0022, 'utf8');
+    expect(adr).toContain('## Decision');
+    expect(adr).toContain(PIN);
+    for (const alternative of [
+      '**`tlc-spec-lean` 3.4.0.**',
+      '**`addyosmani/agent-skills`.**',
+      '**pstack**',
+      '**Rename the installed copies',
+    ]) {
+      expect(adr, alternative).toContain(alternative);
+    }
+    for (const layout of [
+      '`plan.md`',
+      '`spec.md`',
+      '`checks.md`',
+      'named after each requirement ID',
+    ]) {
+      expect(adr, layout).toContain(layout);
+    }
+    const index = readFileSync('docs/adr/README.md', 'utf8');
+    expect(index).toContain('| [0022](0022-tlc-spec-driven-behind-dev-and-discover.md) |');
+    const adr0016 = readFileSync('docs/adr/0016-tlc-skills-with-a-thin-fairy-layer.md', 'utf8');
+    expect(adr0016).toMatch(/^- \*\*Status:\*\* Accepted; amended by \[0022\]/m);
+    const script = readFileSync('scripts/check-tlc-skills.sh', 'utf8');
+    for (const name of ['tlc-discover', 'tlc-spec-driven']) {
+      expect(script, name).toContain(`"${name}:(development)/${name}"`);
+    }
+  });
+
+  it('SKL-11 the aliases link ADR 0022', () => {
+    for (const alias of ['dev', 'discover']) {
+      const text = readFileSync(`${SKILLS}/${alias}/SKILL.md`, 'utf8');
+      const link = /\]\(([^)]*0022[^)]*)\)/.exec(text)?.[1] ?? '';
+      expect(existsSync(resolve(`${SKILLS}/${alias}`, link)), alias).toBe(true);
+    }
+  });
+});
