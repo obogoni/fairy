@@ -29,7 +29,7 @@
   Builds: `.specs/features/move-and-cancel/captures/13-cancelar.png`, `.specs/features/move-and-cancel/captures/31-desktop-cancelar.png`
 - [x] **S8** The turn keeps its bounds, logs and metrics - MC-17, MC-18, MC-19, MC-20
   Where: `assistant.service.ts`, `assistant.metrics.ts`, `move-and-cancel.int.test.ts`
-- [ ] **S9** A move over an unsaved edit asks first - MC-32, MC-39
+- [x] **S9** A move over an unsaved edit asks first - MC-32, MC-39
   Where: `edit-page.tsx`, `draft.ts`, `booking-page.tsx` (the sheet's edit words), `tests/e2e/assistant-move.spec.ts`
 - [ ] **S10** The eval scores moves and cancels; ADR 0020 names what a search sends - MC-38
   Where: `eval/cases.ts`, `eval/run-eval.ts` + its test, `docs/adr/0020-anthropic-as-the-assistants-provider.md`

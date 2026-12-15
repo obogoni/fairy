@@ -92,7 +92,12 @@ export interface UnsavedText {
  * "Fernanda Dias · Hoje, 14:30 – 15:30 · Clínica Bela Vista. O que fazer com ela?": the draft in
  * the booking form's summary format, dropping what it lacks; with no patient, "Consulta sem nome".
  */
-export function unsavedLine(draft: Fields, today: string, place: string | undefined): UnsavedText {
+export function unsavedLine(
+  draft: Fields,
+  today: string,
+  place: string | undefined,
+  kind: 'booking' | 'edit' = 'booking',
+): UnsavedText {
   const name = normaliseTypedName(draft.patientName);
   const when = [whenLine(draft.day, today, draft.localStart, draft.durationMinutes), place]
     .filter((part) => part !== undefined)
@@ -103,6 +108,6 @@ export function unsavedLine(draft: Fields, today: string, place: string | undefi
     note:
       name === ''
         ? 'Se trocar, ela é descartada. Se continuar, o pedido fica no assistente.'
-        : `Se trocar, a de ${name} é descartada. Se continuar, o pedido fica no assistente.`,
+        : `Se trocar, ${kind === 'edit' ? 'a alteração' : 'a'} de ${name} é descartada. Se continuar, o pedido fica no assistente.`,
   };
 }

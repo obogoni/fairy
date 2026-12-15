@@ -16,7 +16,8 @@ import { sessionQuery } from '../../common/session.js';
 import { settingsQuery } from '../../common/settings.js';
 import { activeOnly, allWorkplacesQuery, WORKPLACES_KEY } from '../../common/workplaces.js';
 import { saveChange } from './api.js';
-import { clearEditDraft, readEditDraft, writeEditDraft } from './draft.js';
+import { clearEditDraft, readAnyEditDraft, readEditDraft, writeEditDraft } from './draft.js';
+import { UnsavedSheet } from './unsaved-sheet.js';
 import { edited } from './proposal.js';
 import { AppointmentFields, type Errors, type Fields, validate } from './fields.js';
 import { FormShell, requestOf, useFormSend } from './form-shell.js';
@@ -56,8 +57,10 @@ export function EditPage() {
     return <LoadState reads={[session, workplaces, settings, day]} />;
   }
   const current = day.data.find((a) => a.id === id && a.localDate === dia);
-  const stored = kept ?? current;
-  if (kept === undefined && stored !== undefined) {
+  // Kept for this address only: the assistant can open another appointment's edit in place.
+  const held = kept?.id === id ? kept : undefined;
+  const stored = held ?? current;
+  if (held === undefined && stored !== undefined) {
     setKept(stored);
   }
   // A save refused because the appointment changed elsewhere reads the day again: no longer
@@ -124,13 +127,28 @@ function EditForm({
   const queryClient = useQueryClient();
   const assistant = useAssistant();
   const initial = fieldsOf(stored);
-  /** The move handed to this form, if it is this appointment's; read once, as the form opens. */
-  const [offered] = useState(() => {
-    const move = moveMark(assistant.handoff);
-    return move?.appointmentId === stored.id ? move : undefined;
+  /** A move on its way, for this or another appointment; read once, as the form opens. */
+  const [handed] = useState(() => moveMark(assistant.handoff));
+  /**
+   * Another edit typed in the tab that the move would replace: it shows on its own form with the
+   * sheet, and the dentist chooses (MC-32). An edit kept before its day was stored cannot be
+   * opened, and is left as any other edit leaves it.
+   */
+  const [pending] = useState(() => {
+    const draft = handed === undefined ? undefined : readAnyEditDraft(tenantId);
+    const ours = draft?.appointmentId === stored.id;
+    return draft !== undefined &&
+      !sameMove(draft.proposal, handed) &&
+      (ours || draft.appointmentDay !== undefined)
+      ? draft
+      : undefined;
   });
+  const elsewhere = pending !== undefined && pending.appointmentId !== stored.id;
+  const [asking, setAsking] = useState(pending !== undefined && !elsewhere);
+  /** The move handed to this form, when it is this appointment's and nothing is asked first. */
+  const offered = pending === undefined && handed?.appointmentId === stored.id ? handed : undefined;
   /** The move this edit started from: the one handed now, or the one the tab's edit keeps. */
-  const [mark] = useState(() => offered ?? readEditDraft(tenantId, stored.id)?.proposal);
+  const [mark, setMark] = useState(() => offered ?? readEditDraft(tenantId, stored.id)?.proposal);
   const [form, setForm] = useState<Fields>(() =>
     offered === undefined
       ? (readEditDraft(tenantId, stored.id)?.fields ?? initial)
@@ -139,6 +157,10 @@ function EditForm({
   const [errors, setErrors] = useState<Errors>({});
 
   useEffect(() => {
+    if (elsewhere) {
+      // That edit is another appointment's: it is shown on its own form, never dropped here.
+      return;
+    }
     if (mark === undefined && same(form, fieldsOf(stored))) {
       clearEditDraft();
     } else {
@@ -150,7 +172,16 @@ function EditForm({
         ...(mark === undefined ? {} : { proposal: mark }),
       });
     }
-  }, [form, mark, stored, tenantId]);
+  }, [elsewhere, form, mark, stored, tenantId]);
+
+  useEffect(() => {
+    if (elsewhere && pending.appointmentDay !== undefined) {
+      void navigate(editPath({ id: pending.appointmentId, localDate: pending.appointmentDay }), {
+        replace: true,
+        state: location.state as unknown,
+      });
+    }
+  }, [elsewhere, location.state, navigate, pending]);
 
   // The move is in the form: it is no longer on its way.
   const { takeHandoff } = assistant;
@@ -212,6 +243,10 @@ function EditForm({
     },
   });
 
+  if (elsewhere) {
+    // On its way to the other edit's own form.
+    return null;
+  }
   return (
     <FormShell
       titleId="editar-consulta"
@@ -228,6 +263,38 @@ function EditForm({
       )}
       submitLabel="Salvar alterações"
       onClose={close}
+      cover={
+        asking && handed !== undefined ? (
+          <UnsavedSheet
+            kind="edit"
+            draft={form}
+            today={today}
+            place={workplace?.name}
+            onSwitch={() => {
+              setAsking(false);
+              if (handed.appointmentId === stored.id) {
+                setForm(fieldsOfMove(handed));
+                setMark(handed);
+                takeHandoff();
+              } else {
+                // The typed edit goes; the move opens on its own appointment's form.
+                setMark(undefined);
+                setForm(initial);
+                clearEditDraft();
+                void navigate(editPath({ id: handed.appointmentId, localDate: handed.fromDate }), {
+                  replace: true,
+                  state: location.state as unknown,
+                });
+              }
+            }}
+            onKeep={() => {
+              // The move stays in the conversation, for "Abrir consulta" (MC-39).
+              setAsking(false);
+              takeHandoff();
+            }}
+          />
+        ) : undefined
+      }
       banner={
         mark === undefined ? undefined : (
           <div className="assisted">

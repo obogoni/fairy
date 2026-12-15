@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { v7 as uuidv7 } from 'uuid';
 import { todayIn } from '../../../shared/local-date.js';
@@ -26,14 +26,9 @@ import {
   writeLastWorkplace,
 } from './draft.js';
 import { AppointmentFields, type Errors, validate } from './fields.js';
+import { UnsavedSheet } from './unsaved-sheet.js';
 import { FormShell, requestOf, useFormSend } from './form-shell.js';
-import {
-  originOf as bookingOrigin,
-  proposalDraft,
-  startForm,
-  typed,
-  unsavedLine,
-} from './proposal.js';
+import { originOf as bookingOrigin, proposalDraft, startForm, typed } from './proposal.js';
 
 /**
  * Nova consulta at `/agendar` (captures 09 and 27): full screen on the phone, a dialog over the
@@ -237,6 +232,7 @@ function BookingForm({
       cover={
         asking && offered !== null ? (
           <UnsavedSheet
+            kind="booking"
             draft={form}
             today={today}
             place={active.find((w) => w.id === form.workplaceId)?.name}
@@ -267,56 +263,5 @@ function BookingForm({
         onChange={change}
       />
     </FormShell>
-  );
-}
-
-/**
- * A proposal arrived while the tab holds another typed booking: nothing is lost silently
- * (captures 09 and 27, AD-034).
- */
-function UnsavedSheet({
-  draft,
-  today,
-  place,
-  onSwitch,
-  onKeep,
-}: {
-  draft: Draft;
-  today: string;
-  place: string | undefined;
-  onSwitch: () => void;
-  onKeep: () => void;
-}): ReactNode {
-  const text = unsavedLine(draft, today, place);
-  return (
-    <div className="unsaved-layer">
-      <section
-        className="unsaved"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="sem-salvar"
-        aria-describedby="sem-salvar-texto"
-      >
-        <h2 id="sem-salvar" className="unsaved__title">
-          Você tem uma consulta sem salvar
-        </h2>
-        <p id="sem-salvar-texto" className="unsaved__text">
-          {text.line}
-        </p>
-        <div className="unsaved__actions">
-          <button
-            type="button"
-            className="unsaved__button unsaved__button--primary"
-            onClick={onSwitch}
-          >
-            Trocar pela do pedido
-          </button>
-          <button type="button" className="unsaved__button" onClick={onKeep}>
-            {text.keep}
-          </button>
-        </div>
-        <p className="unsaved__note">{text.note}</p>
-      </section>
-    </div>
   );
 }

@@ -186,3 +186,93 @@ test('MC-40 the move keeps three day chips, the third reading its day', async ({
   await expect(chips.nth(2)).toHaveAttribute('aria-pressed', 'true');
   await expect(editForm(page).getByRole('button', { name: 'Outro dia…' })).toHaveCount(0);
 });
+
+const unsavedEdit = (page: Page) =>
+  page.getByRole('alertdialog', { name: 'Você tem uma alteração sem salvar' });
+
+/** An edit typed on `id` and left in the tab, as the dentist leaves it. */
+async function leaveEdit(page: Page, id: string, start: string): Promise<void> {
+  await page.goto(`/consulta/${id}/editar?dia=${THURSDAY}`);
+  await editForm(page).getByLabel('Início').fill(start);
+  await expect.poll(async () => (await storedEdit(page))?.appointmentId).toBe(id);
+  await open(page);
+}
+
+test("MC-32 a move over another appointment's unsaved edit shows that edit with the sheet", async ({
+  page,
+}) => {
+  const week = await assistantMonday(page);
+  const { rocha, moraes } = await julianas(page, week);
+  const turns = await stubTurns(page, { change: rochaToFriday(rocha) });
+  await leaveEdit(page, moraes.id, '17:00');
+
+  await send(page, MOVE);
+
+  await expect(page).toHaveURL(new RegExp(`/consulta/${moraes.id}/editar\\?dia=${THURSDAY}$`));
+  const sheet = unsavedEdit(page);
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText(/^Você tem uma alteração sem salvar/);
+  await expect(sheet.locator('#sem-salvar-texto')).toHaveText(
+    /^Juliana Moraes · .*17:00 – 18:00 · Clínica Bela Vista\. O que fazer com ela\?$/,
+  );
+  await expect(sheet.getByRole('button', { name: 'Trocar pela do pedido' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Continuar com Juliana Moraes' })).toBeVisible();
+  await expect(sheet).toContainText(
+    'Se trocar, a alteração de Juliana Moraes é descartada. Se continuar, o pedido fica no assistente.',
+  );
+  expect((await storedEdit(page))?.fields).toMatchObject({ localStart: '17:00' });
+
+  // The same appointment's own typed edit asks too.
+  await sheet.getByRole('button', { name: 'Continuar com Juliana Moraes' }).click();
+  await leaveEdit(page, rocha.id, '09:00');
+  turns.answer({ change: rochaToFriday(rocha) });
+  await send(page, MOVE);
+  await expect(page).toHaveURL(new RegExp(`/consulta/${rocha.id}/editar\\?dia=${THURSDAY}$`));
+  await expect(unsavedEdit(page)).toBeVisible();
+  await expect(unsavedEdit(page).locator('#sem-salvar-texto')).toHaveText(
+    /^Juliana Rocha · .*09:00/,
+  );
+  expect(turns.refused).toEqual([]);
+});
+
+test('MC-39 Trocar pela do pedido drops the edit for the move; Continuar keeps it and the move', async ({
+  page,
+}) => {
+  const week = await assistantMonday(page);
+  const { rocha, moraes } = await julianas(page, week);
+  await stubTurns(page, { change: rochaToFriday(rocha) });
+
+  await leaveEdit(page, moraes.id, '17:00');
+  await send(page, MOVE);
+  await unsavedEdit(page).getByRole('button', { name: 'Trocar pela do pedido' }).click();
+  await expect(page).toHaveURL(new RegExp(`/consulta/${rocha.id}/editar\\?dia=${THURSDAY}$`));
+  await expect(unsavedEdit(page)).toHaveCount(0);
+  await expect(banner(page)).toContainText(BANNER);
+  await expect(editForm(page).getByRole('button', { name: 'Sex, 4 dez' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(await storedEdit(page)).toMatchObject({
+    appointmentId: rocha.id,
+    proposal: { appointmentId: rocha.id },
+  });
+
+  await leaveEdit(page, moraes.id, '17:30');
+  await send(page, MOVE);
+  await unsavedEdit(page).getByRole('button', { name: 'Continuar com Juliana Moraes' }).click();
+  await expect(page).toHaveURL(new RegExp(`/consulta/${moraes.id}/editar\\?dia=${THURSDAY}$`));
+  await expect(unsavedEdit(page)).toHaveCount(0);
+  await expect(editForm(page).getByLabel('Início')).toHaveValue('17:30');
+  await expect(banner(page)).toHaveCount(0);
+  expect(await storedEdit(page)).toMatchObject({
+    appointmentId: moraes.id,
+    fields: { localStart: '17:30' },
+  });
+  if (!isDesktop()) {
+    // Back inside the app, the proposal waits in the conversation (as Message box checks it).
+    await page.goBack();
+    await bar(page).click();
+    await expect(conversation(page).getByText('Consulta pronta para conferir.')).toBeVisible();
+    await expect(conversation(page).getByRole('button', { name: 'Abrir consulta' })).toBeVisible();
+  }
+});

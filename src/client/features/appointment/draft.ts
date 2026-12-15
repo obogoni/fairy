@@ -112,3 +112,11 @@ export function writeEditDraft(draft: EditDraft): void {
 export function clearEditDraft(): void {
   writeStored(EDIT_DRAFT_KEY, undefined);
 }
+
+/** The tab's edit of any appointment, when `tenantId` typed it; another tenant's is removed. */
+export function readAnyEditDraft(tenantId: string): EditDraft | undefined {
+  return readStored(
+    EDIT_DRAFT_KEY,
+    (value): value is EditDraft => isEditDraft(value) && value.tenantId === tenantId,
+  );
+}
