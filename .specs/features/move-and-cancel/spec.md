@@ -21,6 +21,7 @@ Patients write to the dentist to reschedule or cancel far more often than to boo
 | "Faltou" or undoing a cancel from a message | The design leaves "Faltou" out; the undo stays the one tap it is today |
 | Appointments before today or more than 41 days ahead | Design default: the search reads today to 42 days ahead, the agenda's longest range |
 | Finding an appointment by phone, place or time with no name | The design's tool searches by name; a day, time or place the request gives only narrows what the name finds (MC-01) |
+| Restyling the edit form's group spacing, the assistant banner or the week grid to captures 12, 28 to 31 | They are today's screens, shared with Nova consulta and the agenda; obogoni accepted them as they are (Q12) |
 | Attaching a screenshot | Screenshots (FRY-44); the image controls stay hidden (AD-033) |
 
 ---
@@ -63,6 +64,8 @@ None - every default was asked with the spec and answered; the replies are quote
 - Q8 Whether the day, time or place a request gives narrows the matches (plan review R2): "Fairy narrows, server-enforced (Recommended)" - criteria MC-01, MC-11, MC-41
 - Q9 Three spec fixes from the plan review (R4, R5, R9): "Apply all three (Recommended)" - criteria MC-04, MC-05, MC-19, MC-36
 - Q10 The change line on a move's edit form (captures 12, 30 draw the new date in full and bold): "Today's line everywhere" - AD-041, criterion MC-28
+- Q11 The back link on the appointment a cancel opens (captures 13, 31 draw "‹ Hoje"): "Keep today's rule (Recommended)" - AD-042
+- Q12 Screen rows from screens FRY-43 does not change (the edit form's group spacing, the assistant banner, the week grid's line wrap): "Accept all three (Recommended)" - Out of Scope
 - Q7 Seven defaults (name matching, the 6 soonest, the tapped answer, "Procurar na agenda", the count in words, the change counter, 12 eval cases): "Accept all seven (Recommended)" - criteria MC-04, MC-11, MC-24, MC-27, MC-23, MC-22, MC-38
 
 
@@ -183,13 +186,14 @@ None - every default was asked with the spec and answered; the replies are quote
 | An image button beside the reply box (10, 11, 28, 29) and in the desktop bar (30) | No image control until Screenshots | y - AD-033 |
 | Four day chips: "Hoje", "Amanhã", "Sex, 4 dez", "Outro dia…" (12, 30) | Three chips: "Hoje", "Amanhã", "Sex, 4 dez", the last reopening the picker | y - AD-040 |
 | The change line "Era qui 3, 11:30 → agora sexta, 4 dez, 11:30 · Odonto Centro", the new date in bold (12, 30) | Today's edit line, "Era qui 3, 11:30 → agora sex 4, 11:30 · Odonto Centro", no bold | y - AD-041 |
+| The back link "‹ Hoje" (13, 31) | Today's back link: "‹ Semana" for an appointment on another day than today | y - AD-042 |
 
 ## Sources
 
 - FRY-43 (Linear) - the slice: what it delivers and its Done when
 - `.design/ai-assistant.md` § Move and cancel, D1, D3, D4, D5 - behaviour rows, contract and the 42-day search range
 - `docs/adr/0020-anthropic-as-the-assistants-provider.md` - what goes to Anthropic
-- `.specs/STATE.md` AD-027, AD-028, AD-030 to AD-041 - the transcript, dates, limits, hidden image controls and the cancel screen
+- `.specs/STATE.md` AD-027, AD-028, AD-030 to AD-042 - the transcript, dates, limits, hidden image controls and the cancel screen
 - `docs/design/agenda-screens/08-consulta.png` - today's appointment screen that AD-039 keeps
 - ![10 Várias](captures/10-varias.png) - binding - several matching appointments, "Nenhuma destas"
 - ![11 Nenhuma](captures/11-nenhuma.png) - binding - no matching appointment, "Procurar na agenda"

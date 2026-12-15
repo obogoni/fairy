@@ -853,8 +853,7 @@
 .cancel-card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px 20px 24px;
+  padding: 18px 20px 28px;
   border-radius: 28px;
   background: #ece6ff;
 }
@@ -862,18 +861,19 @@
 .cancel-card__head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .cancel-card__title {
   margin: 0;
   font-size: 15.5px;
   font-weight: 700;
+  letter-spacing: 0.35px;
   line-height: 1.3;
 }
 
 .cancel-card__text {
-  margin: 0;
+  margin: 12px 0 0;
   font-size: 14px;
   line-height: 1.5;
   color: var(--muted);
@@ -885,6 +885,7 @@
   justify-content: center;
   gap: 10px;
   min-height: 52px;
+  margin-top: 12px;
   border: none;
   border-radius: 26px;
   background: var(--danger);
@@ -902,6 +903,7 @@
 
 .cancel-card__other {
   align-self: center;
+  margin-top: 20px;
   padding: 4px 8px;
   border: none;
   background: none;
@@ -910,6 +912,5 @@
   font-size: 15px;
   font-weight: 700;
   text-decoration: underline;
-  text-underline-offset: 3px;
   cursor: pointer;
 }
