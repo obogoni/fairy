@@ -93,18 +93,6 @@ function isEditDraft(value: unknown): value is EditDraft {
   );
 }
 
-/**
- * The tab's change to `appointmentId` when `tenantId` typed it. Another tenant's is removed; a
- * change to another appointment of the same tenant is left for that appointment's form.
- */
-export function readEditDraft(tenantId: string, appointmentId: string): EditDraft | undefined {
-  const draft = readStored(
-    EDIT_DRAFT_KEY,
-    (value): value is EditDraft => isEditDraft(value) && value.tenantId === tenantId,
-  );
-  return draft?.appointmentId === appointmentId ? draft : undefined;
-}
-
 export function writeEditDraft(draft: EditDraft): void {
   writeStored(EDIT_DRAFT_KEY, draft);
 }

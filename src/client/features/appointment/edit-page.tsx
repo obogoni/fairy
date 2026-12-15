@@ -16,9 +16,9 @@ import { sessionQuery } from '../../common/session.js';
 import { settingsQuery } from '../../common/settings.js';
 import { activeOnly, allWorkplacesQuery, WORKPLACES_KEY } from '../../common/workplaces.js';
 import { saveChange } from './api.js';
-import { clearEditDraft, readAnyEditDraft, readEditDraft, writeEditDraft } from './draft.js';
+import { clearEditDraft, readAnyEditDraft, writeEditDraft } from './draft.js';
 import { UnsavedSheet } from './unsaved-sheet.js';
-import { edited } from './proposal.js';
+import { edited, startEdit } from './proposal.js';
 import { AppointmentFields, type Errors, type Fields, validate } from './fields.js';
 import { FormShell, requestOf, useFormSend } from './form-shell.js';
 
@@ -129,38 +129,18 @@ function EditForm({
   const initial = fieldsOf(stored);
   /** A move on its way, for this or another appointment; read once, as the form opens. */
   const [handed] = useState(() => moveMark(assistant.handoff));
-  /**
-   * Another edit typed in the tab that the move would replace: it shows on its own form with the
-   * sheet, and the dentist chooses (MC-32). An edit kept before its day was stored cannot be
-   * opened, and is left as any other edit leaves it.
-   */
-  const [pending] = useState(() => {
-    const draft = handed === undefined ? undefined : readAnyEditDraft(tenantId);
-    const ours = draft?.appointmentId === stored.id;
-    return draft !== undefined &&
-      !sameMove(draft.proposal, handed) &&
-      (ours || draft.appointmentDay !== undefined)
-      ? draft
-      : undefined;
-  });
-  const elsewhere = pending !== undefined && pending.appointmentId !== stored.id;
-  const [asking, setAsking] = useState(pending !== undefined && !elsewhere);
-  /** The move handed to this form, when it is this appointment's and nothing is asked first. */
-  /**
-   * The tab's edit already came from this very move ("Abrir consulta" after "Ver conversa"): it
-   * opens as the dentist left it, as Nova consulta does (MC-29).
-   */
-  const [asLeft] = useState(
-    () => handed !== undefined && sameMove(readEditDraft(tenantId, stored.id)?.proposal, handed),
-  );
-  const offered =
-    pending === undefined && !asLeft && handed?.appointmentId === stored.id ? handed : undefined;
+  /** The tab's edit, of this or another appointment; read once, as the form opens. */
+  const [draft] = useState(() => readAnyEditDraft(tenantId));
+  const [start] = useState(() => startEdit(stored.id, handed, draft));
+  const own = draft?.appointmentId === stored.id ? draft : undefined;
+  const elsewhere = start.kind === 'elsewhere';
+  const [asking, setAsking] = useState(start.kind === 'ask');
+  /** The move handed to this form, when it fills it. */
+  const offered = start.kind === 'move' ? handed : undefined;
   /** The move this edit started from: the one handed now, or the one the tab's edit keeps. */
-  const [mark, setMark] = useState(() => offered ?? readEditDraft(tenantId, stored.id)?.proposal);
+  const [mark, setMark] = useState(() => offered ?? own?.proposal);
   const [form, setForm] = useState<Fields>(() =>
-    offered === undefined
-      ? (readEditDraft(tenantId, stored.id)?.fields ?? initial)
-      : fieldsOfMove(offered),
+    offered === undefined ? (own?.fields ?? initial) : fieldsOfMove(offered),
   );
   const [errors, setErrors] = useState<Errors>({});
 
@@ -183,21 +163,21 @@ function EditForm({
   }, [elsewhere, form, mark, stored, tenantId]);
 
   useEffect(() => {
-    if (elsewhere && pending.appointmentDay !== undefined) {
-      void navigate(editPath({ id: pending.appointmentId, localDate: pending.appointmentDay }), {
+    if (start.kind === 'elsewhere') {
+      void navigate(editPath({ id: start.appointmentId, localDate: start.day }), {
         replace: true,
         state: location.state as unknown,
       });
     }
-  }, [elsewhere, location.state, navigate, pending]);
+  }, [location.state, navigate, start]);
 
   // The move is in the form: it is no longer on its way.
   const { takeHandoff } = assistant;
   useEffect(() => {
-    if (offered !== undefined || asLeft) {
+    if (start.kind === 'move' || start.kind === 'as-left') {
       takeHandoff();
     }
-  }, [asLeft, offered, takeHandoff]);
+  }, [start, takeHandoff]);
 
   const byId = new Map(workplaces.map((w) => [w.id, w]));
   // The active places in creation order; the stored place stays offered while it is chosen, even
