@@ -4,6 +4,7 @@ import {
   type AssistantField,
   type AssistantProposal,
   type AssistantTurnRequest,
+  type MoveProposal,
   assistantTurnRequestSchema,
   type TranscriptEntry,
 } from '../../src/shared/assistant.ts';
@@ -204,7 +205,7 @@ export async function julianas(
 }
 
 /** Juliana Rocha's move to Friday at the same time, as the server proposes it (capture 12). */
-export function rochaToFriday(rocha: AppointmentChoice): AssistantProposal {
+export function rochaToFriday(rocha: AppointmentChoice): MoveProposal {
   return {
     kind: 'move',
     appointmentId: rocha.id,

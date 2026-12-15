@@ -543,4 +543,33 @@ describe('assistant move and cancel turns', () => {
       });
     }
   });
+
+  it('MC-10 proposes a cancel of the one match with its own date, whatever date the model echoes', async () => {
+    const who = await dentist();
+    const teresa = await book(who, 'Teresa Lima', '2026-12-11', '09:00');
+    fake.answer(
+      findReply({ name: 'Teresa', day: '2026-12-11' }),
+      toolReply({
+        type: 'proposal',
+        kind: 'cancel',
+        appointmentId: teresa,
+        localDate: '2026-12-25',
+        patientName: null,
+        patientPhone: null,
+        workplaceId: null,
+        localStart: null,
+        durationMinutes: null,
+      }),
+    );
+    const calls = fake.requests.length;
+
+    const response = await turn(who, 'Oi, aqui é a Teresa. Vou precisar desmarcar a de amanhã');
+
+    expect(response.status).toBe(200);
+    expect(fake.requests.length - calls).toBe(2);
+    expect(bodyOf(response).outcome).toEqual({
+      type: 'proposal',
+      proposal: { kind: 'cancel', appointmentId: teresa, localDate: '2026-12-11' },
+    });
+  });
 });

@@ -10,12 +10,13 @@ import {
   useState,
 } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
-import type {
-  AppointmentChoice,
-  AssistantField,
-  AssistantProposal,
-  AssistantTurnRequest,
-  TranscriptEntry,
+import {
+  TRANSCRIPT_MAX,
+  type AppointmentChoice,
+  type AssistantField,
+  type AssistantProposal,
+  type AssistantTurnRequest,
+  type TranscriptEntry,
 } from '../../shared/assistant.js';
 import { appointmentPath, editPath } from './paths.js';
 import { signedOut } from './session.js';
@@ -84,6 +85,11 @@ export interface Assistant {
   noneOfThese: () => void;
   /** "Procurar na agenda": the conversation is kept and the week shows (MC-27). */
   searchAgenda: () => void;
+  /**
+   * "Não é esta": back to `origin` with the conversation open on the question for the name; the
+   * next reply goes with the proposal turn's transcript and that question (MC-36).
+   */
+  notThis: (origin: string) => void;
   /** Back from a form to `origin`, with the conversation open when it was reached from it. */
   back: (origin: string, showConversation: boolean) => void;
 }
@@ -345,6 +351,31 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
       searchAgenda: () => {
         setOpen(false);
         void navigate('/semana');
+      },
+      notThis: (origin) => {
+        const base = current.current;
+        if (base?.phase !== 'proposed') {
+          return;
+        }
+        const asked: TranscriptEntry = {
+          role: 'assistant',
+          question: { field: 'appointmentId', choices: [] },
+        };
+        // Past the limit only the request stays, so the next turn is never refused (AD-030).
+        const first = base.transcript[0];
+        const transcript =
+          base.transcript.length < TRANSCRIPT_MAX || first === undefined
+            ? [...base.transcript, asked]
+            : [first, asked];
+        update({
+          ...base,
+          phase: 'asking',
+          proposal: null,
+          transcript,
+          shown: [...base.shown, { kind: 'question', field: 'appointmentId', choices: [] }],
+        });
+        setOpen(true);
+        void navigate(origin);
       },
       back: (origin, showConversation) => {
         setOpen(showConversation && current.current !== null);

@@ -1,3 +1,4 @@
+import { type ReactNode, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import type { Appointment, AppointmentStatus } from '../../../shared/appointment.js';
 import type { Workplace } from '../../../shared/workplace.js';
@@ -19,8 +20,10 @@ import {
   TOOTH_PATH,
   UndoMark,
 } from '../../common/brand.js';
+import { useAssistant } from '../../common/assistant.js';
+import { AssistantMark } from '../../common/brand.js';
 import { formatPhone, timeRange } from '../../common/format.js';
-import { agendaPath, appointmentPath, editPath } from '../../common/paths.js';
+import { agendaPath, appointmentPath, editPath, originOf } from '../../common/paths.js';
 import { PlaceDot } from '../../common/place.js';
 import { type Read, retryAll, stateOf } from '../../common/reads.js';
 import { TapFailure, TapRefused } from '../../common/sheets.js';
@@ -321,37 +324,160 @@ export function Consulta({
   const phone = appointment.patientPhone;
   const missed = appointment.status === 'missed';
   return (
+    <ConsultaOf
+      appointment={appointment}
+      now={now}
+      header={
+        <>
+          <Link className="back" to={back.to}>
+            <ChevronMark direction="left" />
+            {back.label}
+          </Link>
+          <div className="consulta__header">
+            <p className="consulta__place">
+              <PlaceDot workplace={workplace} large />
+              {workplace?.name}
+            </p>
+            <h1 id="consulta-paciente" className="consulta__name">
+              {appointment.patientName}
+            </h1>
+            <p className="consulta__when">
+              {line.day} · <strong>{line.range}</strong> · {line.length}
+            </p>
+            {missed ? <p className="consulta__badge">Faltou</p> : null}
+          </div>
+        </>
+      }
+      contact={
+        <div className="consulta__contact">
+          {phone === null ? (
+            <p className="consulta__phone">sem telefone</p>
+          ) : (
+            <>
+              <p className="consulta__phone">{formatPhone(phone)}</p>
+              <ContactLinks name={appointment.patientName} phone={phone} look="consulta" />
+              <p className="consulta__note">Abre o telefone ou o WhatsApp, sem mensagem pronta.</p>
+            </>
+          )}
+        </div>
+      }
+    />
+  );
+}
+
+/**
+ * The appointment's screen, with the assistant's cancel card under the header when its proposal
+ * opened this screen for this scheduled appointment (captures 13 and 31, MC-33, MC-37). While the
+ * card shows, the list has no "Cancelar consulta" row (AD-039).
+ */
+function ConsultaOf({
+  appointment,
+  now,
+  header,
+  contact,
+}: {
+  appointment: Appointment;
+  now: Now;
+  header: ReactNode;
+  contact: ReactNode;
+}) {
+  const location = useLocation();
+  const assistant = useAssistant();
+  const proposal = assistant.conversation?.proposal;
+  const state = location.state as { cancel?: string; from?: string } | null;
+  const proposed =
+    state?.cancel === appointment.id &&
+    proposal?.kind === 'cancel' &&
+    proposal.appointmentId === appointment.id &&
+    appointment.status === 'scheduled';
+  const { takeHandoff } = assistant;
+  useEffect(() => {
+    if (proposed) {
+      takeHandoff();
+    }
+  }, [proposed, takeHandoff]);
+  return (
     <>
-      <Link className="back" to={back.to}>
-        <ChevronMark direction="left" />
-        {back.label}
-      </Link>
-      <div className="consulta__header">
-        <p className="consulta__place">
-          <PlaceDot workplace={workplace} large />
-          {workplace?.name}
-        </p>
-        <h1 id="consulta-paciente" className="consulta__name">
-          {appointment.patientName}
-        </h1>
-        <p className="consulta__when">
-          {line.day} · <strong>{line.range}</strong> · {line.length}
-        </p>
-        {missed ? <p className="consulta__badge">Faltou</p> : null}
-      </div>
-      <div className="consulta__contact">
-        {phone === null ? (
-          <p className="consulta__phone">sem telefone</p>
-        ) : (
-          <>
-            <p className="consulta__phone">{formatPhone(phone)}</p>
-            <ContactLinks name={appointment.patientName} phone={phone} look="consulta" />
-            <p className="consulta__note">Abre o telefone ou o WhatsApp, sem mensagem pronta.</p>
-          </>
-        )}
-      </div>
-      <Changes key={appointment.id} appointment={appointment} now={now} />
+      {header}
+      {proposed ? (
+        <CancelCard appointment={appointment} now={now} from={originOf(location.state)} />
+      ) : null}
+      {contact}
+      <Changes key={appointment.id} appointment={appointment} now={now} hideCancel={proposed} />
     </>
+  );
+}
+
+/** The tap that cancels, landing where the agenda shows that day, with the cancel message. */
+function useCancelTap(now: Now, onCancelled: () => void = () => undefined) {
+  const navigate = useNavigate();
+  return useStatusChange((saved) => {
+    if (saved.status === 'cancelled') {
+      const landing = agendaPath(saved.localDate, now.day);
+      onCancelled();
+      showCancelled(saved, landing);
+      void navigate(landing);
+    }
+  });
+}
+
+/** "Pedido para cancelar esta consulta." with "Cancelar consulta" and "Não é esta" (capture 13). */
+function CancelCard({
+  appointment,
+  now,
+  from,
+}: {
+  appointment: Appointment;
+  now: Now;
+  from: string;
+}) {
+  const assistant = useAssistant();
+  // The cancel is saved: the conversation that asked for it ends.
+  const change = useCancelTap(now, assistant.end);
+  let failure = null;
+  if (change.failed) {
+    failure = <TapFailure busy={change.busy} onRetry={change.retry} />;
+  } else if (change.refused) {
+    failure = <TapRefused />;
+  }
+  return (
+    <section className="cancel-card" aria-labelledby="cancel-card-title">
+      <div className="cancel-card__head">
+        <AssistantMark />
+        <h2 id="cancel-card-title" className="cancel-card__title">
+          Pedido para cancelar esta consulta.
+        </h2>
+      </div>
+      <p className="cancel-card__text">
+        Confira o dia e o horário. O horário fica livre, e dá para desfazer.
+      </p>
+      <button
+        type="button"
+        className="cancel-card__button"
+        disabled={change.busy}
+        onClick={() => {
+          change.send({
+            id: appointment.id,
+            status: 'cancelled',
+            overlapConfirmed: false,
+            origin: { kind: 'assistant', edited: false },
+          });
+        }}
+      >
+        <CancelMark />
+        Cancelar consulta
+      </button>
+      <button
+        type="button"
+        className="cancel-card__other"
+        onClick={() => {
+          assistant.notThis(from);
+        }}
+      >
+        Não é esta
+      </button>
+      {failure}
+    </section>
   );
 }
 
@@ -361,15 +487,17 @@ export function Consulta({
  * Neither cancelling nor a "Faltou" change takes time from another appointment, so none warns of
  * an overlap.
  */
-function Changes({ appointment, now }: { appointment: Appointment; now: Now }) {
-  const navigate = useNavigate();
-  const change = useStatusChange((saved) => {
-    if (saved.status === 'cancelled') {
-      const landing = agendaPath(saved.localDate, now.day);
-      showCancelled(saved, landing);
-      void navigate(landing);
-    }
-  });
+function Changes({
+  appointment,
+  now,
+  hideCancel = false,
+}: {
+  appointment: Appointment;
+  now: Now;
+  /** The assistant's card holds "Cancelar consulta" (AD-039). */
+  hideCancel?: boolean;
+}) {
+  const change = useCancelTap(now);
   let failure = null;
   if (change.failed) {
     failure = <TapFailure busy={change.busy} onRetry={change.retry} />;
@@ -421,17 +549,19 @@ function Changes({ appointment, now }: { appointment: Appointment; now: Now }) {
           <PencilMark />
           <span className="changes__label">Corrigir nome, telefone ou duração</span>
         </Link>
-        <button
-          type="button"
-          className="changes__item changes__item--danger"
-          disabled={change.busy}
-          onClick={() => {
-            tap('cancelled');
-          }}
-        >
-          <CancelMark />
-          <span className="changes__label">Cancelar consulta</span>
-        </button>
+        {hideCancel ? null : (
+          <button
+            type="button"
+            className="changes__item changes__item--danger"
+            disabled={change.busy}
+            onClick={() => {
+              tap('cancelled');
+            }}
+          >
+            <CancelMark />
+            <span className="changes__label">Cancelar consulta</span>
+          </button>
+        )}
         <button
           type="button"
           className="changes__item changes__item--faltou"
