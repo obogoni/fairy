@@ -350,6 +350,18 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: verification.md finding 4; captures 23, 27 (client-screens)
 - last seen: 2026-12-08T20:42:53Z
 
+### L-057 - When a new proposal kind reuses the booking checks, apply every rule that reads the dentist's own words (AD-028, AD-032) to it too, and test that the model's guess is dropped.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `assistant` · harmful: 0
+- features: move-and-cancel
+- evidence: MC-06, src/server/features/assistant/turn.ts fromTheirWords (assistant)
+- last seen: 2026-12-15T19:21:38Z
+
+### L-058 - A form that takes a hand-off must open the tab's draft as left when the draft came from the same proposal, as Nova consulta's startForm does; test Ver conversa then Abrir consulta after typing.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `client` · harmful: 0
+- features: move-and-cancel
+- evidence: MC-29, src/client/features/appointment/edit-page.tsx (client)
+- last seen: 2026-12-15T19:21:38Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

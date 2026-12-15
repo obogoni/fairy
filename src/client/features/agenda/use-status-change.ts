@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { Appointment, AppointmentStatus } from '../../../shared/appointment.js';
+import type { Appointment, AppointmentStatus, BookingOrigin } from '../../../shared/appointment.js';
 import { APPOINTMENTS_KEY, changeAppointment, storeChanged } from '../../common/appointments.js';
 import { signedOut } from '../../common/session.js';
 import { useSingleFlight } from '../../common/single-flight.js';
@@ -10,6 +10,8 @@ export interface Tap {
   id: string;
   status: AppointmentStatus;
   overlapConfirmed: boolean;
+  /** A tap the assistant proposed says so (MC-35). */
+  origin?: BookingOrigin;
 }
 
 export type TapState =
@@ -41,6 +43,7 @@ export function useStatusChange(
     const outcome = await changeAppointment(tap.id, {
       status: tap.status,
       overlapConfirmed: tap.overlapConfirmed,
+      ...(tap.origin === undefined ? {} : { origin: tap.origin }),
     });
     switch (outcome.kind) {
       case 'saved':

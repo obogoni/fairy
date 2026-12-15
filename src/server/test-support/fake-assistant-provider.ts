@@ -1,6 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { AssistantProvider, ProviderReply } from '../features/assistant/claude.provider.js';
-import { OUTCOME_TOOL } from '../features/assistant/prompt.js';
+import { FIND_TOOL, OUTCOME_TOOL } from '../features/assistant/prompt.js';
 
 /** A provider reply that calls the outcome tool with `input`. Tests only. */
 export function toolReply(input: unknown, tokens = { input: 100, output: 20 }): ProviderReply {
@@ -8,6 +8,17 @@ export function toolReply(input: unknown, tokens = { input: 100, output: 20 }): 
     stop_reason: 'tool_use',
     content: [
       { type: 'tool_use', id: 'toolu_test', name: OUTCOME_TOOL, input } as Anthropic.ToolUseBlock,
+    ],
+    usage: { input_tokens: tokens.input, output_tokens: tokens.output },
+  };
+}
+
+/** A provider reply that calls the search tool with `input`. Tests only. */
+export function findReply(input: unknown, tokens = { input: 100, output: 20 }): ProviderReply {
+  return {
+    stop_reason: 'tool_use',
+    content: [
+      { type: 'tool_use', id: 'toolu_find', name: FIND_TOOL, input } as Anthropic.ToolUseBlock,
     ],
     usage: { input_tokens: tokens.input, output_tokens: tokens.output },
   };

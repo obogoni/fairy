@@ -7,6 +7,7 @@ export const assistantFields = [
   'localDate',
   'localStart',
   'durationMinutes',
+  'appointmentId',
 ] as const;
 
 export type AssistantField = (typeof assistantFields)[number];
@@ -117,12 +118,62 @@ export const bookingProposalSchema = z.object({
 
 export type BookingProposal = z.infer<typeof bookingProposalSchema>;
 
+/**
+ * A move of one scheduled appointment, in the edit form's own fields. `fromDate` is the day it is
+ * on now, which the edit screen's address needs.
+ */
+export const moveProposalSchema = z.object({
+  kind: z.literal('move'),
+  appointmentId: z.string(),
+  fromDate: z.string(),
+  patientName: z.string(),
+  patientPhone: z.nullable(z.string()),
+  workplaceId: z.string(),
+  localDate: z.string(),
+  localStart: z.string(),
+  durationMinutes: z.int(),
+});
+
+export type MoveProposal = z.infer<typeof moveProposalSchema>;
+
+/** A cancel of one scheduled appointment: its day opens the appointment's screen. */
+export const cancelProposalSchema = z.object({
+  kind: z.literal('cancel'),
+  appointmentId: z.string(),
+  localDate: z.string(),
+});
+
+export type CancelProposal = z.infer<typeof cancelProposalSchema>;
+
+export const assistantProposalSchema = z.discriminatedUnion('kind', [
+  bookingProposalSchema,
+  moveProposalSchema,
+  cancelProposalSchema,
+]);
+
+export type AssistantProposal = z.infer<typeof assistantProposalSchema>;
+
+/**
+ * An appointment offered on an `appointmentId` question, as Fairy read it under the tenant: the
+ * cards' data, never the model's words, and never part of the transcript (AD-027).
+ */
+export const appointmentChoiceSchema = z.object({
+  id: z.string(),
+  patientName: z.string(),
+  localDate: z.string(),
+  localStart: z.string(),
+  workplaceId: z.string(),
+});
+
+export type AppointmentChoice = z.infer<typeof appointmentChoiceSchema>;
+
 export const assistantOutcomeSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('proposal'), proposal: bookingProposalSchema }),
+  z.object({ type: z.literal('proposal'), proposal: assistantProposalSchema }),
   z.object({
     type: z.literal('question'),
     field: z.enum(assistantFields),
     choices: z.array(z.string()),
+    appointments: z.optional(z.array(appointmentChoiceSchema)),
   }),
   z.object({ type: z.literal('nothing') }),
 ]);

@@ -6,6 +6,7 @@ import {
   CHOICES_MAX,
 } from '../../../shared/assistant.js';
 import { addDays, daysBetween, parseDay, weekday } from '../../../shared/local-date.js';
+import type { Found } from './agenda.js';
 
 /** What a turn knows of the agenda: read under the tenant each turn, or fixed by an eval case. */
 export interface TurnContext {
@@ -36,6 +37,9 @@ export type DateSource = (typeof dateSources)[number];
 export type RawOutcome =
   | {
       type: 'proposal';
+      kind?: 'book' | 'move' | 'cancel' | undefined;
+      appointmentId?: string | null | undefined;
+      keepStart?: boolean | null | undefined;
       patientName?: string | null | undefined;
       patientPhone?: string | null | undefined;
       workplaceId?: string | null | undefined;
@@ -84,7 +88,107 @@ function validChoices(field: AssistantField, choices: string[], context: TurnCon
       return choices.filter((choice) => passes(fieldsShape.localStart, choice));
     case 'durationMinutes':
       return choices.filter((choice) => durationChoices.includes(choice));
+    case 'appointmentId':
+      return [];
   }
+}
+
+/** A date the dentist may be offered: valid, not before today, today's weekday asked (AD-028). */
+function dateQuestion(
+  raw: { localDate?: string | null | undefined; dateFrom?: DateSource | null | undefined },
+  context: TurnContext,
+): AssistantOutcome | undefined {
+  const localDate = raw.localDate ?? '';
+  if (!passes(fieldsShape.localDate, localDate) || daysBetween(context.today, localDate) < 0) {
+    return question('localDate');
+  }
+  if (raw.dateFrom === 'weekday' && weekday(localDate) === weekday(context.today)) {
+    return question('localDate', [context.today, addDays(context.today, 7)]);
+  }
+  return undefined;
+}
+
+/**
+ * A move of `stored`, read again under the tenant (D5): the new date passes the booking's date
+ * rules, the start is the new one or the stored one when the dentist keeps it, and the place and
+ * length are the stored ones unless the conversation changes them. Name and phone stay stored.
+ */
+export function checkMove(
+  raw: Extract<RawOutcome, { type: 'proposal' }>,
+  context: TurnContext,
+  stored: Found | undefined,
+): AssistantOutcome {
+  if (stored === undefined) {
+    return question('appointmentId');
+  }
+  const asked = dateQuestion(raw, context);
+  if (asked !== undefined) {
+    return asked;
+  }
+  const localStart = raw.keepStart === true ? stored.localStart : (raw.localStart ?? '');
+  if (!passes(fieldsShape.localStart, localStart)) {
+    return question('localStart');
+  }
+  let workplaceId = stored.workplaceId;
+  if (raw.workplaceId != null && raw.workplaceId !== stored.workplaceId) {
+    const place = context.workplaces.find((each) => each.id === raw.workplaceId);
+    if (place === undefined) {
+      return question('workplaceId', placeChoices(context, []));
+    }
+    workplaceId = place.id;
+  }
+  const durationMinutes = raw.durationMinutes ?? stored.durationMinutes;
+  if (!passes(fieldsShape.durationMinutes, durationMinutes)) {
+    return question('durationMinutes', durationChoices);
+  }
+  return {
+    type: 'proposal',
+    proposal: {
+      kind: 'move',
+      appointmentId: stored.id,
+      fromDate: stored.localDate,
+      patientName: stored.patientName,
+      patientPhone: stored.patientPhone,
+      workplaceId,
+      localDate: raw.localDate ?? '',
+      localStart,
+      durationMinutes,
+    },
+  };
+}
+
+/**
+ * The question on `appointmentId` for the turn's last search: its rows as choices, soonest first,
+ * at most 6, with the cards' data read under the tenant (MC-11); none found, no choices (MC-12).
+ * The model's own choices for this field are never offered.
+ */
+export function appointmentQuestion(found: readonly Found[] | undefined): AssistantOutcome {
+  const offered = (found ?? []).slice(0, CHOICES_MAX);
+  if (offered.length === 0) {
+    return question('appointmentId');
+  }
+  return {
+    type: 'question',
+    field: 'appointmentId',
+    choices: offered.map((row) => row.id),
+    appointments: offered.map(({ id, patientName, localDate, localStart, workplaceId }) => ({
+      id,
+      patientName,
+      localDate,
+      localStart,
+      workplaceId,
+    })),
+  };
+}
+
+/** A cancel of `stored`, read again under the tenant; the model's own date is not read. */
+export function checkCancel(stored: Found | undefined): AssistantOutcome {
+  return stored === undefined
+    ? question('appointmentId')
+    : {
+        type: 'proposal',
+        proposal: { kind: 'cancel', appointmentId: stored.id, localDate: stored.localDate },
+      };
 }
 
 /**
@@ -109,13 +213,11 @@ export function checkOutcome(raw: RawOutcome, context: TurnContext): AssistantOu
   if (workplace === undefined) {
     return question('workplaceId', placeChoices(context, []));
   }
+  const asked = dateQuestion(raw, context);
+  if (asked !== undefined) {
+    return asked;
+  }
   const localDate = raw.localDate ?? '';
-  if (!passes(fieldsShape.localDate, localDate) || daysBetween(context.today, localDate) < 0) {
-    return question('localDate');
-  }
-  if (raw.dateFrom === 'weekday' && weekday(localDate) === weekday(context.today)) {
-    return question('localDate', [context.today, addDays(context.today, 7)]);
-  }
   const localStart = raw.localStart ?? '';
   if (!passes(fieldsShape.localStart, localStart)) {
     return question('localStart');

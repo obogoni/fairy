@@ -1,12 +1,14 @@
 import { appendFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import type { AssistantOutcome, TranscriptEntry } from '../../../../shared/assistant.js';
 import { todayIn } from '../../../../shared/local-date.js';
 import { type AssistantProvider, ClaudeProvider } from '../claude.provider.js';
 import type { TurnContext } from '../outcome.js';
 import { nextTranscript, runTurn, TurnFailure } from '../turn.js';
-import { type EvalCase, evalCases, type Expected } from './cases.js';
+import { fixedAgenda } from '../agenda.js';
+import { allEvalCases, type EvalCase, type Expected } from './cases.js';
 
-/** At least 9 cases in 10 must pass (D7, AC 30): 36 of 40. */
+/** At least 9 cases in 10 must pass (D7, AC 30): 49 of 54. */
 function meetsBar(passed: number, total: number): boolean {
   return total > 0 && passed * 10 >= total * 9;
 }
@@ -49,7 +51,7 @@ export function contextOf(evalCase: EvalCase): TurnContext {
 /** AC 29: a proposal matches on all six fields, a question on its field, nothing on nothing. */
 export function matches(expected: Expected, got: AssistantOutcome): boolean {
   if (expected.type === 'proposal') {
-    if (got.type !== 'proposal') {
+    if (got.type !== 'proposal' || got.proposal.kind !== 'book') {
       return false;
     }
     const want = expected.proposal;
@@ -62,6 +64,12 @@ export function matches(expected: Expected, got: AssistantOutcome): boolean {
       want.localStart === have.localStart &&
       want.durationMinutes === have.durationMinutes
     );
+  }
+  if (expected.type === 'change') {
+    if (got.type !== 'proposal' || got.proposal.kind !== expected.proposal.kind) {
+      return false;
+    }
+    return isDeepStrictEqual(got.proposal, expected.proposal);
   }
   if (expected.type === 'question') {
     return got.type === 'question' && got.field === expected.field;
@@ -81,6 +89,7 @@ export async function runCase(
   provider: AssistantProvider,
 ): Promise<CaseResult> {
   const context = contextOf(evalCase);
+  const agenda = fixedAgenda(evalCase.appointments ?? [], context.today);
   const result: CaseResult = {
     id: evalCase.id,
     pass: true,
@@ -104,7 +113,13 @@ export async function runCase(
     result.turns += 1;
     let outcome: AssistantOutcome;
     try {
-      const answer = await runTurn({ context, transcript, message: turn.message, provider });
+      const answer = await runTurn({
+        context,
+        agenda,
+        transcript,
+        message: turn.message,
+        provider,
+      });
       result.inputTokens += answer.inputTokens;
       result.outputTokens += answer.outputTokens;
       outcome = answer.outcome;
@@ -228,7 +243,7 @@ export async function evalMain(env: EvalEnv, options: EvalOptions = {}): Promise
     return 1;
   }
   const provider = new ClaudeProvider(key, options.fetch);
-  const report = await runEval(options.cases ?? evalCases, provider, write);
+  const report = await runEval(options.cases ?? allEvalCases, provider, write);
   const result = verdict(report);
   if (result.ok) {
     write('bar met');

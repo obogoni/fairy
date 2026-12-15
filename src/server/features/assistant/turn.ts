@@ -6,15 +6,33 @@ import {
   type TranscriptEntry,
 } from '../../../shared/assistant.js';
 import type { AssistantProvider, ProviderReply } from './claude.provider.js';
-import { checkOutcome, type RawOutcome, type TurnContext } from './outcome.js';
+import { foundLines, type Found, type TurnAgenda } from './agenda.js';
+import {
+  appointmentQuestion,
+  checkCancel,
+  checkMove,
+  checkOutcome,
+  type RawOutcome,
+  type TurnContext,
+} from './outcome.js';
 import { namesPlace, namesTodaysWeekdayAlone } from './dentist-words.js';
-import { buildRequest, OUTCOME_TOOL, parseOutcomeInput } from './prompt.js';
+import {
+  buildRequest,
+  FIND_TOOL,
+  OUTCOME_TOOL,
+  parseFindInput,
+  parseOutcomeInput,
+} from './prompt.js';
 
 /** The whole turn, retries and the corrective call included (default 4). */
 export const TURN_BUDGET_MS = 30_000;
 
+/** The most searches a turn runs; then the model may only answer (MC-16). */
+export const MAX_SEARCHES = 3;
+
 export interface TurnUsage {
   providerCalls: number;
+  searches: number;
   inputTokens: number;
   outputTokens: number;
 }
@@ -35,8 +53,15 @@ export class TurnFailure extends Error {
   }
 }
 
+/** An agenda with no appointments: a turn that only books needs none. */
+export const NO_AGENDA: TurnAgenda = {
+  find: () => Promise.resolve([]),
+  get: () => Promise.resolve(undefined),
+};
+
 export interface RunTurnInput {
   context: TurnContext;
+  agenda?: TurnAgenda;
   transcript: TranscriptEntry[];
   message: AssistantMessage;
   provider: AssistantProvider;
@@ -52,6 +77,45 @@ function outcomeOf(reply: ProviderReply): {
       block.type === 'tool_use' && block.name === OUTCOME_TOOL,
   );
   return { raw: toolUse === undefined ? undefined : parseOutcomeInput(toolUse.input), toolUse };
+}
+
+function findCallOf(reply: ProviderReply): Anthropic.ToolUseBlock | undefined {
+  return reply.content.find(
+    (block): block is Anthropic.ToolUseBlock =>
+      block.type === 'tool_use' && block.name === FIND_TOOL,
+  );
+}
+
+/**
+ * The request again with the search and its answer appended; after the last search allowed, the
+ * model may only call the outcome tool.
+ */
+function withSearch(
+  params: Anthropic.MessageCreateParamsNonStreaming,
+  reply: ProviderReply,
+  call: Anthropic.ToolUseBlock,
+  answer: { content: string; error: boolean },
+  last: boolean,
+): Anthropic.MessageCreateParamsNonStreaming {
+  return {
+    ...params,
+    ...(last ? { tool_choice: { type: 'tool' as const, name: OUTCOME_TOOL } } : {}),
+    messages: [
+      ...params.messages,
+      { role: 'assistant', content: reply.content },
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'tool_result',
+            tool_use_id: call.id,
+            content: answer.content,
+            ...(answer.error ? { is_error: true } : {}),
+          },
+        ],
+      },
+    ],
+  };
 }
 
 /** The request again, with the answer that did not parse and what was wrong with it. */
@@ -89,7 +153,7 @@ function fromTheirWords(
   message: AssistantMessage,
   context: TurnContext,
 ): RawOutcome {
-  if (raw.type !== 'proposal') {
+  if (raw.type !== 'proposal' || raw.kind === 'cancel') {
     return raw;
   }
   const entries = [...transcript, { role: 'dentist' as const, ...message }];
@@ -101,6 +165,7 @@ function fromTheirWords(
   } else if (namesTodaysWeekdayAlone(texts, context.today)) {
     read = { ...read, dateFrom: 'weekday' };
   }
+  // A move keeps its stored place unless the dentist named or chose another (MC-06).
   const place = context.workplaces.find((each) => each.id === raw.workplaceId);
   if (
     context.workplaces.length > 1 &&
@@ -114,6 +179,31 @@ function fromTheirWords(
 }
 
 /**
+ * The appointments the dentist chose on a question about `appointmentId`, in the transcript or
+ * in this message. The request schema already holds each choice to the question before it.
+ */
+function chosenAppointments(transcript: TranscriptEntry[], message: AssistantMessage): string[] {
+  const entries: TranscriptEntry[] = [...transcript, { role: 'dentist', ...message }];
+  return entries.flatMap((entry, index) => {
+    const before = entries[index - 1];
+    return 'choice' in entry &&
+      before !== undefined &&
+      'question' in before &&
+      before.question.field === 'appointmentId'
+      ? [entry.choice]
+      : [];
+  });
+}
+
+/**
+ * Whether a move or cancel may name `id` (MC-41): the single match of the turn's last search, or
+ * an appointment the dentist chose. Any other id was the model's guess.
+ */
+function mayPropose(id: string, lastFound: Found[] | undefined, chosen: string[]): boolean {
+  return (lastFound?.length === 1 && lastFound[0]?.id === id) || chosen.includes(id);
+}
+
+/**
  * A question adds the dentist's message and itself to the transcript. Past `TRANSCRIPT_MAX` the
  * reply to it would be refused, so the turn answers nothing and the client starts over (AD-030).
  */
@@ -124,18 +214,21 @@ function withinLimit(transcript: TranscriptEntry[], outcome: AssistantOutcome): 
 }
 
 /**
- * One turn: the request built from the transcript and the agenda facts, one provider call, one
- * corrective call when the outcome does not parse, then Fairy's checks (D5). The endpoint and
- * the eval both run this. Reads and writes no database.
+ * One turn: the request built from the transcript and the agenda facts, then provider calls in a
+ * loop: up to `MAX_SEARCHES` searches through `agenda`, the outcome, and one corrective call when
+ * it does not parse; then Fairy's checks (D5), a move or cancel read again through `agenda`. The
+ * endpoint backs `agenda` with Postgres, one short transaction per read (D4); the eval with fixed
+ * rows. Writes nothing.
  */
 export async function runTurn({
   context,
+  agenda = NO_AGENDA,
   transcript,
   message,
   provider,
   budgetMs = TURN_BUDGET_MS,
 }: RunTurnInput): Promise<TurnResult> {
-  const usage: TurnUsage = { providerCalls: 0, inputTokens: 0, outputTokens: 0 };
+  const usage: TurnUsage = { providerCalls: 0, searches: 0, inputTokens: 0, outputTokens: 0 };
   const started = Date.now();
   const controller = new AbortController();
   let expire: () => void = () => undefined;
@@ -178,14 +271,56 @@ export async function runTurn({
   }
 
   try {
-    const params = buildRequest(context, transcript, message);
-    const first = await call(params);
-    const answer = outcomeOf(first);
-    const raw = answer.raw ?? outcomeOf(await call(corrective(params, first, answer.toolUse))).raw;
-    if (raw === undefined) {
-      throw new TurnFailure('unparsed', usage);
+    let params = buildRequest(context, transcript, message);
+    let raw: RawOutcome | undefined;
+    let lastFound: Found[] | undefined;
+    let corrected = false;
+    while (raw === undefined) {
+      const reply = await call(params);
+      const search = findCallOf(reply);
+      if (search !== undefined && usage.searches < MAX_SEARCHES) {
+        usage.searches += 1;
+        const query = parseFindInput(search.input, context);
+        const found = query === undefined ? undefined : await agenda.find(query);
+        if (found !== undefined) {
+          lastFound = found;
+        }
+        params = withSearch(
+          params,
+          reply,
+          search,
+          found === undefined
+            ? { content: 'A name is required.', error: true }
+            : { content: foundLines(found, context.workplaces), error: false },
+          usage.searches >= MAX_SEARCHES,
+        );
+        continue;
+      }
+      const answer = outcomeOf(reply);
+      if (answer.raw !== undefined) {
+        raw = answer.raw;
+      } else if (corrected) {
+        throw new TurnFailure('unparsed', usage);
+      } else {
+        corrected = true;
+        params = corrective(params, reply, answer.toolUse ?? search);
+      }
     }
-    const outcome = checkOutcome(fromTheirWords(raw, transcript, message, context), context);
+    const read = fromTheirWords(raw, transcript, message, context);
+    let outcome: AssistantOutcome;
+    if (read.type === 'proposal' && (read.kind === 'move' || read.kind === 'cancel')) {
+      const id = read.appointmentId ?? '';
+      if (mayPropose(id, lastFound, chosenAppointments(transcript, message))) {
+        const stored = await agenda.get(id);
+        outcome = read.kind === 'move' ? checkMove(read, context, stored) : checkCancel(stored);
+      } else {
+        outcome = appointmentQuestion(lastFound);
+      }
+    } else if (read.type === 'question' && read.field === 'appointmentId') {
+      outcome = appointmentQuestion(lastFound);
+    } else {
+      outcome = checkOutcome(read, context);
+    }
     return { ...usage, outcome: withinLimit(transcript, outcome) };
   } finally {
     clearTimeout(timer);

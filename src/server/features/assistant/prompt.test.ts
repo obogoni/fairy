@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ASSISTANT_MODEL } from './claude.provider.js';
-import { buildRequest, outcomeTool, parseOutcomeInput } from './prompt.js';
+import { buildRequest, findTool, outcomeTool, parseOutcomeInput } from './prompt.js';
 
 const context = {
   today: '2026-12-10',
@@ -78,8 +78,8 @@ describe('assistant prompt', () => {
     const request = buildRequest(context, [], { text: 'marcar Pedro e Ana amanhã' });
     const system = JSON.stringify(request.system);
     expect(system).toContain('more than one appointment, propose only the first one');
-    expect(request.tools).toEqual([outcomeTool]);
-    expect(request.tool_choice).toEqual({ type: 'tool', name: 'outcome' });
+    expect(request.tools).toEqual([outcomeTool, findTool]);
+    expect(request.tool_choice).toEqual({ type: 'any', disable_parallel_tool_use: true });
   });
 
   it("the assistant's model is a constant, not configuration", () => {
