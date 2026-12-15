@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import type { Appointment, AppointmentStatus } from '../../../shared/appointment.js';
 import type { Workplace } from '../../../shared/workplace.js';
 import {
+  AssistantMark,
   CalendarMark,
   CancelMark,
   ChatMark,
@@ -21,7 +22,6 @@ import {
   UndoMark,
 } from '../../common/brand.js';
 import { useAssistant } from '../../common/assistant.js';
-import { AssistantMark } from '../../common/brand.js';
 import { formatPhone, timeRange } from '../../common/format.js';
 import { agendaPath, appointmentPath, editPath, originOf } from '../../common/paths.js';
 import { PlaceDot } from '../../common/place.js';

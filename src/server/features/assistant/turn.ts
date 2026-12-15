@@ -214,9 +214,11 @@ function withinLimit(transcript: TranscriptEntry[], outcome: AssistantOutcome): 
 }
 
 /**
- * One turn: the request built from the transcript and the agenda facts, one provider call, one
- * corrective call when the outcome does not parse, then Fairy's checks (D5). The endpoint and
- * the eval both run this. Reads and writes no database.
+ * One turn: the request built from the transcript and the agenda facts, then provider calls in a
+ * loop: up to `MAX_SEARCHES` searches through `agenda`, the outcome, and one corrective call when
+ * it does not parse; then Fairy's checks (D5), a move or cancel read again through `agenda`. The
+ * endpoint backs `agenda` with Postgres, one short transaction per read (D4); the eval with fixed
+ * rows. Writes nothing.
  */
 export async function runTurn({
   context,

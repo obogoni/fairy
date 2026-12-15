@@ -1,6 +1,7 @@
 import { CHOICES_MAX } from '../../../shared/assistant.js';
 import { addDays, weekday } from '../../../shared/local-date.js';
 import { plain } from './dentist-words.js';
+import { WEEKDAYS } from './prompt.js';
 
 /** A scheduled appointment as a turn reads it. Only `foundLines` decides what the model sees. */
 export interface Found {
@@ -78,8 +79,6 @@ export function search(rows: Found[], query: FindQuery): Found[] {
     query,
   );
 }
-
-const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
 /** The most rows a search sends the model, as many as a question offers (MC-05). */
 export const FOUND_MAX = CHOICES_MAX;

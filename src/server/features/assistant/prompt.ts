@@ -16,7 +16,8 @@ export const OUTCOME_TOOL = 'outcome';
 
 export const FIND_TOOL = 'find_appointments';
 
-const WEEKDAYS = [
+/** The weekday names the model reads, in the facts and in a search's answer. */
+export const WEEKDAYS = [
   'domingo',
   'segunda-feira',
   'terça-feira',

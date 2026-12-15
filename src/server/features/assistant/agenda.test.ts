@@ -39,8 +39,8 @@ describe('turn agenda', () => {
     const found = [row(1, 'Juliana Rocha', '2026-12-10'), row(2, 'Juliana Moraes', '2026-12-11')];
     expect(foundLines(found, [CENTRO])).toBe(
       [
-        `${found[0]?.id ?? ''} | Juliana Rocha | 2026-12-10 quinta | 11:30 | Odonto Centro`,
-        `${found[1]?.id ?? ''} | Juliana Moraes | 2026-12-11 sexta | 11:30 | Odonto Centro`,
+        `${found[0]?.id ?? ''} | Juliana Rocha | 2026-12-10 quinta-feira | 11:30 | Odonto Centro`,
+        `${found[1]?.id ?? ''} | Juliana Moraes | 2026-12-11 sexta-feira | 11:30 | Odonto Centro`,
       ].join('\n'),
     );
     expect(foundLines([], [CENTRO])).toBe('No scheduled appointment matches.');
