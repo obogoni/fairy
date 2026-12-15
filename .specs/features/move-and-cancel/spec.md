@@ -194,7 +194,7 @@ None - every default was asked with the spec and answered; the replies are quote
 - `.design/ai-assistant.md` § Move and cancel, D1, D3, D4, D5 - behaviour rows, contract and the 42-day search range
 - `docs/adr/0020-anthropic-as-the-assistants-provider.md` - what goes to Anthropic
 - `.specs/STATE.md` AD-027, AD-028, AD-030 to AD-042 - the transcript, dates, limits, hidden image controls and the cancel screen
-- `docs/design/agenda-screens/08-consulta.png` - today's appointment screen that AD-039 keeps
+- The agenda screens' capture 08, "Consulta" (`docs/design/agenda-screens/`) - today's appointment screen that AD-039 keeps; a reference, not a capture this feature builds
 - ![10 Várias](captures/10-varias.png) - binding - several matching appointments, "Nenhuma destas"
 - ![11 Nenhuma](captures/11-nenhuma.png) - binding - no matching appointment, "Procurar na agenda"
 - ![12 Editar](captures/12-editar.png) - binding - the move handed to "Editar consulta"
