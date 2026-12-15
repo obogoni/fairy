@@ -31,7 +31,7 @@
   Where: `assistant.service.ts`, `assistant.metrics.ts`, `move-and-cancel.int.test.ts`
 - [x] **S9** A move over an unsaved edit asks first - MC-32, MC-39
   Where: `edit-page.tsx`, `draft.ts`, `booking-page.tsx` (the sheet's edit words), `tests/e2e/assistant-move.spec.ts`
-- [ ] **S10** The eval scores moves and cancels; ADR 0020 names what a search sends - MC-38
+- [x] **S10** The eval scores moves and cancels; ADR 0020 names what a search sends - MC-38
   Where: `eval/cases.ts`, `eval/run-eval.ts` + its test, `docs/adr/0020-anthropic-as-the-assistants-provider.md`
   Gate also runs: `pnpm eval:assistant` when a key is configured locally; otherwise the CI `assistant-eval` job on the pull request (C9)
 
@@ -66,6 +66,6 @@ Proof: run unit | MC-38
 
 ## Handoff
 
-**Settled mid-build:** S8 - the FRY-41 log test lists `searches` and asserts 0 on booking turns; user: "Add searches to the list (Recommended)". S1 - the move's change line is today's edit line (AD-041); user: "Today's line everywhere". S1 - the FRY-41 test "the outcome tool takes one proposal…" asserts the new tools and tool_choice; user: "Update the two assertions (Recommended)"
+**Settled mid-build:** S10 - the eval keeps the FRY-41 booking set as is and adds a separate set of 14 change cases, so no FRY-41 eval test changes (obogoni had approved updating it: "Update it as described (Recommended)"). S8 - the FRY-41 log test lists `searches` and asserts 0 on booking turns; user: "Add searches to the list (Recommended)". S1 - the move's change line is today's edit line (AD-041); user: "Today's line everywhere". S1 - the FRY-41 test "the outcome tool takes one proposal…" asserts the new tools and tool_choice; user: "Update the two assertions (Recommended)"
 **Dispatched:** none
 **Walked:** none

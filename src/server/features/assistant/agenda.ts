@@ -101,3 +101,22 @@ export function foundLines(found: Found[], workplaces: { id: string; name: strin
   });
   return [...lines, ...(more > 0 ? [`and ${String(more)} more`] : [])].join('\n');
 }
+
+/**
+ * An agenda of fixed rows, for the eval: the same range, name matching and narrowing as the
+ * endpoint's, with no database. `rows` are scheduled appointments.
+ */
+export function fixedAgenda(rows: readonly Found[], today: string): TurnAgenda {
+  const { from, to } = searchRange(today);
+  const inRange = rows
+    .filter((row) => row.localDate >= from && row.localDate <= to)
+    .toSorted((a, b) =>
+      a.localDate === b.localDate
+        ? a.localStart.localeCompare(b.localStart)
+        : a.localDate.localeCompare(b.localDate),
+    );
+  return {
+    find: (query) => Promise.resolve(search(inRange, query)),
+    get: (id) => Promise.resolve(inRange.find((row) => row.id === id)),
+  };
+}
