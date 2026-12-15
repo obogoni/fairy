@@ -1,6 +1,6 @@
 # move-and-cancel proofs
 
-**HEAD**: 29daa0b
+**HEAD**: 00055d1
 **Tree**: clean
 **Shell**: /usr/bin/bash -o pipefail
 **Result**: 56 pass, 0 fail
@@ -69,56 +69,56 @@
 `Run unit` - exit 0
 
 ```
- ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval passes at 90% with no date rule broken, and names what broke the bar 2768ms
- ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval writes the pass rate, failing ids and tokens to the job summary 76ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 4444ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/ 38ms
- ✓ |unit| tests/repo/client-layout.test.ts > lint refuses common importing a slice 20ms
+ ✓ |unit| src/server/features/assistant/eval/eval.test.ts > assistant eval run > the eval writes the pass rate, failing ids and tokens to the job summary 138ms
+ ✓ |unit| src/client/common/queries.test.ts > the agenda's reads refetch on mount, on visibility and offline, and session and active workplaces keep the defaults 6ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice importing another slice and allows common and its own files 4362ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses a slice reaching another slice through features/ 40ms
+ ✓ |unit| tests/repo/client-layout.test.ts > lint refuses common importing a slice 15ms
  ✓ |unit| tests/repo/client-layout.test.ts > the conventions state the slice rule and where query options live 1ms
  ✓ |unit| tests/repo/client-layout.test.ts > ADR 0017 records the slice rule and zod/mini, indexed and linked from the conventions 1ms
 
  Test Files  43 passed (43)
       Tests  189 passed (189)
-   Start at  16:00:48
-   Duration  5.52s (tests 52%, import 41%, transform 4%, worker 3%)
+   Start at  16:11:17
+   Duration  5.62s (tests 51%, import 42%, transform 4%, worker 3%)
 
-    Isolate  43 workers spawned · ~463ms startup each (spawn + environment, per file)
-             at least ~1.35s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  43 workers spawned · ~479ms startup each (spawn + environment, per file)
+             at least ~1.39s faster with isolate: false — reuses workers across files instead of one per file
 ```
 
 `Run int` - exit 0
 
 ```
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > unknown GET paths fall back to index.html with no-cache 31ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > a web manifest under /assets/app/ is served as application/manifest+json 4ms
- ✓ |integration| src/server/features/spa/spa.int.test.ts > static files > hashed assets are immutable for a year 3ms
+ ✓ |integration| src/server/features/health/health.int.test.ts > health > GET /health/ready is ok when select 1 succeeds 37ms
+ ✓ |integration| src/server/features/health/health.int.test.ts > health > GET /health/ready is 503 unavailable when the database is down 17ms
+ ✓ |integration| src/server/metrics/metrics.int.test.ts > metrics > metrics: one duration per request, with bounded attributes only 45ms
 
  Test Files  20 passed (20)
       Tests  173 passed (173)
-   Start at  16:00:55
-   Duration  109.88s (tests 83%, import 16%)
+   Start at  16:11:24
+   Duration  110.25s (tests 83%, import 17%)
 
- Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
- Container fairy-db-1 Waiting 
+ Container fairy-db-1 Running 
  Container fairy-oidc-1 Waiting 
- Container fairy-db-1 Healthy 
- Container fairy-oidc-1 Healthy
+ Container fairy-db-1 Waiting 
+ Container fairy-oidc-1 Healthy 
+ Container fairy-db-1 Healthy
 ```
 
 `Run e2e` - exit 0
 
 ```
-  ✓  35 [desktop] › tests/e2e/assistant-move.spec.ts:266:1 › MC-39 Trocar pela do pedido drops the edit for the move; Continuar keeps it and the move (3.0s)
-  ✓  36 [phone] › tests/e2e/assistant-move.spec.ts:266:1 › MC-39 Trocar pela do pedido drops the edit for the move; Continuar keeps it and the move (3.1s)
+  ✓  35 [phone] › tests/e2e/assistant-move.spec.ts:266:1 › MC-39 Trocar pela do pedido drops the edit for the move; Continuar keeps it and the move (3.1s)
+  ✓  36 [desktop] › tests/e2e/assistant-move.spec.ts:266:1 › MC-39 Trocar pela do pedido drops the edit for the move; Continuar keeps it and the move (3.1s)
 
-  36 passed (34.3s)
+  36 passed (34.9s)
  Container fairy-db-1 Running 
  Container fairy-oidc-1 Running 
  Container fairy-db-1 Waiting 
  Container fairy-oidc-1 Waiting 
- Container fairy-oidc-1 Healthy 
  Container fairy-db-1 Healthy 
+ Container fairy-oidc-1 Healthy 
 $ nest build && vite build --config vite.config.mts
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (scripts/worktree-env.ts:3:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
