@@ -274,6 +274,9 @@ function Line({
           />
         );
       }
+      if (shown.field === 'appointmentId') {
+        return <NoMatch current={current} />;
+      }
       return (
         <FromAssistant>
           <p className="thread__question">{questionText(shown.field)}</p>
@@ -301,6 +304,9 @@ function Line({
       );
   }
 }
+
+const NO_MATCH =
+  'Não encontrei consulta marcada com esse nome nas próximas 6 semanas. Escreva o nome como está na agenda.';
 
 /** "Qual consulta?" with one card per matching appointment (capture 10, MC-23). */
 function AppointmentCards({
@@ -346,6 +352,39 @@ function AppointmentCards({
             );
           })}
         </ul>
+      ) : null}
+      {current ? (
+        <button
+          type="button"
+          className="thread__link"
+          onClick={() => {
+            assistant.noneOfThese();
+          }}
+        >
+          Nenhuma destas
+        </button>
+      ) : null}
+    </FromAssistant>
+  );
+}
+
+/** "Qual consulta?" when no appointment matches, with the way to the agenda (capture 11). */
+function NoMatch({ current }: { current: boolean }) {
+  const assistant = useAssistant();
+  return (
+    <FromAssistant>
+      <p className="thread__question">{questionText('appointmentId')}</p>
+      <p className="thread__sub">{NO_MATCH}</p>
+      {current ? (
+        <button
+          type="button"
+          className="thread__link"
+          onClick={() => {
+            assistant.searchAgenda();
+          }}
+        >
+          Procurar na agenda
+        </button>
       ) : null}
     </FromAssistant>
   );
@@ -430,7 +469,13 @@ function Thread({
  * The reply box under a question, taking typing while a turn reads (AC 9, 12). Its arrow is
  * active under a question (captures 06 and 24); an empty or too long answer sends nothing.
  */
-function ReplyBox({ reading }: { reading: boolean }) {
+function ReplyBox({
+  reading,
+  placeholder = 'Ou escreva a resposta',
+}: {
+  reading: boolean;
+  placeholder?: string | undefined;
+}) {
   const assistant = useAssistant();
   const [text, setText] = useState('');
   const check = sendable(text);
@@ -454,7 +499,7 @@ function ReplyBox({ reading }: { reading: boolean }) {
           className="reply__input"
           type="text"
           autoComplete="off"
-          placeholder="Ou escreva a resposta"
+          placeholder={placeholder}
           value={text}
           onChange={(event) => {
             setText(event.target.value);
@@ -476,6 +521,14 @@ function ReplyBox({ reading }: { reading: boolean }) {
       ) : null}
     </form>
   );
+}
+
+/** "Nome do paciente" under the question for the name of an appointment (capture 11). */
+function replyPlaceholder(conversation: Conversation): string | undefined {
+  const last = conversation.shown.at(-1);
+  return last?.kind === 'question' && last.field === 'appointmentId' && last.choices.length === 0
+    ? 'Nome do paciente'
+    : undefined;
 }
 
 /** What the dentist can do next, by where the conversation stands. */
@@ -510,7 +563,7 @@ function Actions({ conversation }: { conversation: Conversation }) {
               Preencher sem o assistente
             </button>
           ) : null}
-          <ReplyBox reading={reading} />
+          <ReplyBox reading={reading} placeholder={replyPlaceholder(conversation)} />
         </>
       );
     }

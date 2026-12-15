@@ -85,3 +85,78 @@ test('MC-24 a tapped card sends its id and shows as the dentist answer', async (
   await expect(page).toHaveURL(new RegExp(`/consulta/${rocha.id}/editar\\?dia=${THURSDAY}$`));
   expect(turns.refused).toEqual([]);
 });
+
+const NO_MATCH =
+  'Não encontrei consulta marcada com esse nome nas próximas 6 semanas. Escreva o nome como está na agenda.';
+const TERESA = 'Oi, aqui é a Teresa. Vou precisar desmarcar a de amanhã, desculpa';
+
+test('MC-25 no match asks for the name as written in the agenda', async ({ page }) => {
+  await assistantMonday(page);
+  const turns = await stubTurns(page, { question: 'appointmentId', choices: [] });
+
+  await send(page, TERESA);
+
+  const thread = conversation(page);
+  await expect(thread.getByText('Qual consulta?')).toBeVisible();
+  await expect(thread.getByText(NO_MATCH)).toBeVisible();
+  await expect(thread.getByRole('button', { name: 'Procurar na agenda' })).toBeVisible();
+  await expect(cards(page)).toHaveCount(0);
+  await expect(thread.getByLabel('Sua resposta')).toHaveAttribute(
+    'placeholder',
+    'Nome do paciente',
+  );
+  expect(turns.refused).toEqual([]);
+});
+
+test('MC-26 Nenhuma destas asks for the name without a turn, and the name answers the cards', async ({
+  page,
+}) => {
+  const week = await assistantMonday(page);
+  const { rocha, moraes } = await julianas(page, week);
+  const turns = await stubTurns(
+    page,
+    { question: 'appointmentId', choices: [rocha.id, moraes.id], appointments: [rocha, moraes] },
+    { held: { question: 'appointmentId', choices: [] } },
+  );
+  await send(page, MOVE);
+  await expect(cards(page)).toHaveCount(2);
+
+  await conversation(page).getByRole('button', { name: 'Nenhuma destas' }).click();
+
+  const thread = conversation(page);
+  await expect(cards(page)).toHaveCount(0);
+  await expect(thread.getByRole('button', { name: 'Nenhuma destas' })).toHaveCount(0);
+  await expect(thread.getByText(NO_MATCH)).toBeVisible();
+  await expect(thread.getByLabel('Sua resposta')).toHaveAttribute(
+    'placeholder',
+    'Nome do paciente',
+  );
+  expect(turns.requests).toHaveLength(1);
+
+  await thread.getByLabel('Sua resposta').fill('Juliana Lima');
+  await thread.getByRole('button', { name: 'Enviar resposta' }).click();
+  await expect.poll(() => turns.requests.length).toBe(2);
+  expect(turns.requests[1]?.message).toEqual({ text: 'Juliana Lima' });
+  expect(turns.requests[1]?.transcript).toEqual([
+    { role: 'dentist', text: MOVE },
+    { role: 'assistant', question: { field: 'appointmentId', choices: [rocha.id, moraes.id] } },
+  ]);
+  turns.release();
+  expect(turns.refused).toEqual([]);
+});
+
+test('MC-27 Procurar na agenda shows the week and keeps the conversation', async ({ page }) => {
+  await assistantMonday(page);
+  await stubTurns(page, { question: 'appointmentId', choices: [] });
+  await send(page, TERESA);
+
+  await conversation(page).getByRole('button', { name: 'Procurar na agenda' }).click();
+
+  await expect(page).toHaveURL(/\/semana$/);
+  await expect(conversation(page)).toBeHidden();
+  if (!isDesktop()) {
+    await bar(page).click();
+    await expect(conversation(page).getByText(NO_MATCH)).toBeVisible();
+    await expect(conversation(page).getByText(TERESA)).toBeVisible();
+  }
+});

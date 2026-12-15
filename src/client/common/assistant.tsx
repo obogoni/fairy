@@ -80,6 +80,10 @@ export interface Assistant {
   /** "Abrir consulta": the proposal again, with no turn. */
   openProposal: () => void;
   takeHandoff: () => void;
+  /** "Nenhuma destas": the cards give way to the question for the name, with no turn (MC-26). */
+  noneOfThese: () => void;
+  /** "Procurar na agenda": the conversation is kept and the week shows (MC-27). */
+  searchAgenda: () => void;
   /** Back from a form to `origin`, with the conversation open when it was reached from it. */
   back: (origin: string, showConversation: boolean) => void;
 }
@@ -323,6 +327,24 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
       },
       takeHandoff: () => {
         setHandoff(null);
+      },
+      noneOfThese: () => {
+        const base = current.current;
+        const last = base?.shown.at(-1);
+        if (base?.phase === 'asking' && last?.kind === 'question') {
+          // The transcript keeps the cards' question: the typed name answers it.
+          update({
+            ...base,
+            shown: [
+              ...base.shown.slice(0, -1),
+              { kind: 'question', field: 'appointmentId', choices: [] },
+            ],
+          });
+        }
+      },
+      searchAgenda: () => {
+        setOpen(false);
+        void navigate('/semana');
       },
       back: (origin, showConversation) => {
         setOpen(showConversation && current.current !== null);

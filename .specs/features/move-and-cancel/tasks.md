@@ -19,7 +19,7 @@
 - [x] **S4** Several matches become cards the dentist taps - MC-11, MC-12, MC-13, MC-14, MC-41, MC-23, MC-24
   Where: `outcome.ts`, `turn.ts`, `src/client/common/assistant-rules.ts` + test, `src/client/features/agenda/assistant.tsx`, new `tests/e2e/assistant-choose.spec.ts`
   Builds: `.specs/features/move-and-cancel/captures/10-varias.png`, `.specs/features/move-and-cancel/captures/28-desktop-varias.png`
-- [ ] **S5** No match asks for the name; "Nenhuma destas" and "Procurar na agenda" - MC-25, MC-26, MC-27
+- [x] **S5** No match asks for the name; "Nenhuma destas" and "Procurar na agenda" - MC-25, MC-26, MC-27
   Where: `src/client/common/assistant.tsx`, `src/client/features/agenda/assistant.tsx`, `tests/e2e/assistant-choose.spec.ts`
   Builds: `.specs/features/move-and-cancel/captures/11-nenhuma.png`, `.specs/features/move-and-cancel/captures/29-desktop-nenhuma.png`
 - [ ] **S6** Saving a move sends its origin and is counted - MC-21, MC-22, MC-29, MC-30, MC-31, MC-40
