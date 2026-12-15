@@ -27,7 +27,7 @@
 - [x] **S7** A cancel opens the appointment with the card - MC-10, MC-33, MC-34, MC-35, MC-36, MC-37
   Where: `outcome.ts`, `prompt.ts`, `src/client/common/assistant.tsx`, `src/client/features/agenda/parts.tsx`, `phone.tsx`, `desktop.tsx`, new `tests/e2e/assistant-cancel.spec.ts`
   Builds: `.specs/features/move-and-cancel/captures/13-cancelar.png`, `.specs/features/move-and-cancel/captures/31-desktop-cancelar.png`
-- [ ] **S8** The turn keeps its bounds, logs and metrics - MC-17, MC-18, MC-19, MC-20
+- [x] **S8** The turn keeps its bounds, logs and metrics - MC-17, MC-18, MC-19, MC-20
   Where: `assistant.service.ts`, `assistant.metrics.ts`, `move-and-cancel.int.test.ts`
 - [ ] **S9** A move over an unsaved edit asks first - MC-32, MC-39
   Where: `edit-page.tsx`, `draft.ts`, `booking-page.tsx` (the sheet's edit words), `tests/e2e/assistant-move.spec.ts`
@@ -66,6 +66,6 @@ Proof: run unit | MC-38
 
 ## Handoff
 
-**Settled mid-build:** S1 - the move's change line is today's edit line (AD-041); user: "Today's line everywhere". S1 - the FRY-41 test "the outcome tool takes one proposal…" asserts the new tools and tool_choice; user: "Update the two assertions (Recommended)"
+**Settled mid-build:** S8 - the FRY-41 log test lists `searches` and asserts 0 on booking turns; user: "Add searches to the list (Recommended)". S1 - the move's change line is today's edit line (AD-041); user: "Today's line everywhere". S1 - the FRY-41 test "the outcome tool takes one proposal…" asserts the new tools and tool_choice; user: "Update the two assertions (Recommended)"
 **Dispatched:** none
 **Walked:** none

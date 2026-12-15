@@ -747,10 +747,12 @@ describe('assistant turns', () => {
           'outcome',
           'outputTokens',
           'providerCalls',
+          'searches',
           'tenantId',
           ...(outcome === 'unavailable' ? ['reason'] : []),
         ].sort(),
       );
+      expect(line.searches, outcome).toBe(0);
       if (outcome === 'unavailable') {
         expect(line.reason).toBe('provider_error');
       }

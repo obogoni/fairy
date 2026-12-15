@@ -1,12 +1,13 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { MeterProvider, MetricReader } from '@opentelemetry/sdk-metrics';
+import pg from 'pg';
+import { MeterProvider, MetricReader, type SumMetricData } from '@opentelemetry/sdk-metrics';
 import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { AssistantTurnResponse } from '../../../shared/assistant.js';
 import type { Clock } from '../../common/clock.js';
 import { FakeProvider, findReply, toolReply } from '../../test-support/fake-assistant-provider.js';
-import { invite, newIdentity, signIn } from '../../test-support/sign-in.js';
+import { asOwner, invite, newIdentity, signIn } from '../../test-support/sign-in.js';
 import { createTestApp, type TestApp } from '../../test-support/test-app.js';
 
 const db = inject('db');
@@ -46,6 +47,7 @@ describe('assistant move and cancel turns', () => {
     },
   };
   const fake = new FakeProvider(nothing);
+  const reader = new TestReader();
   let testApp: TestApp;
   let server: ReturnType<TestApp['app']['getHttpServer']>;
 
@@ -53,7 +55,7 @@ describe('assistant move and cancel turns', () => {
     testApp = await createTestApp(
       { DATABASE_URL: db.appUrl },
       [],
-      new MeterProvider({ readers: [new TestReader()] }),
+      new MeterProvider({ readers: [reader] }),
       clock,
       fake,
     );
@@ -571,5 +573,166 @@ describe('assistant move and cancel turns', () => {
       type: 'proposal',
       proposal: { kind: 'cancel', appointmentId: teresa, localDate: '2026-12-11' },
     });
+  });
+
+  /** Every row of every table, for before/after comparisons. */
+  async function everyRow(): Promise<Record<string, unknown[]>> {
+    return asOwner(db.ownerUrl, async (client: pg.Client) => {
+      const tables = await client.query<{ name: string }>(
+        `select table_name as name from information_schema.tables
+         where table_schema = 'public' and table_type = 'BASE TABLE' order by 1`,
+      );
+      const rows: Record<string, unknown[]> = {};
+      for (const { name } of tables.rows) {
+        rows[name] = (
+          await client.query(`select * from ${client.escapeIdentifier(name)} order by 1`)
+        ).rows;
+      }
+      return rows;
+    });
+  }
+
+  function turnLines(start: number) {
+    return testApp
+      .logs()
+      .slice(start)
+      .filter((line) => line.msg === 'assistant.turn');
+  }
+
+  const refusal = {
+    stop_reason: 'refusal' as const,
+    content: [],
+    usage: { input_tokens: 10, output_tokens: 0 },
+  };
+
+  it('MC-17 a refused or capped move turn answers 503 or 429 as a booking turn does', async () => {
+    const who = await dentist();
+    await book(who, 'Juliana Rocha', '2026-12-11');
+
+    fake.answer(findReply({ name: 'Juliana' }), refusal);
+    const start = testApp.logs().length;
+    const refused = await turn(who, 'remarcar a Juliana para sexta às 15h');
+    expect(refused.status).toBe(503);
+    expect(refused.body).toMatchObject({ type: 'service_unavailable', status: 503 });
+    expect(turnLines(start)).toMatchObject([
+      { outcome: 'unavailable', reason: 'refusal', providerCalls: 2, searches: 1 },
+    ]);
+
+    fake.answer(nothing);
+    for (let index = 1; index < 50; index += 1) {
+      expect((await turn(who, 'obrigado!')).status).toBe(200);
+    }
+    const calls = fake.requests.length;
+    fake.answer(findReply({ name: 'Juliana' }), nothing);
+    const capped = await turn(who, 'desmarcar a Juliana');
+    expect(capped.status).toBe(429);
+    expect(capped.body).toMatchObject({ type: 'too_many_requests', status: 429 });
+    expect(fake.requests.length).toBe(calls);
+  });
+
+  it('MC-17 a move turn past its 30 s budget answers 503, its search included', async () => {
+    const who = await dentist();
+    await book(who, 'Juliana Rocha', '2026-12-11');
+    fake.answer(findReply({ name: 'Juliana' }), 'hang');
+    const start = testApp.logs().length;
+
+    const began = performance.now();
+    const response = await turn(who, 'remarcar a Juliana para sexta às 15h');
+    const seconds = (performance.now() - began) / 1000;
+
+    expect(response.status).toBe(503);
+    expect(seconds).toBeGreaterThanOrEqual(30);
+    expect(seconds).toBeLessThan(31);
+    expect(turnLines(start)).toMatchObject([
+      { outcome: 'unavailable', reason: 'timeout', providerCalls: 2, searches: 1 },
+    ]);
+  }, 45_000);
+
+  it('MC-18 move, cancel and choice turns write nothing to any table', async () => {
+    const who = await dentist();
+    const rocha = await book(who, 'Juliana Rocha', '2026-12-10');
+    const moraes = await book(who, 'Juliana Moraes', '2026-12-11');
+    const before = await everyRow();
+
+    fake.answer(findReply({ name: 'Juliana Rocha' }), move(rocha));
+    expect((await turn(who, 'remarcar a Juliana Rocha para sexta às 11h30')).status).toBe(200);
+    fake.answer(
+      findReply({ name: 'Juliana Moraes' }),
+      toolReply({ type: 'proposal', kind: 'cancel', appointmentId: moraes }),
+    );
+    expect((await turn(who, 'desmarcar a Juliana Moraes')).status).toBe(200);
+    fake.answer(
+      findReply({ name: 'Juliana' }),
+      toolReply({ type: 'question', field: 'appointmentId', choices: [] }),
+    );
+    expect((await turn(who, 'remarcar a Juliana')).status).toBe(200);
+    fake.answer(move(moraes));
+    expect((await choose(who, 'remarcar a Juliana', [rocha, moraes], moraes)).status).toBe(200);
+
+    expect(await everyRow()).toEqual(before);
+  });
+
+  it('MC-19 the assistant.turn line counts searches and holds no name, text or appointment id', async () => {
+    const who = await dentist();
+    const rocha = await book(who, 'Juliana Canário Rocha', '2026-12-10');
+    const text = 'Remarcar a Juliana Canário de quinta para sexta, mesmo horário';
+    fake.answer(
+      findReply({ name: 'Juliana Canário' }),
+      findReply({ name: 'Juliana Canário', day: '2026-12-10' }),
+      move(rocha, { keepStart: true, localStart: null }),
+    );
+    const start = testApp.logs().length;
+
+    expect((await turn(who, text)).status).toBe(200);
+
+    const lines = turnLines(start);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ outcome: 'proposal', providerCalls: 3, searches: 2 });
+    const logged = JSON.stringify(testApp.logs().slice(start));
+    for (const needle of ['Juliana', 'Canário', rocha, 'mesmo horário', '11900000002']) {
+      expect(logged, needle).not.toContain(needle);
+    }
+    const { resourceMetrics } = await reader.collect();
+    const attributes = resourceMetrics.scopeMetrics
+      .flatMap((scope) => scope.metrics)
+      .filter((metric) => metric.descriptor.name.startsWith('fairy.assistant.'))
+      .flatMap((metric) => metric.dataPoints.map((point) => JSON.stringify(point.attributes)));
+    for (const needle of ['Juliana', rocha]) {
+      expect(attributes.join(' '), needle).not.toContain(needle);
+    }
+  });
+
+  it('MC-20 counts move and cancel proposals by kind', async () => {
+    async function kinds(): Promise<Record<string, number>> {
+      const { resourceMetrics } = await reader.collect();
+      const metric = resourceMetrics.scopeMetrics
+        .flatMap((scope) => scope.metrics)
+        .find((m) => m.descriptor.name === 'fairy.assistant.proposals') as
+        SumMetricData | undefined;
+      return Object.fromEntries(
+        (metric?.dataPoints ?? []).map((point) => [String(point.attributes.kind), point.value]),
+      );
+    }
+    const who = await dentist();
+    const rocha = await book(who, 'Juliana Rocha', '2026-12-10');
+    const before = await kinds();
+
+    fake.answer(findReply({ name: 'Juliana' }), move(rocha));
+    await turn(who, 'remarcar a Juliana para sexta às 11h30');
+    fake.answer(
+      findReply({ name: 'Juliana' }),
+      toolReply({ type: 'proposal', kind: 'cancel', appointmentId: rocha }),
+    );
+    await turn(who, 'desmarcar a Juliana');
+    fake.answer(
+      findReply({ name: 'Juliana' }),
+      toolReply({ type: 'proposal', kind: 'cancel', appointmentId: rocha }),
+    );
+    await turn(who, 'desmarcar a Juliana');
+
+    const after = await kinds();
+    expect((after.move ?? 0) - (before.move ?? 0)).toBe(1);
+    expect((after.cancel ?? 0) - (before.cancel ?? 0)).toBe(2);
+    expect((after.book ?? 0) - (before.book ?? 0)).toBe(0);
   });
 });

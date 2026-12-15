@@ -116,6 +116,7 @@ export class AssistantService {
         ...(reason === undefined ? {} : { reason }),
         ms,
         providerCalls: usage.providerCalls,
+        searches: usage.searches,
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,
         tenantId,
