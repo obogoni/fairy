@@ -735,4 +735,32 @@ describe('assistant move and cancel turns', () => {
     expect((after.cancel ?? 0) - (before.cancel ?? 0)).toBe(2);
     expect((after.book ?? 0) - (before.book ?? 0)).toBe(0);
   });
+
+  it('MC-06 a move keeps its own place unless the conversation names another', async () => {
+    const who = await dentist();
+    const juliana = await book(who, 'Juliana Rocha', '2026-12-10', '11:30');
+
+    fake.answer(
+      findReply({ name: 'Juliana' }),
+      move(juliana, { keepStart: true, localStart: null, workplaceId: who.places[1] }),
+    );
+    const unnamed = await turn(who, 'Remarcar a Juliana de quinta para sexta, mesmo horário');
+    expect(bodyOf(unnamed).outcome).toMatchObject({
+      type: 'proposal',
+      proposal: { kind: 'move', workplaceId: who.places[0], localStart: '11:30' },
+    });
+
+    fake.answer(
+      findReply({ name: 'Juliana' }),
+      move(juliana, { keepStart: true, localStart: null, workplaceId: who.places[1] }),
+    );
+    const named = await turn(
+      who,
+      'Remarcar a Juliana para sexta, mesmo horário, na Clínica Bela Vista',
+    );
+    expect(bodyOf(named).outcome).toMatchObject({
+      type: 'proposal',
+      proposal: { kind: 'move', workplaceId: who.places[1] },
+    });
+  });
 });

@@ -165,9 +165,9 @@ function fromTheirWords(
   } else if (namesTodaysWeekdayAlone(texts, context.today)) {
     read = { ...read, dateFrom: 'weekday' };
   }
+  // A move keeps its stored place unless the dentist named or chose another (MC-06).
   const place = context.workplaces.find((each) => each.id === raw.workplaceId);
   if (
-    raw.kind !== 'move' &&
     context.workplaces.length > 1 &&
     place !== undefined &&
     !choices.includes(place.id) &&
