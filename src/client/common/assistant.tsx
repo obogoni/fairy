@@ -19,14 +19,20 @@ import type {
 } from '../../shared/assistant.js';
 import { appointmentPath, editPath } from './paths.js';
 import { signedOut } from './session.js';
-import { questionText } from './assistant-rules.js';
+import { questionText, tappedLabel } from './assistant-rules.js';
 import { sendTurn } from './assistant-turn.js';
 
 /** One line of the conversation as the dentist sees it. */
 export type Shown =
   | { kind: 'request'; text: string; pasted: boolean }
   | { kind: 'reply'; text: string }
-  | { kind: 'choice'; field: AssistantField; value: string }
+  | {
+      kind: 'choice';
+      field: AssistantField;
+      value: string;
+      /** A tapped appointment, named as the card was (MC-24). */
+      label?: string;
+    }
   | {
       kind: 'question';
       field: AssistantField;
@@ -276,7 +282,16 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
       choose: (value) => {
         const question = current.current?.shown.at(-1);
         if (question?.kind === 'question') {
-          send({ kind: 'choice', field: question.field, value }, { choice: value });
+          const card = question.appointments?.find((each) => each.id === value);
+          send(
+            {
+              kind: 'choice',
+              field: question.field,
+              value,
+              ...(card === undefined ? {} : { label: tappedLabel(card) }),
+            },
+            { choice: value },
+          );
         }
       },
       retry: () => {

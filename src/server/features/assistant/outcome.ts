@@ -157,6 +157,30 @@ export function checkMove(
   };
 }
 
+/**
+ * The question on `appointmentId` for the turn's last search: its rows as choices, soonest first,
+ * at most 6, with the cards' data read under the tenant (MC-11); none found, no choices (MC-12).
+ * The model's own choices for this field are never offered.
+ */
+export function appointmentQuestion(found: readonly Found[] | undefined): AssistantOutcome {
+  const offered = (found ?? []).slice(0, CHOICES_MAX);
+  if (offered.length === 0) {
+    return question('appointmentId');
+  }
+  return {
+    type: 'question',
+    field: 'appointmentId',
+    choices: offered.map((row) => row.id),
+    appointments: offered.map(({ id, patientName, localDate, localStart, workplaceId }) => ({
+      id,
+      patientName,
+      localDate,
+      localStart,
+      workplaceId,
+    })),
+  };
+}
+
 /** A cancel of `stored`, read again under the tenant; the model's own date is not read. */
 export function checkCancel(stored: Found | undefined): AssistantOutcome {
   return stored === undefined

@@ -8,9 +8,16 @@ import {
 } from 'react';
 import { Link, useLocation } from 'react-router';
 import './assistant.css';
-import type { Workplace } from '../../../shared/workplace.js';
+import type { AppointmentChoice } from '../../../shared/assistant.js';
+import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
 import { type Conversation, type Shown, useAssistant } from '../../common/assistant.js';
-import { choiceLabel, questionText, sendable } from '../../common/assistant-rules.js';
+import {
+  cardLine,
+  choiceLabel,
+  countLine,
+  questionText,
+  sendable,
+} from '../../common/assistant-rules.js';
 import {
   AlertMark,
   ArrowMark,
@@ -252,8 +259,21 @@ function Line({
     case 'reply':
       return <Mine>{shown.text}</Mine>;
     case 'choice':
-      return <Mine>{choiceLabel(shown.field, shown.value, { today, workplaces }).text}</Mine>;
+      return (
+        <Mine>
+          {shown.label ?? choiceLabel(shown.field, shown.value, { today, workplaces }).text}
+        </Mine>
+      );
     case 'question':
+      if (shown.appointments !== undefined && shown.appointments.length > 0) {
+        return (
+          <AppointmentCards
+            appointments={shown.appointments}
+            current={current}
+            workplaces={workplaces}
+          />
+        );
+      }
       return (
         <FromAssistant>
           <p className="thread__question">{questionText(shown.field)}</p>
@@ -280,6 +300,55 @@ function Line({
         </FromAssistant>
       );
   }
+}
+
+/** "Qual consulta?" with one card per matching appointment (capture 10, MC-23). */
+function AppointmentCards({
+  appointments,
+  current,
+  workplaces,
+}: {
+  appointments: AppointmentChoice[];
+  current: boolean;
+  workplaces: Workplaces;
+}) {
+  const assistant = useAssistant();
+  return (
+    <FromAssistant>
+      <p className="thread__question">{questionText('appointmentId')}</p>
+      <p className="thread__sub">{countLine(appointments.length)}</p>
+      {current ? (
+        <ul className="thread__cards">
+          {appointments.map((appointment) => {
+            const place = workplaces.get(appointment.workplaceId);
+            return (
+              <li key={appointment.id}>
+                <button
+                  type="button"
+                  className="thread__card"
+                  onClick={() => {
+                    assistant.choose(appointment.id);
+                  }}
+                >
+                  <span className="thread__card-name">{appointment.patientName}</span>
+                  <span className="thread__card-when">{cardLine(appointment)}</span>
+                  {place === undefined ? null : (
+                    <span className="thread__card-place">
+                      <span
+                        className="thread__dot"
+                        style={{ background: workplaceColor(place.position) }}
+                      />
+                      {place.name}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </FromAssistant>
+  );
 }
 
 /** The conversation so far, then where it stands (captures 05 to 07, 15 to 17). */

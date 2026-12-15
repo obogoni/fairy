@@ -122,6 +122,20 @@ describe('assistant move and cancel turns', () => {
       .send({ transcript: [], message: { text } });
   }
 
+  /** The dentist taps `chosen` on the question that offered `offered` after `text`. */
+  function choose(who: Dentist, text: string, offered: string[], chosen: string) {
+    return request(server)
+      .post('/assistant/turns')
+      .set('Cookie', who.cookies)
+      .send({
+        transcript: [
+          { role: 'dentist', text },
+          { role: 'assistant', question: { field: 'appointmentId', choices: offered } },
+        ],
+        message: { choice: chosen },
+      });
+  }
+
   function move(appointmentId: string, fields: Record<string, unknown> = {}) {
     return toolReply({
       type: 'proposal',
@@ -338,6 +352,190 @@ describe('assistant move and cancel turns', () => {
       fake.answer(move(id));
       const response = await turn(who, 'remarcar a Juliana para sexta às 11h30');
       expect(response.status).toBe(200);
+      expect(bodyOf(response).outcome).toEqual({
+        type: 'question',
+        field: 'appointmentId',
+        choices: [],
+      });
+    }
+  });
+
+  it('MC-11 offers the matches as cards, soonest first, at most 6', async () => {
+    const who = await dentist();
+    const moraes = await book(who, 'Juliana Moraes', '2026-12-10', '16:00', {
+      workplaceId: who.places[1],
+    });
+    const rocha = await book(who, 'Juliana Rocha', '2026-12-10', '11:30');
+    const later: string[] = [];
+    for (let day = 14; day <= 18; day += 1) {
+      later.push(await book(who, `Juliana Teste ${String(day)}`, `2026-12-${String(day)}`));
+    }
+
+    fake.answer(
+      findReply({ name: 'Juliana', day: '2026-12-10' }),
+      toolReply({ type: 'question', field: 'appointmentId', choices: [] }),
+    );
+    const two = await turn(who, 'remarcar a Juliana de quinta');
+    expect(bodyOf(two).outcome).toEqual({
+      type: 'question',
+      field: 'appointmentId',
+      choices: [rocha, moraes],
+      appointments: [
+        {
+          id: rocha,
+          patientName: 'Juliana Rocha',
+          localDate: '2026-12-10',
+          localStart: '11:30',
+          workplaceId: who.places[0],
+        },
+        {
+          id: moraes,
+          patientName: 'Juliana Moraes',
+          localDate: '2026-12-10',
+          localStart: '16:00',
+          workplaceId: who.places[1],
+        },
+      ],
+    });
+    expect(bodyOf(two).transcript.at(-1)).toEqual({
+      role: 'assistant',
+      question: { field: 'appointmentId', choices: [rocha, moraes] },
+    });
+
+    // The model's own choices are never offered: Fairy offers what it read.
+    fake.answer(
+      findReply({ name: 'Juliana' }),
+      toolReply({ type: 'question', field: 'appointmentId', choices: ['made-up'] }),
+    );
+    const seven = await turn(who, 'remarcar a Juliana');
+    expect(bodyOf(seven).outcome).toMatchObject({
+      type: 'question',
+      field: 'appointmentId',
+      choices: [rocha, moraes, ...later.slice(0, 4)],
+    });
+  });
+
+  it('MC-12 asks which appointment with no choices when none matches', async () => {
+    const who = await dentist();
+    await book(who, 'Juliana Rocha', '2026-12-11');
+    fake.answer(
+      findReply({ name: 'Teresa' }),
+      toolReply({ type: 'question', field: 'appointmentId', choices: [] }),
+    );
+    const response = await turn(who, 'Oi, aqui é a Teresa. Vou precisar desmarcar a de amanhã');
+    expect(bodyOf(response).outcome).toEqual({
+      type: 'question',
+      field: 'appointmentId',
+      choices: [],
+    });
+  });
+
+  it('MC-13 asks the patient name and searches nothing when none is named', async () => {
+    const who = await dentist();
+    await book(who, 'Juliana Rocha', '2026-12-11');
+    const start = testApp.logs().length;
+    fake.answer(toolReply({ type: 'question', field: 'patientName', choices: [] }));
+    const calls = fake.requests.length;
+
+    const response = await turn(who, 'Oi, preciso desmarcar a consulta de amanhã');
+
+    expect(bodyOf(response).outcome).toEqual({
+      type: 'question',
+      field: 'patientName',
+      choices: [],
+    });
+    expect(fake.requests.length - calls).toBe(1);
+    expect(toolResults(fake.requests.at(-1))).toEqual([]);
+    const line = testApp
+      .logs()
+      .slice(start)
+      .find((each) => each.msg === 'assistant.turn');
+    expect(line?.providerCalls).toBe(1);
+  });
+
+  it('MC-14 a tapped appointment is the one moved, with no new search', async () => {
+    const who = await dentist();
+    const rocha = await book(who, 'Juliana Rocha', '2026-12-10', '11:30');
+    const moraes = await book(who, 'Juliana Moraes', '2026-12-10', '16:00');
+    fake.answer(move(rocha, { localStart: null, keepStart: true }));
+    const calls = fake.requests.length;
+
+    const response = await choose(
+      who,
+      'Remarcar a Juliana de quinta para sexta, mesmo horário',
+      [rocha, moraes],
+      rocha,
+    );
+
+    expect(fake.requests.length - calls).toBe(1);
+    expect(bodyOf(response).outcome).toEqual({
+      type: 'proposal',
+      proposal: {
+        kind: 'move',
+        appointmentId: rocha,
+        fromDate: '2026-12-10',
+        patientName: 'Juliana Rocha',
+        patientPhone: '11900000002',
+        workplaceId: who.places[0],
+        localDate: '2026-12-11',
+        localStart: '11:30',
+        durationMinutes: 60,
+      },
+    });
+  });
+
+  it('MC-41 proposes only the single match or the tapped one, and asks otherwise', async () => {
+    const who = await dentist();
+    const rocha = await book(who, 'Juliana Rocha', '2026-12-10', '11:30');
+    const moraes = await book(who, 'Juliana Moraes', '2026-12-11', '16:00');
+
+    // Two found: the model picking one itself is answered with the cards.
+    fake.answer(findReply({ name: 'Juliana' }), move(moraes));
+    const guessed = await turn(who, 'remarcar a Juliana para sexta às 11h30');
+    expect(bodyOf(guessed).outcome).toMatchObject({
+      type: 'question',
+      field: 'appointmentId',
+      choices: [rocha, moraes],
+    });
+
+    // Narrowed to one by the day the request gives: that one is proposed.
+    fake.answer(findReply({ name: 'Juliana', day: '2026-12-11' }), move(moraes));
+    const narrowed = await turn(who, 'remarcar a Juliana de sexta para sexta às 11h30');
+    expect(bodyOf(narrowed).outcome).toMatchObject({
+      type: 'proposal',
+      proposal: { kind: 'move', appointmentId: moraes },
+    });
+
+    // No search and no tap: the model's id is a guess.
+    fake.answer(move(rocha));
+    const unsearched = await turn(who, 'remarcar a Juliana para sexta às 11h30');
+    expect(bodyOf(unsearched).outcome).toEqual({
+      type: 'question',
+      field: 'appointmentId',
+      choices: [],
+    });
+
+    // The tap names Rocha; the model proposing Moraes is a guess.
+    fake.answer(move(moraes));
+    const other = await choose(who, 'remarcar a Juliana', [rocha, moraes], rocha);
+    expect(bodyOf(other).outcome).toEqual({
+      type: 'question',
+      field: 'appointmentId',
+      choices: [],
+    });
+  });
+
+  it('MC-15 a tapped appointment no longer scheduled or out of range is asked again', async () => {
+    const who = await dentist();
+    const late = await book(who, 'Juliana Rocha', '2027-01-21');
+    const cancelled = await book(who, 'Juliana Moraes', '2026-12-11');
+    await request(server)
+      .patch(`/appointments/${cancelled}`)
+      .set('Cookie', who.cookies)
+      .send({ status: 'cancelled', overlapConfirmed: false });
+    for (const id of [late, cancelled]) {
+      fake.answer(move(id));
+      const response = await choose(who, 'remarcar a Juliana', [late, cancelled], id);
       expect(bodyOf(response).outcome).toEqual({
         type: 'question',
         field: 'appointmentId',

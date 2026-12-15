@@ -8,6 +8,7 @@ import {
 import type { AssistantProvider, ProviderReply } from './claude.provider.js';
 import { foundLines, type Found, type TurnAgenda } from './agenda.js';
 import {
+  appointmentQuestion,
   checkCancel,
   checkMove,
   checkOutcome,
@@ -178,6 +179,31 @@ function fromTheirWords(
 }
 
 /**
+ * The appointments the dentist chose on a question about `appointmentId`, in the transcript or
+ * in this message. The request schema already holds each choice to the question before it.
+ */
+function chosenAppointments(transcript: TranscriptEntry[], message: AssistantMessage): string[] {
+  const entries: TranscriptEntry[] = [...transcript, { role: 'dentist', ...message }];
+  return entries.flatMap((entry, index) => {
+    const before = entries[index - 1];
+    return 'choice' in entry &&
+      before !== undefined &&
+      'question' in before &&
+      before.question.field === 'appointmentId'
+      ? [entry.choice]
+      : [];
+  });
+}
+
+/**
+ * Whether a move or cancel may name `id` (MC-41): the single match of the turn's last search, or
+ * an appointment the dentist chose. Any other id was the model's guess.
+ */
+function mayPropose(id: string, lastFound: Found[] | undefined, chosen: string[]): boolean {
+  return (lastFound?.length === 1 && lastFound[0]?.id === id) || chosen.includes(id);
+}
+
+/**
  * A question adds the dentist's message and itself to the transcript. Past `TRANSCRIPT_MAX` the
  * reply to it would be refused, so the turn answers nothing and the client starts over (AD-030).
  */
@@ -245,6 +271,7 @@ export async function runTurn({
   try {
     let params = buildRequest(context, transcript, message);
     let raw: RawOutcome | undefined;
+    let lastFound: Found[] | undefined;
     let corrected = false;
     while (raw === undefined) {
       const reply = await call(params);
@@ -253,6 +280,9 @@ export async function runTurn({
         usage.searches += 1;
         const query = parseFindInput(search.input, context);
         const found = query === undefined ? undefined : await agenda.find(query);
+        if (found !== undefined) {
+          lastFound = found;
+        }
         params = withSearch(
           params,
           reply,
@@ -277,9 +307,15 @@ export async function runTurn({
     const read = fromTheirWords(raw, transcript, message, context);
     let outcome: AssistantOutcome;
     if (read.type === 'proposal' && (read.kind === 'move' || read.kind === 'cancel')) {
-      const stored: Found | undefined =
-        read.appointmentId == null ? undefined : await agenda.get(read.appointmentId);
-      outcome = read.kind === 'move' ? checkMove(read, context, stored) : checkCancel(stored);
+      const id = read.appointmentId ?? '';
+      if (mayPropose(id, lastFound, chosenAppointments(transcript, message))) {
+        const stored = await agenda.get(id);
+        outcome = read.kind === 'move' ? checkMove(read, context, stored) : checkCancel(stored);
+      } else {
+        outcome = appointmentQuestion(lastFound);
+      }
+    } else if (read.type === 'question' && read.field === 'appointmentId') {
+      outcome = appointmentQuestion(lastFound);
     } else {
       outcome = checkOutcome(read, context);
     }
