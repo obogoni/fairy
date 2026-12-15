@@ -14,7 +14,7 @@
   Builds: `.specs/features/move-and-cancel/captures/12-editar.png`, `.specs/features/move-and-cancel/captures/30-desktop-editar.png`
 - [x] **S2** The search keeps to its rules and sends the model only what it needs - MC-02, MC-04, MC-05, MC-16
   Where: `agenda.ts` + new `agenda.test.ts`, `turn.ts` + `turn.test.ts`, `move-and-cancel.int.test.ts`
-- [ ] **S3** A move asks for what is missing and refuses a past date - MC-07, MC-08, MC-09, MC-15
+- [x] **S3** A move asks for what is missing and refuses a past date - MC-07, MC-08, MC-09, MC-15
   Where: `outcome.ts` + `outcome.test.ts`, `turn.ts`, `move-and-cancel.int.test.ts`
 - [ ] **S4** Several matches become cards the dentist taps - MC-11, MC-12, MC-13, MC-14, MC-41, MC-23, MC-24
   Where: `outcome.ts`, `turn.ts`, `src/client/common/assistant-rules.ts` + test, `src/client/features/agenda/assistant.tsx`, new `tests/e2e/assistant-choose.spec.ts`

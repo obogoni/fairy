@@ -310,4 +310,39 @@ describe('assistant move and cancel turns', () => {
       expect(sent, absent).not.toContain(absent);
     }
   });
+
+  it("MC-09 asks the day of a move to today's weekday named alone, and refuses a past date", async () => {
+    const who = await dentist();
+    const juliana = await book(who, 'Juliana Rocha', '2026-12-11');
+
+    fake.answer(findReply({ name: 'Juliana' }), move(juliana, { localDate: '2026-12-10' }));
+    const thursday = await turn(who, 'remarcar a Juliana para quinta às 11h30');
+    expect(bodyOf(thursday).outcome).toEqual({
+      type: 'question',
+      field: 'localDate',
+      choices: ['2026-12-10', '2026-12-17'],
+    });
+
+    fake.answer(
+      findReply({ name: 'Juliana' }),
+      move(juliana, { localDate: '2026-12-08', dateFrom: 'date' }),
+    );
+    const past = await turn(who, 'remarcar a Juliana para 08/12 às 11h30');
+    expect(bodyOf(past).outcome).toEqual({ type: 'question', field: 'localDate', choices: [] });
+  });
+
+  it('MC-15 asks which appointment when the proposed id is out of range or not an appointment', async () => {
+    const who = await dentist();
+    const late = await book(who, 'Juliana Rocha', '2027-01-21');
+    for (const id of [late, uuidv7(), 'não-é-um-id']) {
+      fake.answer(move(id));
+      const response = await turn(who, 'remarcar a Juliana para sexta às 11h30');
+      expect(response.status).toBe(200);
+      expect(bodyOf(response).outcome).toEqual({
+        type: 'question',
+        field: 'appointmentId',
+        choices: [],
+      });
+    }
+  });
 });
