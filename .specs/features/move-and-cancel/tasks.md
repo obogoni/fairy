@@ -22,7 +22,7 @@
 - [x] **S5** No match asks for the name; "Nenhuma destas" and "Procurar na agenda" - MC-25, MC-26, MC-27
   Where: `src/client/common/assistant.tsx`, `src/client/features/agenda/assistant.tsx`, `tests/e2e/assistant-choose.spec.ts`
   Builds: `.specs/features/move-and-cancel/captures/11-nenhuma.png`, `.specs/features/move-and-cancel/captures/29-desktop-nenhuma.png`
-- [ ] **S6** Saving a move sends its origin and is counted - MC-21, MC-22, MC-29, MC-30, MC-31, MC-40
+- [x] **S6** Saving a move sends its origin and is counted - MC-21, MC-22, MC-29, MC-30, MC-31, MC-40
   Where: `src/shared/appointment.ts`, `appointment.service.ts`, `appointment.metrics.ts`, `origin.int.test.ts`, `edit-page.tsx`, `draft.ts`, `proposal.ts`, `tests/e2e/assistant-move.spec.ts`
 - [ ] **S7** A cancel opens the appointment with the card - MC-10, MC-33, MC-34, MC-35, MC-36, MC-37
   Where: `outcome.ts`, `prompt.ts`, `src/client/common/assistant.tsx`, `src/client/features/agenda/parts.tsx`, `phone.tsx`, `desktop.tsx`, new `tests/e2e/assistant-cancel.spec.ts`

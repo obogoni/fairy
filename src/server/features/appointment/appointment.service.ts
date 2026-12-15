@@ -237,8 +237,8 @@ export class AppointmentService {
    * workplace the tenant does not have is refused, and an archived one unless it is the stored
    * one; an overlap with another appointment not yet confirmed answers `409 overlap`.
    */
-  change(tenantId: string, id: string, change: AppointmentChange): Promise<Appointment> {
-    return this.tenantDb.withTenant(tenantId, async (tx) => {
+  async change(tenantId: string, id: string, change: AppointmentChange): Promise<Appointment> {
+    const updated = await this.tenantDb.withTenant(tenantId, async (tx) => {
       await lockTenant(tx);
       const stored = await byId(tx, id);
       if (stored === undefined) {
@@ -275,6 +275,9 @@ export class AppointmentService {
       this.logger.info({ appointmentId: stored.id, fields }, 'appointment.changed');
       return updated;
     });
+    // Counted once committed, by its `origin`, which is never stored (MC-22).
+    this.metrics.changed('edit', change.origin);
+    return updated;
   }
 
   /**
@@ -283,8 +286,8 @@ export class AppointmentService {
    * tenant's zone; missed → scheduled. Between cancelled and missed is refused. The status it
    * already has answers unchanged, so a resent tap is harmless.
    */
-  changeStatus(tenantId: string, id: string, change: StatusChange): Promise<Appointment> {
-    return this.tenantDb.withTenant(tenantId, async (tx) => {
+  async changeStatus(tenantId: string, id: string, change: StatusChange): Promise<Appointment> {
+    const result = await this.tenantDb.withTenant(tenantId, async (tx) => {
       await lockTenant(tx);
       const stored = await byId(tx, id);
       if (stored === undefined) {
@@ -293,7 +296,7 @@ export class AppointmentService {
       const from = stored.status;
       const to = change.status;
       if (from === to) {
-        return stored;
+        return { appointment: stored, cancelled: false };
       }
       if (from !== 'scheduled' && to !== 'scheduled') {
         throw new ProblemException(409, 'invalid_transition', 'Status change not allowed');
@@ -315,7 +318,12 @@ export class AppointmentService {
       }
       await tx.execute(sql`update appointments set status = ${to} where id = ${stored.id}`);
       this.logger.info({ appointmentId: stored.id, from, to }, 'appointment.status');
-      return { ...stored, status: to };
+      return { appointment: { ...stored, status: to }, cancelled: to === 'cancelled' };
     });
+    // Only a real cancel counts: a resent tap answers the status it already had (MC-22).
+    if (result.cancelled) {
+      this.metrics.changed('cancel', change.origin);
+    }
+    return result.appointment;
   }
 }

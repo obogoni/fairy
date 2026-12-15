@@ -17,6 +17,7 @@ import { settingsQuery } from '../../common/settings.js';
 import { activeOnly, allWorkplacesQuery, WORKPLACES_KEY } from '../../common/workplaces.js';
 import { saveChange } from './api.js';
 import { clearEditDraft, readEditDraft, writeEditDraft } from './draft.js';
+import { edited } from './proposal.js';
 import { AppointmentFields, type Errors, type Fields, validate } from './fields.js';
 import { FormShell, requestOf, useFormSend } from './form-shell.js';
 
@@ -185,10 +186,20 @@ function EditForm({
   const send = useFormSend({
     save: (overlapConfirmed) => {
       onRecheck(false);
-      return saveChange(stored.id, requestOf(form, overlapConfirmed));
+      return saveChange(stored.id, {
+        ...requestOf(form, overlapConfirmed),
+        // Only an edit that came from the assistant's move says so, with whether it changed.
+        ...(mark === undefined
+          ? {}
+          : { origin: { kind: 'assistant', edited: edited(mark, form) } }),
+      });
     },
     onStored: (outcome) => {
       clearEditDraft();
+      if (mark !== undefined && sameMove(moveMark(assistant.conversation?.proposal), mark)) {
+        // Its move is saved: the conversation that proposed it ends.
+        assistant.end();
+      }
       storeChanged(queryClient, outcome.appointment);
       void navigate(appointmentPath(outcome.appointment));
       return undefined;
