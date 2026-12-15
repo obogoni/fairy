@@ -115,6 +115,34 @@ test('MC-29 Ver conversa shows the conversation and keeps the edit in the tab', 
   await expect(banner(page)).toContainText(BANNER);
 });
 
+test('MC-29 Abrir consulta after Ver conversa opens the move as the dentist left it', async ({
+  page,
+}) => {
+  const week = await assistantMonday(page);
+  const { rocha } = await julianas(page, week);
+  await stubTurns(page, { change: rochaToFriday(rocha) });
+  await send(page, MOVE);
+  await expect(banner(page)).toBeVisible();
+  await editForm(page).getByLabel('Início').fill('12:00');
+  await expect
+    .poll(
+      async () =>
+        ((await storedEdit(page))?.fields as { localStart?: string } | undefined)?.localStart,
+    )
+    .toBe('12:00');
+
+  await banner(page).getByRole('button', { name: 'Ver conversa' }).click();
+  await conversation(page).getByRole('button', { name: 'Abrir consulta' }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/consulta/${rocha.id}/editar\\?dia=${THURSDAY}$`));
+  await expect(banner(page)).toContainText(BANNER);
+  await expect(editForm(page).getByLabel('Início')).toHaveValue('12:00');
+  expect(await storedEdit(page)).toMatchObject({
+    fields: { localStart: '12:00' },
+    proposal: { appointmentId: rocha.id, localStart: '11:30' },
+  });
+});
+
 test('MC-30 a reload keeps the banner and the move it came from', async ({ page }) => {
   const week = await assistantMonday(page);
   const { rocha } = await julianas(page, week);

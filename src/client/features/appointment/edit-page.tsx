@@ -146,7 +146,15 @@ function EditForm({
   const elsewhere = pending !== undefined && pending.appointmentId !== stored.id;
   const [asking, setAsking] = useState(pending !== undefined && !elsewhere);
   /** The move handed to this form, when it is this appointment's and nothing is asked first. */
-  const offered = pending === undefined && handed?.appointmentId === stored.id ? handed : undefined;
+  /**
+   * The tab's edit already came from this very move ("Abrir consulta" after "Ver conversa"): it
+   * opens as the dentist left it, as Nova consulta does (MC-29).
+   */
+  const [asLeft] = useState(
+    () => handed !== undefined && sameMove(readEditDraft(tenantId, stored.id)?.proposal, handed),
+  );
+  const offered =
+    pending === undefined && !asLeft && handed?.appointmentId === stored.id ? handed : undefined;
   /** The move this edit started from: the one handed now, or the one the tab's edit keeps. */
   const [mark, setMark] = useState(() => offered ?? readEditDraft(tenantId, stored.id)?.proposal);
   const [form, setForm] = useState<Fields>(() =>
@@ -186,10 +194,10 @@ function EditForm({
   // The move is in the form: it is no longer on its way.
   const { takeHandoff } = assistant;
   useEffect(() => {
-    if (offered !== undefined) {
+    if (offered !== undefined || asLeft) {
       takeHandoff();
     }
-  }, [offered, takeHandoff]);
+  }, [asLeft, offered, takeHandoff]);
 
   const byId = new Map(workplaces.map((w) => [w.id, w]));
   // The active places in creation order; the stored place stays offered while it is chosen, even
