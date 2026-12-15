@@ -23,15 +23,15 @@ import { OverlapException } from './overlap.exception.js';
 const SUBMISSION_CONSTRAINT = 'appointments_tenant_submission';
 
 /** The columns an appointment answers with: the date as `YYYY-MM-DD`, the start as `HH:MM`. */
-export const COLUMNS = sql`id, workplace_id, patient_name, patient_phone,
+const COLUMNS = sql`id, workplace_id, patient_name, patient_phone,
   to_char(local_date, 'YYYY-MM-DD') as local_date,
   to_char(local_start, 'HH24:MI') as local_start,
   duration_minutes, status`;
 
 /** Date, start, then creation: the order every list of appointments uses. */
-export const ORDER = sql`order by local_date, local_start, created_at, id`;
+const ORDER = sql`order by local_date, local_start, created_at, id`;
 
-export type Row = {
+type Row = {
   id: string;
   workplace_id: string;
   patient_name: string;
@@ -52,7 +52,7 @@ const FIELDS = [
   'durationMinutes',
 ] as const;
 
-export function toAppointment(row: Row): Appointment {
+function toAppointment(row: Row): Appointment {
   return {
     id: row.id,
     workplaceId: row.workplace_id,
@@ -71,6 +71,18 @@ async function bySubmission(tx: Tx, submissionId: string): Promise<Appointment |
   );
   const row = result.rows[0];
   return row === undefined ? undefined : toAppointment(row);
+}
+
+/**
+ * The tenant's scheduled appointments dated `from` to `to`, both included, soonest first; RLS
+ * limits it to the tenant. The assistant's search reads them.
+ */
+export async function scheduledIn(tx: Tx, from: string, to: string): Promise<Appointment[]> {
+  const result = await tx.execute<Row>(
+    sql`select ${COLUMNS} from appointments
+        where local_date between ${from}::date and ${to}::date and status = 'scheduled' ${ORDER}`,
+  );
+  return result.rows.map(toAppointment);
 }
 
 /** The tenant's appointment with this id; RLS hides any other tenant's. */

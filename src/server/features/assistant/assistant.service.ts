@@ -7,15 +7,8 @@ import { type Clock, CLOCK } from '../../common/clock.js';
 import { ProblemException } from '../../common/problem.exception.js';
 import { tenants } from '../../db/generated/schema.js';
 import { TenantDb } from '../../db/tenant-db.js';
-import { sql } from 'drizzle-orm';
 import type { Appointment } from '../../../shared/appointment.js';
-import {
-  byId,
-  COLUMNS,
-  ORDER,
-  type Row,
-  toAppointment,
-} from '../appointment/appointment.service.js';
+import { byId, scheduledIn } from '../appointment/appointment.service.js';
 import { listIn } from '../workplace/workplace.service.js';
 import { type Found, searchRange, search, type TurnAgenda } from './agenda.js';
 import { AssistantMetrics, type ProposalKind, type TurnOutcome } from './assistant.metrics.js';
@@ -77,14 +70,9 @@ export class AssistantService {
     const { from, to } = searchRange(today);
     return {
       find: (query) =>
-        this.tenantDb.withTenant(tenantId, async (tx) => {
-          const result = await tx.execute<Row>(
-            sql`select ${COLUMNS} from appointments
-                where status = 'scheduled' and local_date between ${from}::date and ${to}::date
-                ${ORDER}`,
-          );
-          return search(result.rows.map(toAppointment).map(foundOf), query);
-        }),
+        this.tenantDb.withTenant(tenantId, async (tx) =>
+          search((await scheduledIn(tx, from, to)).map(foundOf), query),
+        ),
       get: (id) =>
         this.tenantDb.withTenant(tenantId, async (tx) => {
           const stored = await byId(tx, id);
