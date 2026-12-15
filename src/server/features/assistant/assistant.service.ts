@@ -7,14 +7,30 @@ import { type Clock, CLOCK } from '../../common/clock.js';
 import { ProblemException } from '../../common/problem.exception.js';
 import { tenants } from '../../db/generated/schema.js';
 import { TenantDb } from '../../db/tenant-db.js';
+import { sql } from 'drizzle-orm';
+import type { Appointment } from '../../../shared/appointment.js';
+import {
+  byId,
+  COLUMNS,
+  ORDER,
+  type Row,
+  toAppointment,
+} from '../appointment/appointment.service.js';
 import { listIn } from '../workplace/workplace.service.js';
-import { AssistantMetrics, type TurnOutcome } from './assistant.metrics.js';
+import { type Found, searchRange, search, type TurnAgenda } from './agenda.js';
+import { AssistantMetrics, type ProposalKind, type TurnOutcome } from './assistant.metrics.js';
 import { ASSISTANT_PROVIDER, type AssistantProvider } from './claude.provider.js';
 import type { TurnContext } from './outcome.js';
 import { TurnCap } from './turn-cap.js';
 import { nextTranscript, runTurn, TurnFailure, type TurnUsage } from './turn.js';
 
-const NO_USAGE: TurnUsage = { providerCalls: 0, inputTokens: 0, outputTokens: 0 };
+const NO_USAGE: TurnUsage = { providerCalls: 0, searches: 0, inputTokens: 0, outputTokens: 0 };
+
+function foundOf(appointment: Appointment): Found {
+  const { id, patientName, patientPhone, workplaceId, localDate, localStart, durationMinutes } =
+    appointment;
+  return { id, patientName, patientPhone, workplaceId, localDate, localStart, durationMinutes };
+}
 
 /** Why a turn answered 503: no key configured, or how the provider's turn failed. */
 type UnavailableReason = 'no_key' | TurnFailure['reason'];
@@ -54,6 +70,34 @@ export class AssistantService {
   }
 
   /**
+   * The tenant's scheduled appointments in the search range, each read in its own short
+   * transaction for the session's tenant, closed before the next provider call (D4, MC-03).
+   */
+  private agenda(tenantId: string, today: string): TurnAgenda {
+    const { from, to } = searchRange(today);
+    return {
+      find: (query) =>
+        this.tenantDb.withTenant(tenantId, async (tx) => {
+          const result = await tx.execute<Row>(
+            sql`select ${COLUMNS} from appointments
+                where status = 'scheduled' and local_date between ${from}::date and ${to}::date
+                ${ORDER}`,
+          );
+          return search(result.rows.map(toAppointment).map(foundOf), query);
+        }),
+      get: (id) =>
+        this.tenantDb.withTenant(tenantId, async (tx) => {
+          const stored = await byId(tx, id);
+          return stored?.status === 'scheduled' &&
+            stored.localDate >= from &&
+            stored.localDate <= to
+            ? foundOf(stored)
+            : undefined;
+        }),
+    };
+  }
+
+  /**
    * The one `assistant.turn` line and the metrics: chosen fields only, never typed text. An
    * `unavailable` line also says why, from a fixed set, so a refused key reads apart from a timeout.
    */
@@ -63,6 +107,7 @@ export class AssistantService {
     outcome: TurnOutcome,
     usage: TurnUsage,
     reason?: UnavailableReason,
+    proposalKind?: ProposalKind,
   ): void {
     const ms = Math.round(performance.now() - started);
     this.logger.info(
@@ -77,7 +122,7 @@ export class AssistantService {
       },
       'assistant.turn',
     );
-    this.metrics.record(outcome, ms / 1000, outcome === 'proposal' ? 'book' : undefined);
+    this.metrics.record(outcome, ms / 1000, proposalKind);
   }
 
   async turn(tenantId: string, request: AssistantTurnRequest): Promise<AssistantTurnResponse> {
@@ -98,6 +143,7 @@ export class AssistantService {
     try {
       result = await runTurn({
         context,
+        agenda: this.agenda(tenantId, context.today),
         transcript: request.transcript,
         message: request.message,
         provider: this.provider,
@@ -109,7 +155,14 @@ export class AssistantService {
       throw error;
     }
     const { outcome, ...usage } = result;
-    this.end(tenantId, started, outcome.type, usage);
+    this.end(
+      tenantId,
+      started,
+      outcome.type,
+      usage,
+      undefined,
+      outcome.type === 'proposal' ? outcome.proposal.kind : undefined,
+    );
     return { transcript: nextTranscript(request.transcript, request.message, outcome), outcome };
   }
 }

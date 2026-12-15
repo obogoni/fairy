@@ -1,0 +1,93 @@
+import { addDays, weekday } from '../../../shared/local-date.js';
+import { plain } from './dentist-words.js';
+
+/** A scheduled appointment as a turn reads it. Only `foundLines` decides what the model sees. */
+export interface Found {
+  id: string;
+  patientName: string;
+  patientPhone: string | null;
+  workplaceId: string;
+  localDate: string;
+  localStart: string;
+  durationMinutes: number;
+}
+
+/**
+ * What the model searches by: the patient's name as written, and the appointment's current day,
+ * start and place when the conversation says them (MC-01).
+ */
+export interface FindQuery {
+  name: string;
+  day?: string | undefined;
+  start?: string | undefined;
+  workplaceId?: string | undefined;
+}
+
+/**
+ * The appointments a turn may read: the endpoint backs it with Postgres under the session's
+ * tenant, one short transaction per call (D4); the eval with fixed rows. Nothing here writes.
+ */
+export interface TurnAgenda {
+  /** Scheduled appointments in the search range that match, soonest first. */
+  find(query: FindQuery): Promise<Found[]>;
+  /** The scheduled appointment with this id in the search range, read again. */
+  get(id: string): Promise<Found | undefined>;
+}
+
+/** Today to 41 days after: 42 days, the agenda's longest read (MC-01). */
+export const SEARCH_DAYS = 42;
+
+export function searchRange(today: string): { from: string; to: string } {
+  return { from: today, to: addDays(today, SEARCH_DAYS - 1) };
+}
+
+function words(text: string): string[] {
+  return plain(text)
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word !== '');
+}
+
+/** Each word of the query begins a word of the patient's name, case and accents aside (MC-04). */
+export function matchesName(query: string, patientName: string): boolean {
+  const asked = words(query);
+  const have = words(patientName);
+  return asked.length > 0 && asked.every((word) => have.some((own) => own.startsWith(word)));
+}
+
+/** The rows on the query's day, at its start and at its place, each only when given (MC-01). */
+export function narrow(found: Found[], query: FindQuery): Found[] {
+  return found.filter(
+    (row) =>
+      (query.day === undefined || row.localDate === query.day) &&
+      (query.start === undefined || row.localStart === query.start) &&
+      (query.workplaceId === undefined || row.workplaceId === query.workplaceId),
+  );
+}
+
+/** Every matching row of `rows`, which are the range's scheduled appointments, soonest first. */
+export function search(rows: Found[], query: FindQuery): Found[] {
+  return narrow(
+    rows.filter((row) => matchesName(query.name, row.patientName)),
+    query,
+  );
+}
+
+const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+/**
+ * The search's answer to the model: id, patient name, date with its weekday, start and place.
+ * Never the phone or the length (MC-05).
+ */
+export function foundLines(found: Found[], workplaces: { id: string; name: string }[]): string {
+  if (found.length === 0) {
+    return 'No scheduled appointment matches.';
+  }
+  return found
+    .map((row) => {
+      const place =
+        workplaces.find((each) => each.id === row.workplaceId)?.name ?? 'an archived place';
+      const day = `${row.localDate} ${WEEKDAYS[weekday(row.localDate)] ?? ''}`;
+      return `${row.id} | ${row.patientName} | ${day} | ${row.localStart} | ${place}`;
+    })
+    .join('\n');
+}

@@ -49,7 +49,7 @@ export function contextOf(evalCase: EvalCase): TurnContext {
 /** AC 29: a proposal matches on all six fields, a question on its field, nothing on nothing. */
 export function matches(expected: Expected, got: AssistantOutcome): boolean {
   if (expected.type === 'proposal') {
-    if (got.type !== 'proposal') {
+    if (got.type !== 'proposal' || got.proposal.kind !== 'book') {
       return false;
     }
     const want = expected.proposal;

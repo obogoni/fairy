@@ -1,6 +1,8 @@
 import type { Locator, Page, Route } from '@playwright/test';
 import {
+  type AppointmentChoice,
   type AssistantField,
+  type AssistantProposal,
   type AssistantTurnRequest,
   assistantTurnRequestSchema,
   type TranscriptEntry,
@@ -13,8 +15,10 @@ export const THURSDAY = '2026-12-03';
 
 /** What the turn endpoint answers next. */
 export type Answer =
-  | { question: AssistantField; choices?: string[] }
+  | { question: AssistantField; choices?: string[]; appointments?: AppointmentChoice[] }
   | { proposal: Partial<Proposal> }
+  /** A move or cancel proposal, as the server answers it. */
+  | { change: AssistantProposal }
   | 'nothing'
   | { status: number }
   | 'failed'
@@ -102,7 +106,14 @@ export async function stubTurns(page: Page, ...answers: Answer[]): Promise<Turns
     } else if ('question' in answer) {
       const choices = answer.choices ?? [];
       transcript.push({ role: 'assistant', question: { field: answer.question, choices } });
-      outcome = { type: 'question', field: answer.question, choices };
+      outcome = {
+        type: 'question',
+        field: answer.question,
+        choices,
+        ...(answer.appointments === undefined ? {} : { appointments: answer.appointments }),
+      };
+    } else if ('change' in answer) {
+      outcome = { type: 'proposal', proposal: answer.change };
     } else {
       outcome = { type: 'proposal', proposal: { kind: 'book', ...answer.proposal } };
     }
@@ -144,6 +155,66 @@ export async function assistantMonday(
       localStart: '15:00',
       durationMinutes: 60,
     },
+  };
+}
+
+/** The captures' Thursday, 3 December 2026, and Friday. */
+export const FRIDAY = '2026-12-04';
+
+/**
+ * The two Julianas of captures 10 to 13 on Thursday: Rocha at 11:30 in Odonto Centro, Moraes at
+ * 16:00 in Clínica Bela Vista, both with the captures' phone.
+ */
+export async function julianas(
+  page: Page,
+  week: Week,
+): Promise<{ rocha: AppointmentChoice; moraes: AppointmentChoice }> {
+  const odonto = week.who.workplaces[1]?.id ?? '';
+  const bela = week.who.workplaces[0]?.id ?? '';
+  const rocha = await seed(page, week.who, {
+    patientName: 'Juliana Rocha',
+    localStart: '11:30',
+    workplace: 1,
+    localDate: THURSDAY,
+    patientPhone: '11900000002',
+  });
+  const moraes = await seed(page, week.who, {
+    patientName: 'Juliana Moraes',
+    localStart: '16:00',
+    workplace: 0,
+    localDate: THURSDAY,
+    patientPhone: '11900000004',
+  });
+  return {
+    rocha: {
+      id: rocha,
+      patientName: 'Juliana Rocha',
+      localDate: THURSDAY,
+      localStart: '11:30',
+      workplaceId: odonto,
+    },
+    moraes: {
+      id: moraes,
+      patientName: 'Juliana Moraes',
+      localDate: THURSDAY,
+      localStart: '16:00',
+      workplaceId: bela,
+    },
+  };
+}
+
+/** Juliana Rocha's move to Friday at the same time, as the server proposes it (capture 12). */
+export function rochaToFriday(rocha: AppointmentChoice): AssistantProposal {
+  return {
+    kind: 'move',
+    appointmentId: rocha.id,
+    fromDate: rocha.localDate,
+    patientName: rocha.patientName,
+    patientPhone: '11900000002',
+    workplaceId: rocha.workplaceId,
+    localDate: FRIDAY,
+    localStart: rocha.localStart,
+    durationMinutes: 60,
   };
 }
 

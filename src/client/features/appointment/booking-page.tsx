@@ -10,7 +10,7 @@ import { fromAssistant, useAssistant } from '../../common/assistant.js';
 import { AssistantMark } from '../../common/brand.js';
 import { editDay, summaryParts } from '../../common/format.js';
 import { agendaPath, editPath, originOf } from '../../common/paths.js';
-import { type ProposalMark, sameProposal } from '../../common/proposal.js';
+import { bookingMark, type ProposalMark, sameProposal } from '../../common/proposal.js';
 import { LoadState } from '../../common/reads.js';
 import { sessionQuery } from '../../common/session.js';
 import { settingsQuery } from '../../common/settings.js';
@@ -92,7 +92,7 @@ function BookingForm({
   const active = activeOnly(workplaces);
   const ids = new Set(active.map((w) => w.id));
   /** The proposal handed to this form, if any; read once, as the form opens. */
-  const [offered] = useState<ProposalMark | null>(assistant.handoff);
+  const [offered] = useState<ProposalMark | null>(bookingMark(assistant.handoff) ?? null);
   const [start] = useState(() => startForm(readDraft(tenantId), offered ?? undefined));
   /** Another typed draft is in the tab and a proposal arrived: the dentist chooses (AC 26). */
   const [asking, setAsking] = useState(start.kind === 'ask');
@@ -171,7 +171,7 @@ function BookingForm({
       }),
     onStored: (outcome) => {
       clearDraft();
-      if (sameProposal(assistant.conversation?.proposal ?? undefined, form.proposal)) {
+      if (sameProposal(bookingMark(assistant.conversation?.proposal), form.proposal)) {
         // Its booking is saved: the conversation that proposed it ends (AC 18). Another
         // conversation, kept with "Continuar com", stays in the assistant (AC 28).
         assistant.end();
@@ -219,7 +219,7 @@ function BookingForm({
           <div className="assisted">
             <AssistantMark />
             <p className="assisted__text">Preenchido pelo assistente. Confira e salve.</p>
-            {sameProposal(assistant.conversation?.proposal ?? undefined, form.proposal) ? (
+            {sameProposal(bookingMark(assistant.conversation?.proposal), form.proposal) ? (
               <button
                 type="button"
                 className="assisted__link"

@@ -9,7 +9,7 @@
 
 ## Slices
 
-- [ ] **S1** A move with one match opens "Editar consulta" filled in - MC-01, MC-03, MC-06, MC-28
+- [x] **S1** A move with one match opens "Editar consulta" filled in - MC-01, MC-03, MC-06, MC-28
   Where: `src/shared/assistant.ts`, new `src/server/features/assistant/agenda.ts`, `turn.ts`, `outcome.ts`, `prompt.ts`, `assistant.service.ts`, `src/server/features/appointment/appointment.service.ts` (exports), `src/server/test-support/fake-assistant-provider.ts`, new `move-and-cancel.int.test.ts`, `src/client/common/assistant.tsx`, `src/client/common/proposal.ts`, `edit-page.tsx`, `draft.ts`, `tests/e2e/assistant-support.ts`, new `tests/e2e/assistant-move.spec.ts`
   Builds: `.specs/features/move-and-cancel/captures/12-editar.png`, `.specs/features/move-and-cancel/captures/30-desktop-editar.png`
 - [ ] **S2** The search keeps to its rules and sends the model only what it needs - MC-02, MC-04, MC-05, MC-16
@@ -66,6 +66,6 @@ Proof: run unit | MC-38
 
 ## Handoff
 
-**Settled mid-build:** S1 - the FRY-41 test "the outcome tool takes one proposal…" asserts the new tools and tool_choice; user: "Update the two assertions (Recommended)"
+**Settled mid-build:** S1 - the move's change line is today's edit line (AD-041); user: "Today's line everywhere". S1 - the FRY-41 test "the outcome tool takes one proposal…" asserts the new tools and tool_choice; user: "Update the two assertions (Recommended)"
 **Dispatched:** none
 **Walked:** none

@@ -19,6 +19,7 @@ const QUESTIONS: Record<AssistantField, string> = {
   localDate: 'Em qual dia?',
   localStart: 'Em qual horário?',
   durationMinutes: 'Quanto tempo de consulta?',
+  appointmentId: 'Qual consulta?',
 };
 
 /** A question about one field, in fixed words (AC 10). */

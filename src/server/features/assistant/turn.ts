@@ -6,15 +6,32 @@ import {
   type TranscriptEntry,
 } from '../../../shared/assistant.js';
 import type { AssistantProvider, ProviderReply } from './claude.provider.js';
-import { checkOutcome, type RawOutcome, type TurnContext } from './outcome.js';
+import { foundLines, type Found, type TurnAgenda } from './agenda.js';
+import {
+  checkCancel,
+  checkMove,
+  checkOutcome,
+  type RawOutcome,
+  type TurnContext,
+} from './outcome.js';
 import { namesPlace, namesTodaysWeekdayAlone } from './dentist-words.js';
-import { buildRequest, OUTCOME_TOOL, parseOutcomeInput } from './prompt.js';
+import {
+  buildRequest,
+  FIND_TOOL,
+  OUTCOME_TOOL,
+  parseFindInput,
+  parseOutcomeInput,
+} from './prompt.js';
 
 /** The whole turn, retries and the corrective call included (default 4). */
 export const TURN_BUDGET_MS = 30_000;
 
+/** The most searches a turn runs; then the model may only answer (MC-16). */
+export const MAX_SEARCHES = 3;
+
 export interface TurnUsage {
   providerCalls: number;
+  searches: number;
   inputTokens: number;
   outputTokens: number;
 }
@@ -35,8 +52,15 @@ export class TurnFailure extends Error {
   }
 }
 
+/** An agenda with no appointments: a turn that only books needs none. */
+export const NO_AGENDA: TurnAgenda = {
+  find: () => Promise.resolve([]),
+  get: () => Promise.resolve(undefined),
+};
+
 export interface RunTurnInput {
   context: TurnContext;
+  agenda?: TurnAgenda;
   transcript: TranscriptEntry[];
   message: AssistantMessage;
   provider: AssistantProvider;
@@ -52,6 +76,45 @@ function outcomeOf(reply: ProviderReply): {
       block.type === 'tool_use' && block.name === OUTCOME_TOOL,
   );
   return { raw: toolUse === undefined ? undefined : parseOutcomeInput(toolUse.input), toolUse };
+}
+
+function findCallOf(reply: ProviderReply): Anthropic.ToolUseBlock | undefined {
+  return reply.content.find(
+    (block): block is Anthropic.ToolUseBlock =>
+      block.type === 'tool_use' && block.name === FIND_TOOL,
+  );
+}
+
+/**
+ * The request again with the search and its answer appended; after the last search allowed, the
+ * model may only call the outcome tool.
+ */
+function withSearch(
+  params: Anthropic.MessageCreateParamsNonStreaming,
+  reply: ProviderReply,
+  call: Anthropic.ToolUseBlock,
+  answer: { content: string; error: boolean },
+  last: boolean,
+): Anthropic.MessageCreateParamsNonStreaming {
+  return {
+    ...params,
+    ...(last ? { tool_choice: { type: 'tool' as const, name: OUTCOME_TOOL } } : {}),
+    messages: [
+      ...params.messages,
+      { role: 'assistant', content: reply.content },
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'tool_result',
+            tool_use_id: call.id,
+            content: answer.content,
+            ...(answer.error ? { is_error: true } : {}),
+          },
+        ],
+      },
+    ],
+  };
 }
 
 /** The request again, with the answer that did not parse and what was wrong with it. */
@@ -89,7 +152,7 @@ function fromTheirWords(
   message: AssistantMessage,
   context: TurnContext,
 ): RawOutcome {
-  if (raw.type !== 'proposal') {
+  if (raw.type !== 'proposal' || raw.kind === 'cancel') {
     return raw;
   }
   const entries = [...transcript, { role: 'dentist' as const, ...message }];
@@ -103,6 +166,7 @@ function fromTheirWords(
   }
   const place = context.workplaces.find((each) => each.id === raw.workplaceId);
   if (
+    raw.kind !== 'move' &&
     context.workplaces.length > 1 &&
     place !== undefined &&
     !choices.includes(place.id) &&
@@ -130,12 +194,13 @@ function withinLimit(transcript: TranscriptEntry[], outcome: AssistantOutcome): 
  */
 export async function runTurn({
   context,
+  agenda = NO_AGENDA,
   transcript,
   message,
   provider,
   budgetMs = TURN_BUDGET_MS,
 }: RunTurnInput): Promise<TurnResult> {
-  const usage: TurnUsage = { providerCalls: 0, inputTokens: 0, outputTokens: 0 };
+  const usage: TurnUsage = { providerCalls: 0, searches: 0, inputTokens: 0, outputTokens: 0 };
   const started = Date.now();
   const controller = new AbortController();
   let expire: () => void = () => undefined;
@@ -178,14 +243,46 @@ export async function runTurn({
   }
 
   try {
-    const params = buildRequest(context, transcript, message);
-    const first = await call(params);
-    const answer = outcomeOf(first);
-    const raw = answer.raw ?? outcomeOf(await call(corrective(params, first, answer.toolUse))).raw;
-    if (raw === undefined) {
-      throw new TurnFailure('unparsed', usage);
+    let params = buildRequest(context, transcript, message);
+    let raw: RawOutcome | undefined;
+    let corrected = false;
+    while (raw === undefined) {
+      const reply = await call(params);
+      const search = findCallOf(reply);
+      if (search !== undefined && usage.searches < MAX_SEARCHES) {
+        usage.searches += 1;
+        const query = parseFindInput(search.input, context);
+        const found = query === undefined ? undefined : await agenda.find(query);
+        params = withSearch(
+          params,
+          reply,
+          search,
+          found === undefined
+            ? { content: 'A name is required.', error: true }
+            : { content: foundLines(found, context.workplaces), error: false },
+          usage.searches >= MAX_SEARCHES,
+        );
+        continue;
+      }
+      const answer = outcomeOf(reply);
+      if (answer.raw !== undefined) {
+        raw = answer.raw;
+      } else if (corrected) {
+        throw new TurnFailure('unparsed', usage);
+      } else {
+        corrected = true;
+        params = corrective(params, reply, answer.toolUse ?? search);
+      }
     }
-    const outcome = checkOutcome(fromTheirWords(raw, transcript, message, context), context);
+    const read = fromTheirWords(raw, transcript, message, context);
+    let outcome: AssistantOutcome;
+    if (read.type === 'proposal' && (read.kind === 'move' || read.kind === 'cancel')) {
+      const stored: Found | undefined =
+        read.appointmentId == null ? undefined : await agenda.get(read.appointmentId);
+      outcome = read.kind === 'move' ? checkMove(read, context, stored) : checkCancel(stored);
+    } else {
+      outcome = checkOutcome(read, context);
+    }
     return { ...usage, outcome: withinLimit(transcript, outcome) };
   } finally {
     clearTimeout(timer);

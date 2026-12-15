@@ -62,6 +62,7 @@ None - every default was asked with the spec and answered; the replies are quote
 - Q6 The sheet for an unsaved edit when a move arrives: "Yes, that sheet and wording (Recommended)" - criteria MC-32, MC-39
 - Q8 Whether the day, time or place a request gives narrows the matches (plan review R2): "Fairy narrows, server-enforced (Recommended)" - criteria MC-01, MC-11, MC-41
 - Q9 Three spec fixes from the plan review (R4, R5, R9): "Apply all three (Recommended)" - criteria MC-04, MC-05, MC-19, MC-36
+- Q10 The change line on a move's edit form (captures 12, 30 draw the new date in full and bold): "Today's line everywhere" - AD-041, criterion MC-28
 - Q7 Seven defaults (name matching, the 6 soonest, the tapped answer, "Procurar na agenda", the count in words, the change counter, 12 eval cases): "Accept all seven (Recommended)" - criteria MC-04, MC-11, MC-24, MC-27, MC-23, MC-22, MC-38
 
 
@@ -84,7 +85,7 @@ None - every default was asked with the spec and answered; the replies are quote
 7. **MC-07** IF exactly one appointment matches and the conversation gives no new day THEN the turn SHALL answer outcome `question` on `localDate`.
 8. **MC-08** IF exactly one appointment matches and the conversation gives a new day but neither a new start time nor that the time stays ("mesmo horário") THEN the turn SHALL answer outcome `question` on `localStart`.
 9. **MC-09** IF a move's new date is before today in the tenant's time zone THEN the turn SHALL answer outcome `question` on `localDate`, and today's weekday named alone SHALL be asked with today and a week later as choices, as for a booking (AD-028, AD-032).
-10. **MC-28** WHEN a `move` proposal arrives THEN the client SHALL open "Editar consulta" for that appointment filled with the proposal, with the banner "Remarcação pedida na mensagem. Confira e salve." and "Ver conversa", and the change line the edit form writes ("Era qui 3, 11:30 → agora sexta, 4 dez, 11:30 · Odonto Centro"), full screen on the phone as in `.specs/features/move-and-cancel/captures/12-editar.png` and as the dialog on the desktop as in `.specs/features/move-and-cancel/captures/30-desktop-editar.png`.
+10. **MC-28** WHEN a `move` proposal arrives THEN the client SHALL open "Editar consulta" for that appointment filled with the proposal, with the banner "Remarcação pedida na mensagem. Confira e salve." and "Ver conversa", and the change line every edit writes ("Era qui 3, 11:30 → agora sex 4, 11:30 · Odonto Centro", AD-041), full screen on the phone as in `.specs/features/move-and-cancel/captures/12-editar.png` and as the dialog on the desktop as in `.specs/features/move-and-cancel/captures/30-desktop-editar.png`.
 11. **MC-29** WHEN the dentist taps "Ver conversa" on that banner THEN the client SHALL show the agenda page the conversation was on with the conversation open, and the edit SHALL stay the tab's unsaved edit.
 12. **MC-40** WHEN "Editar consulta" opens from a move proposal THEN its day field SHALL show three chips, "Hoje", "Amanhã" and a third that reads the proposal's day ("Sex, 4 dez") and reopens the picker, as the edit form does today (AD-040).
 13. **MC-30** WHILE "Editar consulta" holds an edit that came from a move proposal, a reload SHALL keep the banner and the proposal it came from.
@@ -181,13 +182,14 @@ None - every default was asked with the spec and answered; the replies are quote
 | No "Faltou" row (13, 31) | Today's "Faltou" row, with "Disponível depois do horário da consulta" before the appointment's time | y - AD-039 |
 | An image button beside the reply box (10, 11, 28, 29) and in the desktop bar (30) | No image control until Screenshots | y - AD-033 |
 | Four day chips: "Hoje", "Amanhã", "Sex, 4 dez", "Outro dia…" (12, 30) | Three chips: "Hoje", "Amanhã", "Sex, 4 dez", the last reopening the picker | y - AD-040 |
+| The change line "Era qui 3, 11:30 → agora sexta, 4 dez, 11:30 · Odonto Centro", the new date in bold (12, 30) | Today's edit line, "Era qui 3, 11:30 → agora sex 4, 11:30 · Odonto Centro", no bold | y - AD-041 |
 
 ## Sources
 
 - FRY-43 (Linear) - the slice: what it delivers and its Done when
 - `.design/ai-assistant.md` § Move and cancel, D1, D3, D4, D5 - behaviour rows, contract and the 42-day search range
 - `docs/adr/0020-anthropic-as-the-assistants-provider.md` - what goes to Anthropic
-- `.specs/STATE.md` AD-027, AD-028, AD-030 to AD-040 - the transcript, dates, limits, hidden image controls and the cancel screen
+- `.specs/STATE.md` AD-027, AD-028, AD-030 to AD-041 - the transcript, dates, limits, hidden image controls and the cancel screen
 - `docs/design/agenda-screens/08-consulta.png` - today's appointment screen that AD-039 keeps
 - ![10 Várias](captures/10-varias.png) - binding - several matching appointments, "Nenhuma destas"
 - ![11 Nenhuma](captures/11-nenhuma.png) - binding - no matching appointment, "Procurar na agenda"

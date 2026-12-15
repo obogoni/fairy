@@ -1,13 +1,16 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { Appointment } from '../../../shared/appointment.js';
 import { parseDay, todayIn } from '../../../shared/local-date.js';
 import './appointment.css';
 import type { Workplace } from '../../../shared/workplace.js';
 import { APPOINTMENTS_KEY, appointmentsQuery, storeChanged } from '../../common/appointments.js';
+import { useAssistant } from '../../common/assistant.js';
+import { AssistantMark } from '../../common/brand.js';
 import { changeLine, editDay, formatPhone } from '../../common/format.js';
-import { appointmentPath, editPath } from '../../common/paths.js';
+import { appointmentPath, editPath, originOf } from '../../common/paths.js';
+import { type MoveMark, moveMark, sameMove } from '../../common/proposal.js';
 import { LoadState } from '../../common/reads.js';
 import { sessionQuery } from '../../common/session.js';
 import { settingsQuery } from '../../common/settings.js';
@@ -84,6 +87,18 @@ function fieldsOf(appointment: Appointment): Fields {
   };
 }
 
+/** The edit form filled with the assistant's move (MC-28). */
+function fieldsOfMove(mark: MoveMark): Fields {
+  return {
+    patientName: mark.patientName,
+    patientPhone: mark.patientPhone === null ? '' : formatPhone(mark.patientPhone),
+    day: mark.localDate,
+    localStart: mark.localStart,
+    durationMinutes: mark.durationMinutes,
+    workplaceId: mark.workplaceId,
+  };
+}
+
 function same(a: Fields, b: Fields): boolean {
   return (Object.keys(a) as (keyof Fields)[]).every((key) => a[key] === b[key]);
 }
@@ -104,20 +119,45 @@ function EditForm({
   onRecheck: (on: boolean) => void;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
+  const assistant = useAssistant();
   const initial = fieldsOf(stored);
-  const [form, setForm] = useState<Fields>(
-    () => readEditDraft(tenantId, stored.id)?.fields ?? initial,
+  /** The move handed to this form, if it is this appointment's; read once, as the form opens. */
+  const [offered] = useState(() => {
+    const move = moveMark(assistant.handoff);
+    return move?.appointmentId === stored.id ? move : undefined;
+  });
+  /** The move this edit started from: the one handed now, or the one the tab's edit keeps. */
+  const [mark] = useState(() => offered ?? readEditDraft(tenantId, stored.id)?.proposal);
+  const [form, setForm] = useState<Fields>(() =>
+    offered === undefined
+      ? (readEditDraft(tenantId, stored.id)?.fields ?? initial)
+      : fieldsOfMove(offered),
   );
   const [errors, setErrors] = useState<Errors>({});
 
   useEffect(() => {
-    if (same(form, fieldsOf(stored))) {
+    if (mark === undefined && same(form, fieldsOf(stored))) {
       clearEditDraft();
     } else {
-      writeEditDraft({ tenantId, appointmentId: stored.id, fields: form });
+      writeEditDraft({
+        tenantId,
+        appointmentId: stored.id,
+        appointmentDay: stored.localDate,
+        fields: form,
+        ...(mark === undefined ? {} : { proposal: mark }),
+      });
     }
-  }, [form, stored, tenantId]);
+  }, [form, mark, stored, tenantId]);
+
+  // The move is in the form: it is no longer on its way.
+  const { takeHandoff } = assistant;
+  useEffect(() => {
+    if (offered !== undefined) {
+      takeHandoff();
+    }
+  }, [offered, takeHandoff]);
 
   const byId = new Map(workplaces.map((w) => [w.id, w]));
   // The active places in creation order; the stored place stays offered while it is chosen, even
@@ -177,6 +217,26 @@ function EditForm({
       )}
       submitLabel="Salvar alterações"
       onClose={close}
+      banner={
+        mark === undefined ? undefined : (
+          <div className="assisted">
+            <AssistantMark />
+            <p className="assisted__text">Remarcação pedida na mensagem. Confira e salve.</p>
+            {sameMove(moveMark(assistant.conversation?.proposal), mark) ? (
+              <button
+                type="button"
+                className="assisted__link"
+                onClick={() => {
+                  // The edit stays as it is, in the tab, for "Abrir consulta" (MC-29).
+                  assistant.back(originOf(location.state), true);
+                }}
+              >
+                Ver conversa
+              </button>
+            ) : null}
+          </div>
+        )
+      }
       onSubmit={(event) => {
         send.submit(event, () => {
           const found = validate(form, workplace);

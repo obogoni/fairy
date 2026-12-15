@@ -340,11 +340,17 @@ function Thread({
       ) : null}
       {phase === 'proposed' && proposal !== null ? (
         <FromAssistant>
-          <p className="thread__question">Consulta pronta para conferir.</p>
-          <p className="thread__sub">
-            {whenLine(proposal.localDate, today, proposal.localStart, proposal.durationMinutes)} ·{' '}
-            {workplaces.get(proposal.workplaceId)?.name}
-          </p>
+          {proposal.kind === 'cancel' ? (
+            <p className="thread__question">Pedido para cancelar esta consulta.</p>
+          ) : (
+            <>
+              <p className="thread__question">Consulta pronta para conferir.</p>
+              <p className="thread__sub">
+                {whenLine(proposal.localDate, today, proposal.localStart, proposal.durationMinutes)}{' '}
+                · {workplaces.get(proposal.workplaceId)?.name}
+              </p>
+            </>
+          )}
         </FromAssistant>
       ) : null}
     </div>

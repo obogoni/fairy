@@ -23,15 +23,15 @@ import { OverlapException } from './overlap.exception.js';
 const SUBMISSION_CONSTRAINT = 'appointments_tenant_submission';
 
 /** The columns an appointment answers with: the date as `YYYY-MM-DD`, the start as `HH:MM`. */
-const COLUMNS = sql`id, workplace_id, patient_name, patient_phone,
+export const COLUMNS = sql`id, workplace_id, patient_name, patient_phone,
   to_char(local_date, 'YYYY-MM-DD') as local_date,
   to_char(local_start, 'HH24:MI') as local_start,
   duration_minutes, status`;
 
 /** Date, start, then creation: the order every list of appointments uses. */
-const ORDER = sql`order by local_date, local_start, created_at, id`;
+export const ORDER = sql`order by local_date, local_start, created_at, id`;
 
-type Row = {
+export type Row = {
   id: string;
   workplace_id: string;
   patient_name: string;
@@ -52,7 +52,7 @@ const FIELDS = [
   'durationMinutes',
 ] as const;
 
-function toAppointment(row: Row): Appointment {
+export function toAppointment(row: Row): Appointment {
   return {
     id: row.id,
     workplaceId: row.workplace_id,
@@ -74,7 +74,7 @@ async function bySubmission(tx: Tx, submissionId: string): Promise<Appointment |
 }
 
 /** The tenant's appointment with this id; RLS hides any other tenant's. */
-async function byId(tx: Tx, id: string): Promise<Appointment | undefined> {
+export async function byId(tx: Tx, id: string): Promise<Appointment | undefined> {
   if (!z.uuid().safeParse(id).success) {
     return undefined;
   }

@@ -11,21 +11,29 @@ import {
 } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import type {
+  AppointmentChoice,
   AssistantField,
+  AssistantProposal,
   AssistantTurnRequest,
   TranscriptEntry,
 } from '../../shared/assistant.js';
+import { appointmentPath, editPath } from './paths.js';
 import { signedOut } from './session.js';
 import { questionText } from './assistant-rules.js';
 import { sendTurn } from './assistant-turn.js';
-import { markOf, type ProposalMark } from './proposal.js';
 
 /** One line of the conversation as the dentist sees it. */
 export type Shown =
   | { kind: 'request'; text: string; pasted: boolean }
   | { kind: 'reply'; text: string }
   | { kind: 'choice'; field: AssistantField; value: string }
-  | { kind: 'question'; field: AssistantField; choices: string[] };
+  | {
+      kind: 'question';
+      field: AssistantField;
+      choices: string[];
+      /** On `appointmentId` with choices: the cards, in the choices' order. */
+      appointments?: AppointmentChoice[];
+    };
 
 /** The plan's state diagram, past "Empty": where the conversation stands. */
 export type Phase = 'reading' | 'asking' | 'proposed' | 'nothing' | 'unavailable' | 'capped';
@@ -37,8 +45,8 @@ export interface Conversation {
   phase: Phase;
   /** The last turn sent: "Tentar de novo" sends it again. */
   turn: AssistantTurnRequest;
-  /** The proposal it ended with, once handed to Nova consulta. */
-  proposal: ProposalMark | null;
+  /** The proposal it ended with, once handed to its screen. */
+  proposal: AssistantProposal | null;
 }
 
 export interface Assistant {
@@ -46,8 +54,8 @@ export interface Assistant {
   conversation: Conversation | null;
   /** The phone's sheet or the desktop's side panel is on screen. */
   open: boolean;
-  /** A proposal on its way to Nova consulta, taken once the form shows it. */
-  handoff: ProposalMark | null;
+  /** A proposal on its way to its screen, taken once the screen shows it. */
+  handoff: AssistantProposal | null;
   /** Grows when the desktop bar should take focus ("Fazer outro pedido"). */
   focusBar: number;
   show: () => void;
@@ -66,7 +74,7 @@ export interface Assistant {
   /** "Abrir consulta": the proposal again, with no turn. */
   openProposal: () => void;
   takeHandoff: () => void;
-  /** Back from Nova consulta to `origin`, with the conversation open when it was reached from it. */
+  /** Back from a form to `origin`, with the conversation open when it was reached from it. */
   back: (origin: string, showConversation: boolean) => void;
 }
 
@@ -101,7 +109,7 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
   const queryClient = useQueryClient();
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [open, setOpen] = useState(false);
-  const [handoff, setHandoff] = useState<ProposalMark | null>(null);
+  const [handoff, setHandoff] = useState<AssistantProposal | null>(null);
   const [focusBar, setFocusBar] = useState(0);
   const [announcement, setAnnouncement] = useState('');
   const here = useRef('/');
@@ -109,9 +117,10 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
   const turnId = useRef(0);
   const inFlight = useRef<AbortController | null>(null);
 
-  // Where the conversation is: the agenda page a form opened from it returns to.
+  // Where the conversation is: the agenda page a screen opened from it returns to. The forms and
+  // the appointment screen it opens are never that page.
   useLayoutEffect(() => {
-    if (location.pathname !== '/agendar') {
+    if (location.pathname !== '/agendar' && !location.pathname.startsWith('/consulta/')) {
       here.current = `${location.pathname}${location.search}`;
     }
   }, [location.pathname, location.search]);
@@ -133,6 +142,31 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
       void navigate('/agendar', { state });
     },
     [navigate],
+  );
+
+  /** The screen a proposal opens: Nova consulta, Editar consulta or the appointment. */
+  const toProposal = useCallback(
+    (proposal: AssistantProposal) => {
+      setHandoff(proposal);
+      setOpen(false);
+      const state = { from: here.current, assistant: true as const };
+      switch (proposal.kind) {
+        case 'book':
+          toBooking(state);
+          return;
+        case 'move':
+          void navigate(editPath({ id: proposal.appointmentId, localDate: proposal.fromDate }), {
+            state,
+          });
+          return;
+        case 'cancel':
+          void navigate(
+            appointmentPath({ id: proposal.appointmentId, localDate: proposal.localDate }),
+            { state: { ...state, cancel: proposal.appointmentId } },
+          );
+      }
+    },
+    [navigate, toBooking],
   );
 
   const run = useCallback(
@@ -173,7 +207,12 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
           phase: 'asking',
           shown: [
             ...base.shown,
-            { kind: 'question', field: outcome.field, choices: outcome.choices },
+            {
+              kind: 'question',
+              field: outcome.field,
+              choices: outcome.choices,
+              ...(outcome.appointments === undefined ? {} : { appointments: outcome.appointments }),
+            },
           ],
         });
         setAnnouncement(questionText(outcome.field));
@@ -181,15 +220,16 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
         update({ ...base, transcript, phase: 'nothing' });
         setAnnouncement('Não encontrei um pedido de consulta nesta mensagem.');
       } else {
-        const mark = markOf(outcome.proposal);
-        update({ ...base, transcript, phase: 'proposed', proposal: mark });
-        setHandoff(mark);
-        setOpen(false);
-        setAnnouncement('Preenchido pelo assistente. Confira e salve.');
-        toBooking({ from: here.current, assistant: true });
+        update({ ...base, transcript, phase: 'proposed', proposal: outcome.proposal });
+        setAnnouncement(
+          outcome.proposal.kind === 'cancel'
+            ? 'Pedido para cancelar esta consulta.'
+            : 'Preenchido pelo assistente. Confira e salve.',
+        );
+        toProposal(outcome.proposal);
       }
     },
-    [abandon, queryClient, toBooking, update],
+    [abandon, queryClient, toProposal, update],
   );
 
   const send = useCallback(
@@ -263,9 +303,7 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
       openProposal: () => {
         const proposal = current.current?.proposal ?? null;
         if (proposal !== null) {
-          setHandoff(proposal);
-          setOpen(false);
-          toBooking({ from: here.current, assistant: true });
+          toProposal(proposal);
         }
       },
       takeHandoff: () => {
@@ -276,7 +314,7 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
         void navigate(origin);
       },
     }),
-    [end, navigate, run, send, toBooking, update],
+    [end, navigate, run, send, toBooking, toProposal, update],
   );
 
   const assistant = useMemo<Assistant>(
