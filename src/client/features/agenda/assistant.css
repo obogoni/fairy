@@ -390,7 +390,7 @@
 .thread__card-place {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   font-size: 13px;
   color: var(--muted);
 }
