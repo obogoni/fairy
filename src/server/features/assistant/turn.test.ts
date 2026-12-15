@@ -2,7 +2,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod/mini';
 import { assistantTurnRequestSchema, type TranscriptEntry } from '../../../shared/assistant.js';
-import { FakeProvider, toolReply } from '../../test-support/fake-assistant-provider.js';
+import { FakeProvider, findReply, toolReply } from '../../test-support/fake-assistant-provider.js';
+import type { Found, TurnAgenda } from './agenda.js';
 import type { ProviderReply } from './claude.provider.js';
 import type { TurnContext } from './outcome.js';
 import { nextTranscript, runTurn, TURN_BUDGET_MS, TurnFailure } from './turn.js';
@@ -448,5 +449,60 @@ describe('assistant turn', () => {
     expect(await reply({ text: 'Bruno amanhã 15h' }, at(CENTRO), [], generic)).toMatchObject({
       type: 'proposal',
     });
+  });
+
+  it('MC-16 runs at most 3 searches, then offers only the outcome tool', async () => {
+    const searched: string[] = [];
+    const agenda: TurnAgenda = {
+      find: (query) => {
+        searched.push(query.name);
+        return Promise.resolve<Found[]>([]);
+      },
+      get: () => Promise.resolve(undefined),
+    };
+    const provider = new FakeProvider(
+      findReply({ name: 'Juliana' }),
+      findReply({ name: 'Juliana Rocha' }),
+      findReply({ name: 'Ju' }),
+      toolReply({ type: 'question', field: 'appointmentId', choices: [] }),
+    );
+
+    const result = await runTurn({
+      context,
+      agenda,
+      transcript: [],
+      message: { text: 'remarcar a Juliana' },
+      provider,
+    });
+
+    expect(searched).toEqual(['Juliana', 'Juliana Rocha', 'Ju']);
+    expect(result).toMatchObject({ providerCalls: 4, searches: 3 });
+    expect(provider.requests.slice(0, 3).map((request) => request.tool_choice)).toEqual([
+      { type: 'any', disable_parallel_tool_use: true },
+      { type: 'any', disable_parallel_tool_use: true },
+      { type: 'any', disable_parallel_tool_use: true },
+    ]);
+    expect(provider.requests[3]?.tool_choice).toEqual({ type: 'tool', name: 'outcome' });
+    expect(result.outcome).toEqual({ type: 'question', field: 'appointmentId', choices: [] });
+  });
+
+  it('MC-16 a fourth search call is not run: the turn corrects it once, then fails', async () => {
+    const searched: string[] = [];
+    const agenda: TurnAgenda = {
+      find: (query) => {
+        searched.push(query.name);
+        return Promise.resolve<Found[]>([]);
+      },
+      get: () => Promise.resolve(undefined),
+    };
+    const provider = new FakeProvider(findReply({ name: 'Juliana' }));
+
+    const failed = await failure(
+      runTurn({ context, agenda, transcript: [], message: { text: 'remarcar' }, provider }),
+    );
+
+    expect(failed.reason).toBe('unparsed');
+    expect(searched).toHaveLength(3);
+    expect(failed.usage).toMatchObject({ providerCalls: 5, searches: 3 });
   });
 });

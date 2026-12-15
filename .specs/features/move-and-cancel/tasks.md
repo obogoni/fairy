@@ -12,7 +12,7 @@
 - [x] **S1** A move with one match opens "Editar consulta" filled in - MC-01, MC-03, MC-06, MC-28
   Where: `src/shared/assistant.ts`, new `src/server/features/assistant/agenda.ts`, `turn.ts`, `outcome.ts`, `prompt.ts`, `assistant.service.ts`, `src/server/features/appointment/appointment.service.ts` (exports), `src/server/test-support/fake-assistant-provider.ts`, new `move-and-cancel.int.test.ts`, `src/client/common/assistant.tsx`, `src/client/common/proposal.ts`, `edit-page.tsx`, `draft.ts`, `tests/e2e/assistant-support.ts`, new `tests/e2e/assistant-move.spec.ts`
   Builds: `.specs/features/move-and-cancel/captures/12-editar.png`, `.specs/features/move-and-cancel/captures/30-desktop-editar.png`
-- [ ] **S2** The search keeps to its rules and sends the model only what it needs - MC-02, MC-04, MC-05, MC-16
+- [x] **S2** The search keeps to its rules and sends the model only what it needs - MC-02, MC-04, MC-05, MC-16
   Where: `agenda.ts` + new `agenda.test.ts`, `turn.ts` + `turn.test.ts`, `move-and-cancel.int.test.ts`
 - [ ] **S3** A move asks for what is missing and refuses a past date - MC-07, MC-08, MC-09, MC-15
   Where: `outcome.ts` + `outcome.test.ts`, `turn.ts`, `move-and-cancel.int.test.ts`

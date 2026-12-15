@@ -1,3 +1,4 @@
+import { CHOICES_MAX } from '../../../shared/assistant.js';
 import { addDays, weekday } from '../../../shared/local-date.js';
 import { plain } from './dentist-words.js';
 
@@ -47,11 +48,17 @@ function words(text: string): string[] {
     .filter((word) => word !== '');
 }
 
-/** Each word of the query begins a word of the patient's name, case and accents aside (MC-04). */
+/**
+ * Each word of the query begins a word of the patient's name, case and accents aside; a word of
+ * fewer than 2 letters matches nothing, so one letter never lists the agenda (MC-04).
+ */
 export function matchesName(query: string, patientName: string): boolean {
   const asked = words(query);
   const have = words(patientName);
-  return asked.length > 0 && asked.every((word) => have.some((own) => own.startsWith(word)));
+  return (
+    asked.length > 0 &&
+    asked.every((word) => word.length >= 2 && have.some((own) => own.startsWith(word)))
+  );
 }
 
 /** The rows on the query's day, at its start and at its place, each only when given (MC-01). */
@@ -74,20 +81,23 @@ export function search(rows: Found[], query: FindQuery): Found[] {
 
 const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
+/** The most rows a search sends the model, as many as a question offers (MC-05). */
+export const FOUND_MAX = CHOICES_MAX;
+
 /**
- * The search's answer to the model: id, patient name, date with its weekday, start and place.
- * Never the phone or the length (MC-05).
+ * The search's answer to the model: id, patient name, date with its weekday, start and place of
+ * the 6 soonest, then how many more there are. Never the phone or the length (MC-05).
  */
 export function foundLines(found: Found[], workplaces: { id: string; name: string }[]): string {
   if (found.length === 0) {
     return 'No scheduled appointment matches.';
   }
-  return found
-    .map((row) => {
-      const place =
-        workplaces.find((each) => each.id === row.workplaceId)?.name ?? 'an archived place';
-      const day = `${row.localDate} ${WEEKDAYS[weekday(row.localDate)] ?? ''}`;
-      return `${row.id} | ${row.patientName} | ${day} | ${row.localStart} | ${place}`;
-    })
-    .join('\n');
+  const more = found.length - FOUND_MAX;
+  const lines = found.slice(0, FOUND_MAX).map((row) => {
+    const place =
+      workplaces.find((each) => each.id === row.workplaceId)?.name ?? 'an archived place';
+    const day = `${row.localDate} ${WEEKDAYS[weekday(row.localDate)] ?? ''}`;
+    return `${row.id} | ${row.patientName} | ${day} | ${row.localStart} | ${place}`;
+  });
+  return [...lines, ...(more > 0 ? [`and ${String(more)} more`] : [])].join('\n');
 }

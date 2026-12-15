@@ -244,4 +244,70 @@ describe('assistant move and cancel turns', () => {
       },
     });
   });
+
+  it('MC-02 finds and proposes only scheduled appointments, never cancelled or missed ones', async () => {
+    const who = await dentist();
+    const scheduled = await book(who, 'Juliana Rocha', '2026-12-11');
+    const cancelled = await book(who, 'Juliana Moraes', '2026-12-11', '14:00');
+    const missed = await book(who, 'Juliana Prado', '2026-12-10', '08:00');
+    const status = (id: string, to: string) =>
+      request(server)
+        .patch(`/appointments/${id}`)
+        .set('Cookie', who.cookies)
+        .send({ status: to, overlapConfirmed: false });
+    expect((await status(cancelled, 'cancelled')).status).toBe(200);
+    expect((await status(missed, 'missed')).status).toBe(200);
+
+    fake.answer(findReply({ name: 'Juliana' }), nothing);
+    await turn(who, 'remarcar a Juliana');
+    const found = toolResults(fake.requests.at(-1)).join('\n');
+    expect(found).toContain(scheduled);
+    expect(found).not.toContain(cancelled);
+    expect(found).not.toContain(missed);
+
+    for (const gone of [cancelled, missed]) {
+      fake.answer(move(gone));
+      const response = await turn(who, 'remarcar a Juliana para sexta às 11h30');
+      expect(bodyOf(response).outcome).toEqual({
+        type: 'question',
+        field: 'appointmentId',
+        choices: [],
+      });
+    }
+  });
+
+  it('MC-05 sends the provider only id, name, date, start and place of the 6 soonest matches', async () => {
+    const who = await dentist();
+    const ids: string[] = [];
+    for (let day = 11; day <= 18; day += 1) {
+      ids.push(
+        await book(who, `Ana Teste ${String(day)}`, `2026-12-${String(day)}`, '09:15', {
+          patientPhone: '11987650099',
+          durationMinutes: 120,
+        }),
+      );
+    }
+
+    fake.answer(findReply({ name: 'Ana' }), nothing);
+    const calls = fake.requests.length;
+    await turn(who, 'desmarcar a Ana');
+
+    const lines = toolResults(fake.requests.at(-1)).join('\n').split('\n');
+    expect(lines).toHaveLength(7);
+    lines.slice(0, 6).forEach((line, index) => {
+      const day = String(11 + index);
+      expect(line.split(' | ')).toEqual([
+        ids[index],
+        `Ana Teste ${day}`,
+        expect.stringMatching(new RegExp(`^2026-12-${day} \\S+$`)) as string,
+        '09:15',
+        'Odonto Centro',
+      ]);
+    });
+    expect(lines[6]).toBe('and 2 more');
+    const sent = JSON.stringify(fake.requests.slice(calls));
+    for (const absent of ['11987650099', '(11) 98765-0099', ids[6] ?? '', ids[7] ?? '']) {
+      expect(sent, absent).not.toContain(absent);
+    }
+  });
 });
