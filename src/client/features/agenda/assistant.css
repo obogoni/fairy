@@ -42,6 +42,35 @@
   cursor: pointer;
 }
 
+/* The bar's pill holds the open button and, over its right end, the image button (capture 01). */
+.assist-bar__pill {
+  position: relative;
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.assist-bar__pill .assist-bar__open {
+  padding-right: 52px;
+}
+
+.assist-bar__image {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--link);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
 .assist-bar__text {
   flex-grow: 1;
   min-width: 0;
@@ -331,6 +360,33 @@
   border: 1.5px solid #ece6ff;
   object-fit: cover;
   object-position: top;
+}
+
+/* "Print" beside "Enviar" under a pasted message (capture 04). */
+.assist__foot-row {
+  display: flex;
+  gap: 12px;
+}
+
+.assist__foot-row .assist__send {
+  flex-grow: 1;
+}
+
+.assist__print {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: 26px;
+  border: 1.5px solid #e0dbf5;
+  background: #ffffff;
+  color: var(--link);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .assist__foot {
@@ -777,4 +833,60 @@
   padding: 20px 24px 24px;
   gap: 18px;
   outline: none;
+}
+
+/* The reply box's image button and a print attached to the answer (capture 07). */
+.reply__image {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border: none;
+  border-radius: 24px;
+  background: #ece6ff;
+  color: var(--link);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.reply__attached {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 14px;
+  border: 1.5px solid #ece6ff;
+  background: #ffffff;
+}
+
+.reply__thumb {
+  width: 32px;
+  height: 48px;
+  border-radius: 6px;
+  background: #f2f1f6;
+  object-fit: cover;
+  object-position: top;
+}
+
+.reply__name {
+  flex-grow: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.reply__remove {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--indigo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }

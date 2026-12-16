@@ -1,5 +1,12 @@
 import { open } from './agenda-support.js';
-import { assistantMonday, bar, conversation, stubTurns } from './assistant-support.js';
+import {
+  assistantMonday,
+  bar,
+  conversation,
+  replyBox,
+  replySend,
+  stubTurns,
+} from './assistant-support.js';
 import { EXIF_MARKER, jpegSize, photoWithExif, pick } from './print-support.js';
 import { expect, phoneOnly, test } from './support.js';
 
@@ -9,7 +16,7 @@ const HELP = 'O nome no topo da conversa vira o nome do paciente. Você confere 
 async function attachOnPhone(page: Parameters<typeof open>[0], buffer: Buffer, name: string) {
   await open(page);
   await bar(page).click();
-  await pick(page, page.getByRole('button', { name: 'Anexar print' }), {
+  await pick(page, conversation(page).getByRole('button', { name: 'Anexar print' }), {
     name,
     mimeType: 'image/jpeg',
     buffer,
@@ -117,4 +124,150 @@ test('SHOT-07 the thread shows "Print anexado", the thumbnail and the note; the 
   expect(page.url()).toBe(url);
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(thread.getByText('Qual o nome do paciente?')).toBeVisible();
+});
+
+const PASTED = 'Oi doutora! Consegue me encaixar na quinta à tarde? Umas 15h.';
+
+/** A fake chat print, 1080 × 2400, as a phone takes it. */
+const chatPrint = async (page: Parameters<typeof open>[0], name = 'print-conversa.jpg') => ({
+  name,
+  mimeType: 'image/jpeg',
+  buffer: await photoWithExif(page, 1_080, 2_400),
+});
+
+test('SHOT-08 the image button on the bar of Hoje and Semana opens the picker and the attach sheet', async ({
+  page,
+}) => {
+  phoneOnly();
+  await assistantMonday(page);
+  await stubTurns(page, 'nothing');
+  for (const path of ['/', '/semana']) {
+    await open(page, path);
+    const button = page.locator('.assist-bar').getByRole('button', { name: 'Anexar print' });
+    await expect(button).toBeVisible();
+    await pick(page, button, await chatPrint(page));
+    const sheet = conversation(page);
+    await expect(sheet.getByRole('img', { name: 'Print anexado' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Ler print' })).toBeEnabled();
+    await sheet.getByRole('button', { name: 'Fechar' }).click();
+    await expect(sheet).toHaveCount(0);
+  }
+});
+
+test('SHOT-08 "Anexar print" in the open box opens the picker', async ({ page }) => {
+  phoneOnly();
+  await assistantMonday(page);
+  await stubTurns(page, 'nothing');
+  await open(page);
+  await bar(page).click();
+  const chooser = page.waitForEvent('filechooser');
+  await conversation(page).getByRole('button', { name: 'Anexar print' }).click();
+  const opened = await chooser;
+  expect(opened.isMultiple()).toBe(false);
+  expect(await opened.element().getAttribute('accept')).toBe('image/*');
+});
+
+test('SHOT-13 "Remover" drops the print and shows the open box, keeping the note', async ({
+  page,
+}) => {
+  phoneOnly();
+  await assistantMonday(page);
+  const turns = await stubTurns(page, { question: 'patientName' });
+  await attachOnPhone(page, (await chatPrint(page)).buffer, 'print-conversa.jpg');
+  const sheet = conversation(page);
+  await sheet.getByLabel('Quer acrescentar algo? (opcional)').fill('é para a filha dela');
+
+  await sheet.getByRole('button', { name: 'Remover' }).click();
+
+  await expect(sheet.getByRole('img', { name: 'Print anexado' })).toHaveCount(0);
+  const box = sheet.getByLabel('O que você quer agendar, mudar ou cancelar?');
+  await expect(box).toHaveValue('é para a filha dela');
+  await expect(sheet.getByRole('button', { name: 'Anexar print' })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect.poll(() => turns.requests.length).toBe(1);
+  expect(turns.requests[0]?.message).toEqual({ text: 'é para a filha dela' });
+});
+
+test('SHOT-24 "Print" beside a pasted message attaches a print, the pasted text as its note', async ({
+  page,
+}) => {
+  phoneOnly();
+  await assistantMonday(page);
+  const turns = await stubTurns(page, { question: 'patientName' });
+  await open(page);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate((value) => navigator.clipboard.writeText(value), PASTED);
+  await bar(page).click();
+  const sheet = conversation(page);
+  await sheet.getByRole('button', { name: 'Colar mensagem' }).click();
+
+  await pick(
+    page,
+    sheet.getByRole('button', { name: 'Print', exact: true }),
+    await chatPrint(page),
+  );
+
+  await expect(sheet.getByRole('img', { name: 'Print anexado' })).toBeVisible();
+  await expect(sheet.getByLabel('Quer acrescentar algo? (opcional)')).toHaveValue(PASTED);
+  await sheet.getByRole('button', { name: 'Ler print' }).click();
+  await expect.poll(() => turns.requests.length).toBe(1);
+  expect(turns.requests[0]?.message).toMatchObject({ text: PASTED });
+  expect(Object.keys(turns.requests[0]?.message ?? {}).sort()).toEqual(['image', 'text']);
+});
+
+test("SHOT-15 under a question the reply box's image button attaches a print sent with the reply", async ({
+  page,
+}) => {
+  phoneOnly();
+  await assistantMonday(page);
+  const turns = await stubTurns(page, { question: 'patientName' });
+  await open(page);
+  await bar(page).click();
+  const sheet = conversation(page);
+  await sheet
+    .getByLabel('O que você quer agendar, mudar ou cancelar?')
+    .fill('marcar quinta às 15h');
+  await sheet.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect(sheet.getByText('Qual o nome do paciente?')).toBeVisible();
+
+  const button = sheet.locator('.reply').getByRole('button', { name: 'Anexar print' });
+  await pick(page, button, await chatPrint(page, 'outro-print.jpg'));
+  await expect(sheet.locator('.reply').getByText('outro-print.jpg')).toBeVisible();
+  await replyBox(page).fill('é ela');
+  await replySend(page).click();
+
+  await expect.poll(() => turns.requests.length).toBe(2);
+  const second = turns.requests[1];
+  expect(second?.transcript).toHaveLength(2);
+  expect(second?.message).toMatchObject({ text: 'é ela' });
+  expect(Object.keys(second?.message ?? {}).sort()).toEqual(['image', 'text']);
+  await expect(sheet.locator('.thread').getByRole('img', { name: 'Print anexado' })).toHaveCount(1);
+});
+
+test('SHOT-09 once the conversation holds 2 prints no control attaches another', async ({
+  page,
+}) => {
+  phoneOnly();
+  await assistantMonday(page);
+  const turns = await stubTurns(page, { question: 'patientName' });
+  await attachOnPhone(page, (await chatPrint(page)).buffer, 'print-conversa.jpg');
+  const sheet = conversation(page);
+  await sheet.getByRole('button', { name: 'Ler print' }).click();
+  await expect(sheet.getByText('Qual o nome do paciente?')).toBeVisible();
+
+  // One print held: the reply box still offers a second.
+  const replyImage = sheet.locator('.reply').getByRole('button', { name: 'Anexar print' });
+  await pick(page, replyImage, await chatPrint(page, 'segundo.jpg'));
+  await expect(sheet.locator('.reply').getByText('segundo.jpg')).toBeVisible();
+  await replySend(page).click();
+  await expect.poll(() => turns.requests.length).toBe(2);
+  await expect(sheet.locator('.thread').getByRole('img', { name: 'Print anexado' })).toHaveCount(2);
+
+  // Two held: no control in the sheet or on the bar attaches a third.
+  await expect(sheet.getByRole('button', { name: /print/i })).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Fechar' }).click();
+  // Closing ends the conversation; a conversation kept open never shows the bar's button.
+  await expect(
+    page.locator('.assist-bar').getByRole('button', { name: 'Anexar print' }),
+  ).toBeVisible();
 });

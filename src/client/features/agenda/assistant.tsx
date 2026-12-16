@@ -8,7 +8,11 @@ import {
 } from 'react';
 import { Link, useLocation } from 'react-router';
 import './assistant.css';
-import type { AppointmentChoice } from '../../../shared/assistant.js';
+import {
+  type AppointmentChoice,
+  SCREENSHOTS_MAX,
+  screenshotsIn,
+} from '../../../shared/assistant.js';
 import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
 import { type Conversation, type Shown, useAssistant } from '../../common/assistant.js';
 import {
@@ -85,21 +89,38 @@ function useEscape(onEscape: () => void) {
 export function PhoneAssistantBar() {
   const assistant = useAssistant();
   const location = useLocation();
+  const picker = useImagePicker(() => {
+    assistant.show();
+  });
   return (
     <div className="assist-bar">
-      <button
-        type="button"
-        className="assist-bar__open"
-        onClick={() => {
-          assistant.show();
-        }}
-      >
-        <AssistantMark />
-        <span className="assist-bar__text">
-          <span className="assist-bar__title">Peça ao assistente</span>
-          <span className="assist-bar__hint">Escreva ou cole do WhatsApp</span>
-        </span>
-      </button>
+      <div className="assist-bar__pill">
+        <button
+          type="button"
+          className="assist-bar__open"
+          onClick={() => {
+            assistant.show();
+          }}
+        >
+          <AssistantMark />
+          <span className="assist-bar__text">
+            <span className="assist-bar__title">Peça ao assistente</span>
+            <span className="assist-bar__hint">Escreva ou cole do WhatsApp</span>
+          </span>
+        </button>
+        {/* A new request only: with a conversation on hand, the bar opens it (SHOT-09). */}
+        {assistant.conversation === null ? (
+          <button
+            type="button"
+            className="assist-bar__image"
+            aria-label="Anexar print"
+            onClick={picker.open}
+          >
+            <ImageMark size={24} />
+          </button>
+        ) : null}
+        {picker.element}
+      </div>
       <Link
         className="assist-bar__plus"
         to="/agendar"
@@ -130,7 +151,7 @@ function Head({ onClose }: { onClose: () => void }) {
  * A hidden file input for images, and what opens it: the picker on the phone, the file dialog on
  * the desktop. A picked image goes to `assistant.attach`.
  */
-function useImagePicker() {
+function useImagePicker(afterPick?: () => void) {
   const assistant = useAssistant();
   const input = useRef<HTMLInputElement>(null);
   const element = (
@@ -145,6 +166,7 @@ function useImagePicker() {
         event.target.value = '';
         if (file !== undefined) {
           assistant.attach(file, file.name);
+          afterPick?.();
         }
       }}
     />
@@ -330,9 +352,21 @@ function Compose() {
         {picker.element}
       </div>
       <div className="assist__foot">
-        <button type="submit" className="assist__send" disabled={!check.ok}>
-          Enviar
-        </button>
+        {box.pasted ? (
+          <div className="assist__foot-row">
+            <button type="button" className="assist__print" onClick={picker.open}>
+              <ImageMark />
+              Print
+            </button>
+            <button type="submit" className="assist__send" disabled={!check.ok}>
+              Enviar
+            </button>
+          </div>
+        ) : (
+          <button type="submit" className="assist__send" disabled={!check.ok}>
+            Enviar
+          </button>
+        )}
         {box.pasted ? null : (
           <p className="assist__note">O assistente preenche a consulta. Nada é salvo sem você.</p>
         )}
@@ -399,7 +433,11 @@ function Line({
         <Mine>{shown.text}</Mine>
       );
     case 'reply':
-      return <Mine>{shown.text}</Mine>;
+      return shown.preview === undefined ? (
+        <Mine>{shown.text}</Mine>
+      ) : (
+        <PrintLine preview={shown.preview} note={shown.text} />
+      );
     case 'choice':
       return (
         <Mine>
@@ -620,19 +658,57 @@ function ReplyBox({
 }) {
   const assistant = useAssistant();
   const [text, setText] = useState('');
+  const picker = useImagePicker();
   const check = sendable(text);
+  const { conversation, pending } = assistant;
+  const attached = typeof pending === 'object' && pending !== null ? pending : null;
+  const held = conversation === null ? 0 : screenshotsIn(conversation.transcript);
+  // A conversation holds at most 2 screenshots (SHOT-09); one attached here counts.
+  const canAttach = pending === null && held < SCREENSHOTS_MAX;
+  const ready = attached !== null ? text.trim() === '' || check.ok : check.ok;
   return (
     <form
       className="reply"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!reading && check.ok) {
-          assistant.reply(text);
+        if (!reading && ready && pending !== 'reading') {
+          assistant.reply(text, attached ?? undefined);
           setText('');
         }
       }}
     >
+      {pending === null || pending === 'unreadable' ? null : (
+        <div className="reply__attached">
+          {attached === null ? (
+            <span className="reply__thumb" aria-hidden="true" />
+          ) : (
+            <img className="reply__thumb" src={attached.previewUrl} alt="Print anexado" />
+          )}
+          <span className="reply__name">{attached?.name ?? 'Abrindo o print…'}</span>
+          <button
+            type="button"
+            className="reply__remove"
+            aria-label="Remover print"
+            onClick={() => {
+              assistant.clearPending();
+            }}
+          >
+            <CloseMark />
+          </button>
+        </div>
+      )}
       <div className="reply__row">
+        {canAttach ? (
+          <button
+            type="button"
+            className="reply__image"
+            aria-label="Anexar print"
+            onClick={picker.open}
+          >
+            <ImageMark size={24} />
+          </button>
+        ) : null}
+        {picker.element}
         <label htmlFor="resposta" className="visually-hidden">
           Sua resposta
         </label>
@@ -651,7 +727,7 @@ function ReplyBox({
           type="submit"
           className="reply__send"
           aria-label="Enviar resposta"
-          disabled={reading}
+          disabled={reading || pending === 'reading'}
         >
           <ArrowMark />
         </button>

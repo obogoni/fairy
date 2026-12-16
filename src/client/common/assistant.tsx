@@ -80,7 +80,8 @@ export interface Assistant {
   clearPending: () => void;
   /** With `attachment`, the message is the screenshot and `text`, when not blank, its note. */
   start: (text: string, pasted: boolean, attachment?: Attachment) => void;
-  reply: (text: string) => void;
+  /** With `attachment`, the answer is the screenshot and `text`, when not blank, its note. */
+  reply: (text: string, attachment?: Attachment) => void;
   choose: (value: string) => void;
   retry: () => void;
   /** "×" or Escape: the conversation ends and a turn still reading is abandoned. */
@@ -352,8 +353,16 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
         setOpen(true);
         void run(turn);
       },
-      reply: (text) => {
-        send({ kind: 'reply', text }, { text });
+      reply: (text, attachment) => {
+        if (attachment === undefined) {
+          send({ kind: 'reply', text }, { text });
+          return;
+        }
+        setPending(null, true);
+        send(
+          { kind: 'reply', text, preview: attachment.previewUrl },
+          { image: attachment.screenshot, ...(text.trim() === '' ? {} : { text }) },
+        );
       },
       choose: (value) => {
         const question = current.current?.shown.at(-1);

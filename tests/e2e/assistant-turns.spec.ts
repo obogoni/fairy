@@ -442,7 +442,7 @@ test('the conversation is announced and works with the keyboard', async ({ page 
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     // "Anexar print" (FRY-44) sits between "Colar mensagem" and "Enviar".
-    await expect(page.getByRole('button', { name: 'Anexar print' })).toBeFocused();
+    await expect(conversation(page).getByRole('button', { name: 'Anexar print' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Enviar', exact: true })).toBeFocused();
   }

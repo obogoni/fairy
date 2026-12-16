@@ -36,8 +36,8 @@ test('the phone bar and its plus on Hoje and Semana', async ({ page }) => {
     await expect(bar(page)).toContainText('Peça ao assistente');
     await expect(bar(page)).toContainText('Escreva ou cole do WhatsApp');
     await expect(bar(page).locator('.assistant-mark')).toBeVisible();
-    // No image control until Screenshots (AD-033), and no floating "Agendar" any more.
-    await expect(page.getByRole('button', { name: /print|imagem/i })).toHaveCount(0);
+    // The bar's image button (FRY-44 ends AD-033), and no floating "Agendar" any more.
+    await expect(page.getByRole('button', { name: /print|imagem/i })).toHaveCount(1);
     await expect(page.locator('.fab')).toHaveCount(0);
 
     const plus = page.getByRole('link', { name: 'Agendar', exact: true });
@@ -162,7 +162,8 @@ test("Colar mensagem pastes the clipboard's text and marks it", async ({ page })
       exact: true,
     }),
   ).toBeVisible();
-  await expect(sheet.getByText('Print', { exact: true })).toHaveCount(0);
+  // "Print" beside a pasted message (FRY-44 ends AD-033), as capture 04 draws it.
+  await expect(sheet.getByText('Print', { exact: true })).toHaveCount(1);
   await expect(enviar(page)).toBeEnabled();
 
   await enviar(page).click();
