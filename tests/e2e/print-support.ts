@@ -10,7 +10,7 @@ export const EXIF_MARKER = 'GPS-FAKE-23.5505S-46.6333W';
  */
 export async function photoWithExif(page: Page, width = 3_000, height = 4_000): Promise<Buffer> {
   const dataUrl = await page.evaluate(
-    ([w, h]) => {
+    ({ w, h }) => {
       const canvas = document.createElement('canvas');
       canvas.width = w;
       canvas.height = h;
@@ -28,7 +28,7 @@ export async function photoWithExif(page: Page, width = 3_000, height = 4_000): 
       context.fillRect(w / 20, h / 8, w / 2, h / 16);
       return canvas.toDataURL('image/jpeg', 0.9);
     },
-    [width, height],
+    { w: width, h: height },
   );
   const jpeg = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
   // APP1 "Exif": a little-endian TIFF header with an empty first directory, then the marker.

@@ -41,6 +41,20 @@ export const changeTags = ['move', 'cancel', 'choose-appointment'] as const;
 
 export type ChangeTag = (typeof changeTags)[number];
 
+/** The situations of Screenshots (FRY-44, SHOT-23); each screenshot case names the one it covers. */
+export const screenshotTags = [
+  'header-name',
+  'no-header-name',
+  'not-a-chat',
+  'with-note',
+  'note-names-patient',
+  'screenshot-move',
+  'screenshot-cancel',
+  'group-chat',
+] as const;
+
+export type ScreenshotTag = (typeof screenshotTags)[number];
+
 /** What a turn must answer: a proposal is compared field by field, a question by its field. */
 export type Expected =
   | { type: 'proposal'; proposal: BookingProposal }
@@ -60,7 +74,7 @@ export interface EvalTurn {
 
 export interface EvalCase {
   id: string;
-  tags: readonly (EvalTag | ChangeTag)[];
+  tags: readonly (EvalTag | ChangeTag | ScreenshotTag)[];
   /** The clock's instant, ISO 8601 in UTC: today is read from it in `timeZone`. */
   now: string;
   timeZone: string;
@@ -861,3 +875,6 @@ export const changeCases: readonly EvalCase[] = [
 
 /** Every case the eval runs: the booking set, then Move and cancel's. */
 export const allEvalCases: readonly EvalCase[] = [...evalCases, ...changeCases];
+
+/** What the screenshot cases build on (`screenshot-cases.ts`). */
+export { AGENDA, ask, BELA_VISTA, book, cancelled, CENTRO, MARCOS, moved, TERESA, THURSDAY };
