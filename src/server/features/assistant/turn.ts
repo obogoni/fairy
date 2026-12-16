@@ -157,7 +157,9 @@ function fromTheirWords(
     return raw;
   }
   const entries = [...transcript, { role: 'dentist' as const, ...message }];
-  const texts = entries.flatMap((entry) => ('text' in entry ? [entry.text] : []));
+  const texts = entries.flatMap((entry) =>
+    'text' in entry && entry.text !== undefined ? [entry.text] : [],
+  );
   const choices = entries.flatMap((entry) => ('choice' in entry ? [entry.choice] : []));
   let read: RawOutcome = raw;
   if (raw.localDate != null && choices.includes(raw.localDate)) {

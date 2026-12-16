@@ -5,10 +5,15 @@ import { join } from 'node:path';
 import type Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
 import { bookingDurations, normalisePhone } from '../../../../shared/appointment.js';
-import type { BookingProposal } from '../../../../shared/assistant.js';
+import type { AssistantMessage, BookingProposal } from '../../../../shared/assistant.js';
 import { FakeProvider, toolReply } from '../../../test-support/fake-assistant-provider.js';
 import { type EvalCase, evalCases, evalTags, type Expected } from './cases.js';
 import { evalMain, matches, runCase, runEval } from './run-eval.js';
+
+/** What a turn says: its typed text, or the choice it taps. */
+function saidIn(message: AssistantMessage): string {
+  return 'choice' in message ? message.choice : (message.text ?? '');
+}
 
 const FAKE_PHONE = /^119000000\d\d$/;
 
@@ -153,13 +158,13 @@ describe('assistant eval set', () => {
       expect(evalCase.workplaces.length, where).toBeGreaterThan(0);
       expect(evalCase.turns.length, where).toBeGreaterThan(0);
       for (const turn of evalCase.turns) {
-        const said = 'text' in turn.message ? turn.message.text : turn.message.choice;
+        const said = saidIn(turn.message);
         expect(said.trim().length, where).toBeGreaterThan(0);
         expect(['proposal', 'question', 'nothing', 'no-proposal'], where).toContain(
           turn.expect.type,
         );
-        if ('text' in turn.message) {
-          phones.push(...phonesIn(turn.message.text));
+        if (!('choice' in turn.message)) {
+          phones.push(...phonesIn(saidIn(turn.message)));
         }
         if (turn.expect.type === 'proposal') {
           const proposal: BookingProposal = turn.expect.proposal;
@@ -245,7 +250,7 @@ describe('assistant eval set', () => {
     }
     const words = (tag: string, pattern: RegExp) =>
       tagged(tag).some((evalCase) =>
-        evalCase.turns.some((turn) => 'text' in turn.message && pattern.test(turn.message.text)),
+        evalCase.turns.some((turn) => pattern.test(saidIn(turn.message))),
       );
     expect(words('hoje', /\bhoje\b/i)).toBe(true);
     expect(words('amanha', /\bamanhã(?!\p{L})/iu)).toBe(true);
@@ -310,7 +315,7 @@ describe('assistant eval run', () => {
           expect(system, evalCase.id).toContain(`- ${place.id}: ${place.name}`);
         }
         const messages = JSON.stringify(sent?.messages);
-        const said = 'text' in turn.message ? turn.message.text : turn.message.choice;
+        const said = saidIn(turn.message);
         // Compared without tag brackets: a `</message>` in the text goes neutralised.
         const bare = (value: string) => value.replace(/[<‹]/g, '');
         expect(bare(JSON.stringify(sent?.messages.at(-1))), evalCase.id).toContain(

@@ -74,8 +74,9 @@ test('the bar opens the empty box', async ({ page }) => {
   await expect(
     sheet.getByText('O assistente preenche a consulta. Nada é salvo sem você.', { exact: true }),
   ).toBeVisible();
-  await expect(sheet.getByText('Anexar print')).toHaveCount(0);
-  await expect(sheet.getByRole('button', { name: /print|imagem/i })).toHaveCount(0);
+  // Screenshots (FRY-44) ends AD-033: "Anexar print" is in the box, as capture 03 draws it.
+  await expect(sheet.getByText('Anexar print')).toHaveCount(1);
+  await expect(sheet.getByRole('button', { name: /print|imagem/i })).toHaveCount(1);
 
   await sheet.getByRole('button', { name: 'Fechar' }).click();
   await expect(sheet).toHaveCount(0);

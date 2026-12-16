@@ -222,6 +222,9 @@ function facts(context: TurnContext): string {
   ].join('\n');
 }
 
+/** The text beside a screenshot sent with no note, so the turn still holds a `<message>`. */
+const SCREENSHOT_ONLY = '(screenshot only)';
+
 /** The text as data: a `<message>` or `</message>` it holds cannot open or close the tag. */
 function dentistText(text: string): string {
   const inert = text.replace(/<(\s*\/?\s*message)/gi, '‹$1');
@@ -251,6 +254,18 @@ export function buildRequest(
       messages.push({
         role: 'user',
         content: `The dentist chose ${entry.choice} for ${asked ?? 'the question'}.`,
+      });
+    } else if ('image' in entry) {
+      // The image first, then the note (SHOT-18): a screenshot goes inline, never by URL or file.
+      messages.push({
+        role: 'user',
+        content: [
+          {
+            type: 'image',
+            source: { type: 'base64', media_type: entry.image.mediaType, data: entry.image.data },
+          },
+          { type: 'text', text: dentistText(entry.text ?? SCREENSHOT_ONLY) },
+        ],
       });
     } else {
       messages.push({ role: 'user', content: dentistText(entry.text) });

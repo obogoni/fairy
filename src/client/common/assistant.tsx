@@ -22,11 +22,13 @@ import { appointmentPath, editPath } from './paths.js';
 import { signedOut } from './session.js';
 import { questionText, tappedLabel } from './assistant-rules.js';
 import { sendTurn } from './assistant-turn.js';
+import { type Attachment, reduceImage } from './screenshot.js';
 
 /** One line of the conversation as the dentist sees it. */
 export type Shown =
-  | { kind: 'request'; text: string; pasted: boolean }
-  | { kind: 'reply'; text: string }
+  /** `preview`: the thumbnail of a screenshot sent with it (SHOT-07). */
+  | { kind: 'request'; text: string; pasted: boolean; preview?: string }
+  | { kind: 'reply'; text: string; preview?: string }
   | {
       kind: 'choice';
       field: AssistantField;
@@ -65,8 +67,19 @@ export interface Assistant {
   handoff: AssistantProposal | null;
   /** Grows when the desktop bar should take focus ("Fazer outro pedido"). */
   focusBar: number;
+  /**
+   * The image an image control picked, not sent yet: being reduced, ready, or one the browser
+   * could not read (SHOT-29). Every control attaches through `attach`, and the box on screen
+   * shows it.
+   */
+  pending: Attachment | 'reading' | 'unreadable' | null;
   show: () => void;
-  start: (text: string, pasted: boolean) => void;
+  /** Reduces an image the dentist picked, pasted or dropped, and holds it as `pending`. */
+  attach: (file: Blob, name?: string) => void;
+  /** "Remover" or "×": the pending image goes. */
+  clearPending: () => void;
+  /** With `attachment`, the message is the screenshot and `text`, when not blank, its note. */
+  start: (text: string, pasted: boolean, attachment?: Attachment) => void;
   reply: (text: string) => void;
   choose: (value: string) => void;
   retry: () => void;
@@ -127,6 +140,9 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [handoff, setHandoff] = useState<AssistantProposal | null>(null);
   const [focusBar, setFocusBar] = useState(0);
+  const [pending, setPendingState] = useState<Assistant['pending']>(null);
+  const pendingRef = useRef<Assistant['pending']>(null);
+  const attachId = useRef(0);
   const [announcement, setAnnouncement] = useState('');
   const here = useRef('/');
   const current = useRef<Conversation | null>(null);
@@ -140,6 +156,16 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
       here.current = `${location.pathname}${location.search}`;
     }
   }, [location.pathname, location.search]);
+
+  /** Sets the pending image; one replaced or dropped before it was sent frees its preview. */
+  const setPending = useCallback((next: Assistant['pending'], sent = false) => {
+    const before = pendingRef.current;
+    if (!sent && typeof before === 'object' && before !== null && before !== next) {
+      URL.revokeObjectURL(before.previewUrl);
+    }
+    pendingRef.current = next;
+    setPendingState(next);
+  }, []);
 
   const update = useCallback((next: Conversation | null) => {
     current.current = next;
@@ -263,21 +289,61 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
 
   const end = useCallback(() => {
     abandon();
+    // The thumbnails go with the conversation: nothing of a screenshot outlives it (D2).
+    for (const line of current.current?.shown ?? []) {
+      if ((line.kind === 'request' || line.kind === 'reply') && line.preview !== undefined) {
+        URL.revokeObjectURL(line.preview);
+      }
+    }
+    attachId.current += 1;
+    setPending(null);
     update(null);
     setOpen(false);
-  }, [abandon, update]);
+  }, [abandon, setPending, update]);
 
   // The actions read the conversation through a ref, so they are made once and every screen
   // that only calls them is not drawn again when the conversation changes.
-  const actions = useMemo<Omit<Assistant, 'conversation' | 'open' | 'handoff' | 'focusBar'>>(
+  const actions = useMemo<
+    Omit<Assistant, 'conversation' | 'open' | 'handoff' | 'focusBar' | 'pending'>
+  >(
     () => ({
       show: () => {
         setOpen(true);
       },
-      start: (text, pasted) => {
-        const turn: AssistantTurnRequest = { transcript: [], message: { text } };
+      attach: (file, name) => {
+        attachId.current += 1;
+        const id = attachId.current;
+        setPending('reading');
+        void reduceImage(file, name).then((result) => {
+          if (id === attachId.current) {
+            setPending(result);
+          } else if (result !== 'unreadable') {
+            URL.revokeObjectURL(result.previewUrl);
+          }
+        });
+      },
+      clearPending: () => {
+        attachId.current += 1;
+        setPending(null);
+      },
+      start: (text, pasted, attachment) => {
+        const note = text.trim() === '' ? {} : { text };
+        const turn: AssistantTurnRequest = {
+          transcript: [],
+          message: attachment === undefined ? { text } : { image: attachment.screenshot, ...note },
+        };
+        if (attachment !== undefined) {
+          setPending(null, true);
+        }
         update({
-          shown: [{ kind: 'request', text, pasted }],
+          shown: [
+            {
+              kind: 'request',
+              text,
+              pasted,
+              ...(attachment === undefined ? {} : { preview: attachment.previewUrl }),
+            },
+          ],
           transcript: [],
           phase: 'reading',
           turn,
@@ -382,12 +448,12 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
         void navigate(origin);
       },
     }),
-    [end, navigate, run, send, toBooking, toProposal, update],
+    [end, navigate, run, send, setPending, toBooking, toProposal, update],
   );
 
   const assistant = useMemo<Assistant>(
-    () => ({ conversation, open, handoff, focusBar, ...actions }),
-    [actions, conversation, focusBar, handoff, open],
+    () => ({ conversation, open, handoff, focusBar, pending, ...actions }),
+    [actions, conversation, focusBar, handoff, open, pending],
   );
 
   return (

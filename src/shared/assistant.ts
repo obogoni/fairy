@@ -21,6 +21,40 @@ export const TEXT_MAX = 4_000;
 /** The most choices a question offers: the screens draw short lists of taps. */
 export const CHOICES_MAX = 6;
 
+/** The most bytes a screenshot holds once decoded: the browser reduces every image under it. */
+export const SCREENSHOT_BYTES_MAX = 2_000_000;
+
+/** The most screenshots a conversation holds, transcript and message together (SHOT-16). */
+export const SCREENSHOTS_MAX = 2;
+
+/** Base64's alphabet with its padding, in whole groups of four. */
+const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+
+/** How many bytes a base64 text decodes to. */
+function decodedBytes(data: string): number {
+  const padding = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0;
+  return (data.length / 4) * 3 - padding;
+}
+
+/**
+ * A screenshot as the browser sends it: a JPEG (its base64 starts with `/9j/`, the bytes
+ * `FF D8 FF`), under `SCREENSHOT_BYTES_MAX` once decoded (SHOT-17).
+ */
+export const screenshotSchema = z.strictObject({
+  mediaType: z.literal('image/jpeg'),
+  data: z
+    .string()
+    .check(
+      z.refine(
+        (data) =>
+          data.startsWith('/9j/') && BASE64.test(data) && decodedBytes(data) < SCREENSHOT_BYTES_MAX,
+        { error: `a base64 JPEG under ${String(SCREENSHOT_BYTES_MAX)} bytes` },
+      ),
+    ),
+});
+
+export type Screenshot = z.infer<typeof screenshotSchema>;
+
 /** A form value: a workplace id, `YYYY-MM-DD`, `HH:MM` or minutes as text. */
 const choiceSchema = z.string().check(z.minLength(1), z.maxLength(64));
 
@@ -44,6 +78,12 @@ export type AssistantQuestion = z.infer<typeof assistantQuestionSchema>;
 
 const dentistTextSchema = z.strictObject({ role: z.literal('dentist'), text: textSchema });
 const dentistChoiceSchema = z.strictObject({ role: z.literal('dentist'), choice: choiceSchema });
+/** A screenshot the dentist attached, with the note they wrote beside it, if any. */
+const dentistImageSchema = z.strictObject({
+  role: z.literal('dentist'),
+  image: screenshotSchema,
+  text: z.optional(textSchema),
+});
 const assistantEntrySchema = z.strictObject({
   role: z.literal('assistant'),
   question: assistantQuestionSchema,
@@ -53,18 +93,32 @@ const assistantEntrySchema = z.strictObject({
 export const transcriptEntrySchema = z.union([
   dentistTextSchema,
   dentistChoiceSchema,
+  dentistImageSchema,
   assistantEntrySchema,
 ]);
 
 export type TranscriptEntry = z.infer<typeof transcriptEntrySchema>;
 
-/** What the dentist sends in this turn: typed text, or a choice tapped from the last question. */
+/**
+ * What the dentist sends in this turn: typed text, a choice tapped from the last question, or a
+ * screenshot with an optional note.
+ */
 export const assistantMessageSchema = z.union([
   z.strictObject({ text: textSchema }),
   z.strictObject({ choice: choiceSchema }),
+  z.strictObject({ image: screenshotSchema, text: z.optional(textSchema) }),
 ]);
 
 export type AssistantMessage = z.infer<typeof assistantMessageSchema>;
+
+/** The screenshots a conversation holds: its transcript, and the message about to go. */
+export function screenshotsIn(
+  transcript: readonly TranscriptEntry[],
+  message?: AssistantMessage,
+): number {
+  const entries = message === undefined ? transcript : [...transcript, message];
+  return entries.filter((entry) => 'image' in entry).length;
+}
 
 /** True when `choice` is one of the choices of the question in `entry`. */
 function answers(entry: TranscriptEntry | undefined, choice: string): boolean {
@@ -92,6 +146,14 @@ export const assistantTurnRequestSchema = z
           });
         }
       });
+      if (screenshotsIn(body.transcript, body.message) > SCREENSHOTS_MAX) {
+        context.issues.push({
+          code: 'custom',
+          message: `At most ${String(SCREENSHOTS_MAX)} screenshots in a conversation`,
+          input: body.message,
+          path: 'image' in body.message ? ['message', 'image'] : ['transcript'],
+        });
+      }
       if ('choice' in body.message && !answers(body.transcript.at(-1), body.message.choice)) {
         context.issues.push({
           code: 'custom',

@@ -231,6 +231,108 @@
   cursor: pointer;
 }
 
+.assist__softs {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 8px;
+}
+
+.assist__softs .assist__soft {
+  padding: 0 20px;
+}
+
+/* A print attached on the phone (capture 14). */
+.print-card {
+  display: flex;
+  gap: 16px;
+  padding: 12px;
+  border-radius: 24px;
+  border: 1.5px solid #ece6ff;
+  background: #ffffff;
+}
+
+.print-card__thumb {
+  flex-shrink: 0;
+  width: 92px;
+  height: 162px;
+  border-radius: 10px;
+  border: 1.5px solid #ece6ff;
+  background: #f2f1f6;
+  object-fit: cover;
+  object-position: top;
+}
+
+.print-card__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.print-card__name {
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.print-card__help {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.print-card__remove {
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--danger);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.assist__note-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.assist__optional {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.assist__note-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 24px;
+  border: 1.5px solid #e0dbf5;
+  background: #ffffff;
+  font-family: Nunito, sans-serif;
+  font-size: 16px;
+  color: var(--indigo);
+  outline: none;
+}
+
+.assist__note-input:focus {
+  border: 2px solid var(--lilac);
+}
+
+/* A print in the conversation, on the dentist's side (SHOT-07). */
+.thread__print {
+  width: 120px;
+  max-height: 212px;
+  border-radius: 12px;
+  border: 1.5px solid #ece6ff;
+  object-fit: cover;
+  object-position: top;
+}
+
 .assist__foot {
   flex-shrink: 0;
   display: flex;
