@@ -13,6 +13,9 @@ import { desktopOnly, expect, isDesktop, phoneOnly, test } from './support.js';
 
 const HELP =
   'Dá para marcar, remarcar ou cancelar. Escreva do seu jeito, ou cole a mensagem do paciente.';
+/** The desktop's help line, with the print by Ctrl+V (capture 21). */
+const HELP_DESKTOP =
+  'Dá para marcar, remarcar ou cancelar. Escreva do seu jeito, ou cole a mensagem do paciente ou um print com Ctrl+V.';
 const PASTED =
   'Oi doutora! Consegue me encaixar na quinta à tarde? Umas 15h. É a revisão do aparelho';
 const WRITTEN = 'Marcar Pedro Martins quinta às 15h';
@@ -94,7 +97,8 @@ test('the desktop bar under the header shows its help line on focus', async ({ p
     'Peça ao assistente. Ex.: marcar Pedro na quinta às 15h no Odonto Centro',
   );
   await expect(enviar(page)).toBeVisible();
-  await expect(page.getByRole('button', { name: /print|imagem/i })).toHaveCount(0);
+  // The bar's image button (FRY-44 ends AD-033), as capture 21 draws it.
+  await expect(page.getByRole('button', { name: /print|imagem/i })).toHaveCount(1);
   // Under the header, above today and the week.
   const header = await page.locator('.topbar').boundingBox();
   const field = await box.boundingBox();
@@ -102,17 +106,18 @@ test('the desktop bar under the header shows its help line on focus', async ({ p
   expect(field?.y).toBeGreaterThan((header?.y ?? 0) + (header?.height ?? 0));
   expect((field?.y ?? 0) + (field?.height ?? 0)).toBeLessThan(todayPanel?.y ?? 0);
 
-  await expect(page.getByText(HELP, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(HELP_DESKTOP, { exact: true })).toHaveCount(0);
   await box.focus();
-  await expect(page.getByText(HELP, { exact: true })).toBeVisible();
-  await expect(page.getByText(/Ctrl\+V/)).toHaveCount(0);
+  await expect(page.getByText(HELP_DESKTOP, { exact: true })).toBeVisible();
+  // The help line names Ctrl+V for a print (FRY-44 ends AD-033).
+  await expect(page.getByText(/Ctrl\+V/)).toHaveCount(1);
   // Only while the bar is empty (AD-037).
   await box.fill('Marcar');
-  await expect(page.getByText(HELP, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(HELP_DESKTOP, { exact: true })).toHaveCount(0);
   await box.fill('');
-  await expect(page.getByText(HELP, { exact: true })).toBeVisible();
+  await expect(page.getByText(HELP_DESKTOP, { exact: true })).toBeVisible();
   await page.getByRole('complementary', { name: 'Hoje' }).click({ position: { x: 5, y: 5 } });
-  await expect(page.getByText(HELP, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(HELP_DESKTOP, { exact: true })).toHaveCount(0);
 });
 
 test('Enviar is enabled for 1 to 4,000 characters', async ({ page }) => {

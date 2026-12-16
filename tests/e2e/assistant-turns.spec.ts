@@ -433,6 +433,11 @@ test('the conversation is announced and works with the keyboard', async ({ page 
     await requestBox(page).focus();
     await page.keyboard.type(WRITTEN);
     await page.keyboard.press('Tab');
+    // The bar's image button (FRY-44) sits between the box and "Enviar".
+    await expect(
+      page.locator('.desk-assist').getByRole('button', { name: 'Anexar print' }),
+    ).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Enviar', exact: true })).toBeFocused();
   } else {
     await bar(page).focus();

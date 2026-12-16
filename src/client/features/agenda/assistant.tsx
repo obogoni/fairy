@@ -37,6 +37,9 @@ type Workplaces = ReadonlyMap<string, Workplace>;
 
 const HELP =
   'Dá para marcar, remarcar ou cancelar. Escreva do seu jeito, ou cole a mensagem do paciente.';
+/** The desktop's help line: there a print also comes by Ctrl+V (capture 21, SHOT-25). */
+const HELP_DESKTOP =
+  'Dá para marcar, remarcar ou cancelar. Escreva do seu jeito, ou cole a mensagem do paciente ou um print com Ctrl+V.';
 const TOO_LONG = 'Mensagem longa demais. Corte um pedaço antes de enviar.';
 const EXAMPLE = 'Ex.: marcar Pedro na quinta às 15h no Odonto Centro';
 
@@ -903,8 +906,23 @@ export function DesktopAssistantBar() {
   const box = usePastedText();
   const [focused, setFocused] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  const picker = useImagePicker();
   const check = sendable(box.text);
-  const { focusBar } = assistant;
+  const { focusBar, pending, conversation } = assistant;
+  // The bar holds a print only while no conversation is open over it (capture 32).
+  const holding = conversation === null && pending !== null && pending !== 'unreadable';
+  const attached = holding && typeof pending === 'object' ? pending : null;
+  const ready = holding ? attached !== null && (box.text.trim() === '' || check.ok) : check.ok;
+
+  /** The first image among `files`: a paste carries no name of its own (SHOT-26). */
+  function attachFrom(files: FileList, named: boolean): boolean {
+    const image = Array.from(files).find((file) => file.type.startsWith('image/'));
+    if (image === undefined) {
+      return false;
+    }
+    assistant.attach(image, named ? image.name : undefined);
+    return true;
+  }
 
   // Only a "Fazer outro pedido" after this bar is drawn moves the focus to it.
   const seen = useRef(focusBar);
@@ -916,10 +934,15 @@ export function DesktopAssistantBar() {
   }, [focusBar]);
 
   function submit() {
-    if (check.ok) {
-      assistant.start(box.text, box.pasted);
-      box.clear();
+    if (!ready) {
+      return;
     }
+    if (attached !== null) {
+      assistant.start(box.text, false, attached);
+    } else {
+      assistant.start(box.text, box.pasted);
+    }
+    box.clear();
   }
 
   return (
@@ -930,8 +953,40 @@ export function DesktopAssistantBar() {
           event.preventDefault();
           submit();
         }}
+        onDragOver={(event) => {
+          if (Array.from(event.dataTransfer.items).some((item) => item.kind === 'file')) {
+            event.preventDefault();
+          }
+        }}
+        onDrop={(event) => {
+          if (event.dataTransfer.files.length > 0) {
+            event.preventDefault();
+            attachFrom(event.dataTransfer.files, true);
+          }
+        }}
       >
         <AssistantMark size={40} />
+        {holding ? (
+          <span className="desk-assist__chip">
+            {attached === null ? (
+              <span className="desk-assist__thumb" aria-hidden="true" />
+            ) : (
+              <img className="desk-assist__thumb" src={attached.previewUrl} alt="Print anexado" />
+            )}
+            <span className="desk-assist__name">{attached?.name ?? 'Abrindo o print…'}</span>
+            <button
+              type="button"
+              className="desk-assist__remove"
+              aria-label="Remover print"
+              onClick={() => {
+                assistant.clearPending();
+                field.current?.focus();
+              }}
+            >
+              <CloseMark />
+            </button>
+          </span>
+        ) : null}
         <label htmlFor="pedido-mesa" className="visually-hidden">
           Pedido ao assistente
         </label>
@@ -940,8 +995,12 @@ export function DesktopAssistantBar() {
           ref={field}
           className="desk-assist__input"
           rows={1}
-          placeholder={`Peça ao assistente. ${EXAMPLE}`}
-          aria-describedby={focused && box.text === '' ? 'pedido-mesa-dica' : undefined}
+          placeholder={
+            holding
+              ? 'O nome no topo da conversa vira o nome do paciente.'
+              : `Peça ao assistente. ${EXAMPLE}`
+          }
+          aria-describedby={focused && box.text === '' && !holding ? 'pedido-mesa-dica' : undefined}
           value={box.text}
           onFocus={() => {
             setFocused(true);
@@ -949,7 +1008,17 @@ export function DesktopAssistantBar() {
           onBlur={() => {
             setFocused(false);
           }}
-          onPaste={box.onPaste}
+          onPaste={(event) => {
+            // Ctrl+V with an image attaches it; text pastes as before (SHOT-26).
+            if (
+              event.clipboardData.files.length > 0 &&
+              attachFrom(event.clipboardData.files, false)
+            ) {
+              event.preventDefault();
+              return;
+            }
+            box.onPaste(event);
+          }}
           onChange={(event) => {
             box.set(event.target.value);
           }}
@@ -960,8 +1029,17 @@ export function DesktopAssistantBar() {
             }
           }}
         />
-        <button type="submit" className="desk-assist__send" disabled={!check.ok}>
-          Enviar
+        <button
+          type="button"
+          className="desk-assist__image"
+          aria-label="Anexar print"
+          onClick={picker.open}
+        >
+          <ImageMark size={24} />
+        </button>
+        {picker.element}
+        <button type="submit" className="desk-assist__send" disabled={!ready}>
+          {holding ? 'Ler print' : 'Enviar'}
         </button>
       </form>
       {check.tooLong ? (
@@ -969,9 +1047,9 @@ export function DesktopAssistantBar() {
           {TOO_LONG}
         </p>
       ) : null}
-      {focused && box.text === '' ? (
+      {focused && box.text === '' && !holding ? (
         <p id="pedido-mesa-dica" className="desk-assist__line">
-          {HELP}
+          {HELP_DESKTOP}
         </p>
       ) : null}
     </div>

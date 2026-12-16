@@ -7,8 +7,8 @@ import {
   replySend,
   stubTurns,
 } from './assistant-support.js';
-import { EXIF_MARKER, jpegSize, photoWithExif, pick } from './print-support.js';
-import { expect, phoneOnly, test } from './support.js';
+import { EXIF_MARKER, jpegSize, photoWithExif, pick, sendFileEvent } from './print-support.js';
+import { desktopOnly, expect, phoneOnly, test } from './support.js';
 
 const HELP = 'O nome no topo da conversa vira o nome do paciente. Você confere antes de salvar.';
 
@@ -270,4 +270,121 @@ test('SHOT-09 once the conversation holds 2 prints no control attaches another',
   await expect(
     page.locator('.assist-bar').getByRole('button', { name: 'Anexar print' }),
   ).toBeVisible();
+});
+
+const DESKTOP_HELP =
+  'Dá para marcar, remarcar ou cancelar. Escreva do seu jeito, ou cole a mensagem do paciente ou um print com Ctrl+V.';
+const DESKTOP_NOTE = 'O nome no topo da conversa vira o nome do paciente.';
+const deskBox = (page: Parameters<typeof open>[0]) => page.getByLabel('Pedido ao assistente');
+const deskChip = (page: Parameters<typeof open>[0]) => page.locator('.desk-assist__chip');
+
+/** The bar of capture 32: the chip with its name and "×", the note's placeholder, "Ler print". */
+async function expectAttachedOnDesktop(page: Parameters<typeof open>[0], name: string) {
+  await expect(deskChip(page).getByRole('img', { name: 'Print anexado' })).toBeVisible();
+  await expect(deskChip(page).getByText(name, { exact: true })).toBeVisible();
+  await expect(deskChip(page).getByRole('button', { name: 'Remover print' })).toBeVisible();
+  await expect(deskBox(page)).toHaveAttribute('placeholder', DESKTOP_NOTE);
+  await expect(page.getByRole('button', { name: 'Ler print' })).toBeEnabled();
+}
+
+test('SHOT-25 the desktop bar shows the image button and the help line with Ctrl+V', async ({
+  page,
+}) => {
+  desktopOnly();
+  await assistantMonday(page);
+  await open(page);
+  await expect(
+    page.locator('.desk-assist').getByRole('button', { name: 'Anexar print' }),
+  ).toBeVisible();
+  await deskBox(page).focus();
+  await expect(page.getByText(DESKTOP_HELP, { exact: true })).toBeVisible();
+});
+
+test('SHOT-26 the image button, Ctrl+V and a drop each attach a print to the desktop bar', async ({
+  page,
+}) => {
+  desktopOnly();
+  await assistantMonday(page);
+  await stubTurns(page, 'nothing');
+  await open(page);
+  const print = await photoWithExif(page, 1_080, 2_400);
+
+  await pick(page, page.locator('.desk-assist').getByRole('button', { name: 'Anexar print' }), {
+    name: 'print-conversa.jpg',
+    mimeType: 'image/jpeg',
+    buffer: print,
+  });
+  await expectAttachedOnDesktop(page, 'print-conversa.jpg');
+  await deskChip(page).getByRole('button', { name: 'Remover print' }).click();
+
+  // Ctrl+V of a copied image: it has no name of its own.
+  await deskBox(page).focus();
+  await sendFileEvent(page, '#pedido-mesa', 'paste', print, 'image.png');
+  await expectAttachedOnDesktop(page, 'print-colado.png');
+  await expect(deskBox(page)).toHaveValue('');
+  await deskChip(page).getByRole('button', { name: 'Remover print' }).click();
+
+  // A file dropped on the bar keeps its name.
+  await sendFileEvent(page, '.desk-assist__bar', 'drop', print, 'conversa-juliana.jpg');
+  await expectAttachedOnDesktop(page, 'conversa-juliana.jpg');
+});
+
+test('SHOT-27 the chip\'s "×" drops the print and shows the bar of capture 21, keeping the text', async ({
+  page,
+}) => {
+  desktopOnly();
+  await assistantMonday(page);
+  await open(page);
+  await sendFileEvent(
+    page,
+    '#pedido-mesa',
+    'paste',
+    await photoWithExif(page, 1_080, 2_400),
+    'image.png',
+  );
+  await expectAttachedOnDesktop(page, 'print-colado.png');
+  await deskBox(page).fill('é para a filha dela');
+
+  await deskChip(page).getByRole('button', { name: 'Remover print' }).click();
+
+  await expect(deskChip(page)).toHaveCount(0);
+  await expect(deskBox(page)).toHaveValue('é para a filha dela');
+  await expect(deskBox(page)).toHaveAttribute(
+    'placeholder',
+    'Peça ao assistente. Ex.: marcar Pedro na quinta às 15h no Odonto Centro',
+  );
+  await expect(page.getByRole('button', { name: 'Enviar', exact: true })).toBeEnabled();
+});
+
+test('SHOT-28 "Ler print" or Enter sends the print and opens the panel showing it', async ({
+  page,
+}) => {
+  desktopOnly();
+  await assistantMonday(page);
+  const turns = await stubTurns(page, { question: 'patientName' });
+  await open(page);
+  const print = await photoWithExif(page, 1_080, 2_400);
+
+  // Enter in the note.
+  await sendFileEvent(page, '#pedido-mesa', 'paste', print, 'image.png');
+  await expectAttachedOnDesktop(page, 'print-colado.png');
+  await deskBox(page).fill('é para a filha dela');
+  await deskBox(page).press('Enter');
+  await expect.poll(() => turns.requests.length).toBe(1);
+  expect(turns.requests[0]?.message).toMatchObject({ text: 'é para a filha dela' });
+  expect(Object.keys(turns.requests[0]?.message ?? {}).sort()).toEqual(['image', 'text']);
+  const panel = conversation(page);
+  await expect(panel.getByText('Print anexado', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('img', { name: 'Print anexado' })).toBeVisible();
+  await expect(panel.getByText('é para a filha dela', { exact: true })).toBeVisible();
+  await expect(deskChip(page)).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Fechar' }).click();
+
+  // "Ler print", with no note.
+  await sendFileEvent(page, '.desk-assist__bar', 'drop', print, 'conversa.jpg');
+  await expectAttachedOnDesktop(page, 'conversa.jpg');
+  await page.getByRole('button', { name: 'Ler print' }).click();
+  await expect.poll(() => turns.requests.length).toBe(2);
+  expect(Object.keys(turns.requests[1]?.message ?? {})).toEqual(['image']);
+  await expect(conversation(page).getByRole('img', { name: 'Print anexado' })).toBeVisible();
 });

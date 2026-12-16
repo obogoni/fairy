@@ -799,6 +799,67 @@
   padding: 11.5px 15.5px;
 }
 
+/* A print in the desktop bar (capture 32), and the bar's image button (capture 21). */
+.desk-assist__chip {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 360px;
+  min-height: 48px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 16px;
+  border: 1.5px solid #e0dbf5;
+  background: #ffffff;
+}
+
+.desk-assist__thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #e8e6ee;
+  object-fit: cover;
+  object-position: top;
+}
+
+.desk-assist__name {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--indigo);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desk-assist__remove {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--indigo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.desk-assist__image {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border: none;
+  border-radius: 24px;
+  background: #ece6ff;
+  color: var(--link);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
 .desk-assist__send {
   flex-shrink: 0;
   min-height: 48px;

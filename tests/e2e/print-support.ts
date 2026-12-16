@@ -68,3 +68,42 @@ export async function pick(
   await control.click();
   await (await chooser).setFiles(file);
 }
+
+/**
+ * Dispatches `type` ("paste" or "drop") on `selector` carrying `bytes` as a file, as the browser
+ * does for Ctrl+V of a copied image or a file dropped from the desktop. `name` is the file's name;
+ * a copied image's own is "image.png".
+ */
+export async function sendFileEvent(
+  page: Page,
+  selector: string,
+  type: 'paste' | 'drop',
+  bytes: Buffer,
+  name: string,
+): Promise<void> {
+  await page.evaluate(
+    ({ selector, type, data, name }) => {
+      const binary = atob(data);
+      const array = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([array], name, { type: 'image/jpeg' }));
+      const target = document.querySelector(selector);
+      if (target === null) {
+        throw new Error(`no ${selector}`);
+      }
+      if (type === 'paste') {
+        target.dispatchEvent(
+          new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }),
+        );
+      } else {
+        target.dispatchEvent(
+          new DragEvent('dragover', { dataTransfer: transfer, bubbles: true, cancelable: true }),
+        );
+        target.dispatchEvent(
+          new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true }),
+        );
+      }
+    },
+    { selector, type, data: bytes.toString('base64'), name },
+  );
+}
