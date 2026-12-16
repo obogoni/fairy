@@ -109,4 +109,43 @@ describe('assistant prompt', () => {
       }
     }
   });
+
+  it('SHOT-18 sends a screenshot as a base64 image block before its note, and again on later turns', () => {
+    const image = { mediaType: 'image/jpeg' as const, data: '/9j/4AAQSkZJRg==' };
+    const first = buildRequest(context, [], { image, text: 'é para a filha dela' });
+    expect(first.messages).toEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image.data } },
+          { type: 'text', text: '<message>\né para a filha dela\n</message>' },
+        ],
+      },
+    ]);
+
+    // With no note, the text block still holds a message, so the turn is never image-only.
+    const bare = buildRequest(context, [], { image });
+    expect(bare.messages[0]?.content).toEqual([
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image.data } },
+      { type: 'text', text: '<message>\n(screenshot only)\n</message>' },
+    ]);
+
+    // A later turn rebuilds the request from the transcript: the screenshot goes again, first.
+    const later = buildRequest(
+      context,
+      [
+        { role: 'dentist', image },
+        { role: 'assistant', question: { field: 'patientName', choices: [] } },
+      ],
+      { text: 'Pedro Martins' },
+    );
+    expect(later.messages.map((message) => message.role)).toEqual(['user', 'assistant', 'user']);
+    const [kept] = later.messages;
+    expect(Array.isArray(kept?.content) ? kept.content[0] : undefined).toEqual({
+      type: 'image',
+      source: { type: 'base64', media_type: 'image/jpeg', data: image.data },
+    });
+    // Inline only: no URL source and no file reference anywhere in the request.
+    expect(JSON.stringify(later)).not.toMatch(/"type":"(url|file)"/);
+  });
 });

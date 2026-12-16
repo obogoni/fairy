@@ -1,6 +1,7 @@
 import { join, resolve } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
+import { json } from 'express';
 import { Logger } from 'nestjs-pino';
 import type { AppOptions } from './app.module.js';
 import { jsonOnly } from './common/json-only.middleware.js';
@@ -20,6 +21,9 @@ export function configureApp(
   app.disable('x-powered-by');
   // JSON only: mutations accept application/json and nothing else (framework.md).
   app.use(jsonOnly);
+  // A turn may carry up to two screenshots (SHOT-16). This parser reads that route's body first;
+  // the global one skips a body already read, so every other route keeps 100 kB.
+  app.use('/assistant/turns', json({ limit: '6mb' }));
   app.useBodyParser('json', { limit: '100kb' });
   // Unsigned: the session cookie is a random token, checked against its hash in the database.
   app.use(cookieParser());

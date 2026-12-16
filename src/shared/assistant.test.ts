@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 import { describe, expect, it } from 'vitest';
-import { assistantTurnRequestSchema } from './assistant.js';
+import { assistantTurnRequestSchema, SCREENSHOT_BYTES_MAX } from './assistant.js';
 
 const accepts = (body: unknown) => z.safeParse(assistantTurnRequestSchema, body).success;
 
@@ -89,6 +89,62 @@ describe('assistant turn request', () => {
     ).toBe(false);
     expect(
       accepts({ transcript: [{ role: 'dentist', choice: '30' }], message: { text: 'oi' } }),
+    ).toBe(false);
+  });
+
+  /** A JPEG's first bytes, FF D8 FF E0 00 10, as base64; the rest stands for the image. */
+  const jpeg = (bytes = 6) => {
+    const groups = Math.ceil(bytes / 3);
+    return `/9j/4AAQ${'AAAA'.repeat(Math.max(0, groups - 2))}`;
+  };
+  const image = (data = jpeg()) => ({ mediaType: 'image/jpeg', data });
+
+  it('SHOT-17 takes a JPEG screenshot, with or without a note, as the message or in the transcript', () => {
+    expect(accepts({ transcript: [], message: { image: image() } })).toBe(true);
+    expect(
+      accepts({ transcript: [], message: { image: image(), text: 'é para a filha dela' } }),
+    ).toBe(true);
+    expect(
+      accepts({
+        transcript: [{ role: 'dentist', image: image(), text: 'oi' }, question('patientName', [])],
+        message: { text: 'Pedro Martins' },
+      }),
+    ).toBe(true);
+    // Just under the bound: 1,999,998 bytes.
+    expect(
+      accepts({ transcript: [], message: { image: image(jpeg(SCREENSHOT_BYTES_MAX - 2)) } }),
+    ).toBe(true);
+  });
+
+  it('SHOT-17 refuses an image that is not a JPEG, not base64, or 2 MB or more', () => {
+    const png = 'iVBORw0KGgo=';
+    const refused: [string, unknown][] = [
+      ['a PNG media type', { mediaType: 'image/png', data: jpeg() }],
+      ['PNG bytes', { mediaType: 'image/jpeg', data: png }],
+      ['not base64', { mediaType: 'image/jpeg', data: '/9j/4AAQ!!!!' }],
+      ['broken padding', { mediaType: 'image/jpeg', data: '/9j/4AA' }],
+      ['2,000,000 bytes', { mediaType: 'image/jpeg', data: jpeg(SCREENSHOT_BYTES_MAX) }],
+      ['a URL', { mediaType: 'image/jpeg', data: jpeg(), url: 'https://example.com/a.jpg' }],
+      ['no data', { mediaType: 'image/jpeg' }],
+    ];
+    for (const [name, screenshot] of refused) {
+      expect(accepts({ transcript: [], message: { image: screenshot } }), name).toBe(false);
+    }
+    expect(accepts({ transcript: [], message: { image: image(), text: '   ' } })).toBe(false);
+    expect(accepts({ transcript: [], message: { image: image(), choice: '30' } })).toBe(false);
+  });
+
+  it('SHOT-16 refuses more than 2 screenshots in the transcript and message together', () => {
+    const shot = { role: 'dentist', image: image() };
+    const asked = question('patientName', []);
+
+    expect(accepts({ transcript: [shot, asked], message: { image: image() } })).toBe(true);
+    expect(accepts({ transcript: [shot, asked, shot, asked], message: { image: image() } })).toBe(
+      false,
+    );
+    // Whatever the message is: three in the transcript and a typed answer.
+    expect(
+      accepts({ transcript: [shot, asked, shot, asked, shot, asked], message: { text: 'oi' } }),
     ).toBe(false);
   });
 });

@@ -145,7 +145,8 @@ function corrective(
  * A proposal read against the dentist's own words in this conversation, whatever the model
  * labelled. A date tapped from a question was chosen, not named by its weekday, so it is not asked
  * again. Today's weekday named alone is asked (AD-028). With two or more places, a place the
- * dentist neither named nor chose is asked.
+ * dentist neither named nor chose is asked. A screenshot's words count, as the model transcribed
+ * them (AD-043).
  */
 function fromTheirWords(
   raw: RawOutcome,
@@ -157,7 +158,13 @@ function fromTheirWords(
     return raw;
   }
   const entries = [...transcript, { role: 'dentist' as const, ...message }];
-  const texts = entries.flatMap((entry) => ('text' in entry ? [entry.text] : []));
+  const texts = entries.flatMap((entry) =>
+    'text' in entry && entry.text !== undefined ? [entry.text] : [],
+  );
+  // A screenshot's words reach the checks through the model's transcription of it (AD-043).
+  if (raw.screenshotText != null && entries.some((entry) => 'image' in entry)) {
+    texts.push(raw.screenshotText);
+  }
   const choices = entries.flatMap((entry) => ('choice' in entry ? [entry.choice] : []));
   let read: RawOutcome = raw;
   if (raw.localDate != null && choices.includes(raw.localDate)) {

@@ -505,4 +505,85 @@ describe('assistant turn', () => {
     expect(searched).toHaveLength(3);
     expect(failed.usage).toMatchObject({ providerCalls: 5, searches: 3 });
   });
+
+  describe("SHOT-30 a screenshot's transcribed words reach the word checks", () => {
+    const CENTRO = '0193a1b2-0000-7000-8000-0000000000c1';
+    const BELA = '0193a1b2-0000-7000-8000-0000000000c2';
+    // Monday 14 December 2026, two places.
+    const monday: TurnContext = {
+      ...context,
+      today: '2026-12-14',
+      workplaces: [
+        { id: CENTRO, name: 'Odonto Centro' },
+        { id: BELA, name: 'Clínica Bela Vista' },
+      ],
+    };
+    const image = { mediaType: 'image/jpeg' as const, data: '/9j/4AAQSkZJRg==' };
+    const proposal = {
+      type: 'proposal',
+      patientName: 'Juliana Rocha',
+      workplaceId: BELA,
+      localDate: '2026-12-21',
+      localStart: '16:00',
+      dateFrom: 'date',
+    };
+    const read = async (answer: Record<string, unknown>, message: object = { image }) =>
+      runTurn({
+        context: monday,
+        transcript: [],
+        message: message as never,
+        provider: new FakeProvider(toolReply(answer)),
+      });
+
+    it("SHOT-30 today's weekday named alone in the chat is asked, whatever the model labels it", async () => {
+      const { outcome } = await read({
+        ...proposal,
+        screenshotText: 'Oi doutora! Consegue segunda às 16h na Bela Vista?',
+      });
+      expect(outcome).toEqual({
+        type: 'question',
+        field: 'localDate',
+        choices: ['2026-12-14', '2026-12-21'],
+      });
+    });
+
+    it('SHOT-30 a place the chat names is kept; one it does not name is asked', async () => {
+      const named = await read({
+        ...proposal,
+        dateFrom: 'next_weekday',
+        screenshotText: 'Consegue segunda que vem às 16h na Bela Vista?',
+      });
+      expect(named.outcome).toMatchObject({
+        type: 'proposal',
+        proposal: { workplaceId: BELA, localDate: '2026-12-21' },
+      });
+
+      const unnamed = await read({
+        ...proposal,
+        dateFrom: 'next_weekday',
+        screenshotText: 'Consegue segunda que vem às 16h?',
+      });
+      expect(unnamed.outcome).toMatchObject({ type: 'question', field: 'workplaceId' });
+    });
+
+    it('SHOT-30 a transcription in a conversation with no screenshot is ignored', async () => {
+      const { outcome } = await read(
+        {
+          ...proposal,
+          dateFrom: 'next_weekday',
+          screenshotText: 'Consegue segunda que vem às 16h na Bela Vista?',
+        },
+        { text: 'Juliana segunda que vem 16h' },
+      );
+      expect(outcome).toMatchObject({ type: 'question', field: 'workplaceId' });
+    });
+
+    it('SHOT-30 the transcription is never returned to the client', async () => {
+      const said = 'Consegue segunda que vem às 16h na Bela Vista? TRANSCRITO-7731';
+      const result = await read({ ...proposal, dateFrom: 'next_weekday', screenshotText: said });
+      expect(result.outcome.type).toBe('proposal');
+      const next = nextTranscript([], { image }, result.outcome);
+      expect(JSON.stringify({ result, next })).not.toContain('TRANSCRITO-7731');
+    });
+  });
 });

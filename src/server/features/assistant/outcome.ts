@@ -47,6 +47,8 @@ export type RawOutcome =
       localStart?: string | null | undefined;
       durationMinutes?: number | null | undefined;
       dateFrom?: DateSource | null | undefined;
+      /** The screenshots' chat as the model transcribed it: the word checks read it (AD-043). */
+      screenshotText?: string | null | undefined;
     }
   | { type: 'question'; field: AssistantField; choices: string[] }
   | { type: 'nothing' };

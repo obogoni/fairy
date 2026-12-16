@@ -300,6 +300,17 @@ export function ClipboardMark() {
   );
 }
 
+/** The image controls: "Anexar print", "Print" and the bars' image buttons (captures 01, 03, 04). */
+export function ImageMark({ size = 20 }: { size?: number }) {
+  return (
+    <LineIcon size={size} stroke="currentColor">
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="m21 15-5-5L5 21" />
+    </LineIcon>
+  );
+}
+
 /** The reply box's send button (capture 06). */
 export function ArrowMark() {
   return (

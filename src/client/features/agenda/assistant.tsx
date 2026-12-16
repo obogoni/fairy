@@ -24,6 +24,7 @@ import {
   AssistantMark,
   ClipboardMark,
   CloseMark,
+  ImageMark,
   PlusMark,
 } from '../../common/brand.js';
 import { whenLine } from '../../common/format.js';
@@ -125,12 +126,132 @@ function Head({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * A hidden file input for images, and what opens it: the picker on the phone, the file dialog on
+ * the desktop. A picked image goes to `assistant.attach`.
+ */
+function useImagePicker() {
+  const assistant = useAssistant();
+  const input = useRef<HTMLInputElement>(null);
+  const element = (
+    <input
+      ref={input}
+      type="file"
+      accept="image/*"
+      hidden
+      data-testid="image-input"
+      onChange={(event) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (file !== undefined) {
+          assistant.attach(file, file.name);
+        }
+      }}
+    />
+  );
+  return {
+    element,
+    open: () => {
+      input.current?.click();
+    },
+  };
+}
+
+/** The note under an attached print: what the dentist adds, optional (capture 14). */
+const PRINT_HELP =
+  'O nome no topo da conversa vira o nome do paciente. Você confere antes de salvar.';
+
+/**
+ * A print attached on the phone (capture 14): its thumbnail and name, "Remover", the optional
+ * note in the same box the request was being written in, and "Ler print".
+ */
+function AttachedPrint({ box }: { box: ReturnType<typeof usePastedText> }) {
+  const assistant = useAssistant();
+  const { pending } = assistant;
+  const ready = typeof pending === 'object' && pending !== null ? pending : null;
+  const check = sendable(box.text);
+  const blank = box.text.trim() === '';
+  return (
+    <form
+      className="assist__compose"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (ready !== null && (blank || check.ok)) {
+          assistant.start(box.text, box.pasted, ready);
+        }
+      }}
+    >
+      <div className="assist__body">
+        <p className="assist__eyebrow">Print anexado</p>
+        <div className="print-card">
+          {ready === null ? (
+            <span className="print-card__thumb" aria-hidden="true" />
+          ) : (
+            <img className="print-card__thumb" src={ready.previewUrl} alt="Print anexado" />
+          )}
+          <div className="print-card__text">
+            <p className="print-card__name">{ready?.name ?? 'Abrindo o print…'}</p>
+            <p className="print-card__help">{PRINT_HELP}</p>
+            <button
+              type="button"
+              className="print-card__remove"
+              onClick={() => {
+                assistant.clearPending();
+              }}
+            >
+              Remover
+            </button>
+          </div>
+        </div>
+        <div className="assist__field">
+          <label htmlFor="nota-print" className="assist__note-label">
+            Quer acrescentar algo? <span className="assist__optional">(opcional)</span>
+          </label>
+          <input
+            id="nota-print"
+            className="assist__note-input"
+            type="text"
+            autoComplete="off"
+            placeholder="Ex.: é para a filha dela"
+            value={box.text}
+            onChange={(event) => {
+              box.set(event.target.value);
+            }}
+          />
+          {check.tooLong ? (
+            <p className="error" role="alert">
+              {TOO_LONG}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <div className="assist__foot">
+        <button
+          type="submit"
+          className="assist__send"
+          disabled={ready === null || !(blank || check.ok)}
+        >
+          Ler print
+        </button>
+      </div>
+    </form>
+  );
+}
+
 /** The phone's empty box (captures 03 and 04): write or paste, then "Enviar". */
 function Compose() {
   const assistant = useAssistant();
   const box = usePastedText();
   const field = useRef<HTMLTextAreaElement>(null);
+  const picker = useImagePicker();
   const check = sendable(box.text);
+
+  if (
+    assistant.pending === 'reading' ||
+    (typeof assistant.pending === 'object' && assistant.pending !== null)
+  ) {
+    return <AttachedPrint box={box} />;
+  }
 
   async function pasteMessage() {
     let text: string;
@@ -189,17 +310,24 @@ function Compose() {
           </p>
         </div>
         {box.pasted ? null : (
-          <button
-            type="button"
-            className="assist__soft"
-            onClick={() => {
-              void pasteMessage();
-            }}
-          >
-            <ClipboardMark />
-            Colar mensagem
-          </button>
+          <div className="assist__softs">
+            <button
+              type="button"
+              className="assist__soft"
+              onClick={() => {
+                void pasteMessage();
+              }}
+            >
+              <ClipboardMark />
+              Colar mensagem
+            </button>
+            <button type="button" className="assist__soft" onClick={picker.open}>
+              <ImageMark />
+              Anexar print
+            </button>
+          </div>
         )}
+        {picker.element}
       </div>
       <div className="assist__foot">
         <button type="submit" className="assist__send" disabled={!check.ok}>
@@ -233,6 +361,17 @@ function FromAssistant({ children }: { children: ReactNode }) {
   );
 }
 
+/** A screenshot the dentist sent: "PRINT ANEXADO", its thumbnail, then the note (SHOT-07). */
+function PrintLine({ preview, note }: { preview: string; note: string }) {
+  return (
+    <div className="thread__pasted">
+      <p className="assist__eyebrow">Print anexado</p>
+      <img className="thread__print" src={preview} alt="Print anexado" />
+      {note.trim() === '' ? null : <p className="thread__pasted-text">{note}</p>}
+    </div>
+  );
+}
+
 function Line({
   shown,
   current,
@@ -248,6 +387,9 @@ function Line({
   const assistant = useAssistant();
   switch (shown.kind) {
     case 'request':
+      if (shown.preview !== undefined) {
+        return <PrintLine preview={shown.preview} note={shown.text} />;
+      }
       return shown.pasted ? (
         <div className="thread__pasted">
           <p className="assist__eyebrow">Mensagem colada</p>

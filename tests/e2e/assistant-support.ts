@@ -50,10 +50,9 @@ export interface Turns {
   answered: number;
 }
 
+/** The message as the server keeps it in the transcript: a text, a choice or a screenshot. */
 function dentistEntry(message: AssistantTurnRequest['message']): TranscriptEntry {
-  return 'text' in message
-    ? { role: 'dentist', text: message.text }
-    : { role: 'dentist', choice: message.choice };
+  return { role: 'dentist', ...message };
 }
 
 /**

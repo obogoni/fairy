@@ -1,0 +1,63 @@
+# Screenshots Tasks
+
+**Approved**: 2026-12-16 - user: "approved, build it"
+
+**Slice gate**: `docker compose up -d --wait db oidc && pnpm vitest run --reporter=verbose src/shared src/server/features/assistant src/server/common src/client && pnpm build && pnpm exec playwright test assistant- --reporter=list`
+**Run unit**: `pnpm vitest run --project unit --reporter=verbose`
+**Run int**: `docker compose up -d --wait db oidc && pnpm vitest run --project integration --reporter=verbose`
+**Run e2e**: `docker compose up -d --wait db oidc && pnpm build && pnpm exec playwright test assistant-print --reporter=list`
+**Build**: `pnpm format:check; pnpm lint; pnpm typecheck; docker compose up -d --wait db oidc && pnpm test; pnpm build; pnpm exec playwright test --reporter=list`
+
+## Slices
+
+- [x] **S1** Book from a print on the phone, end to end: "Anexar print", the attach sheet, "Ler print", the thread's thumbnail - SHOT-01, SHOT-07, SHOT-10, SHOT-11, SHOT-14, SHOT-16, SHOT-17, SHOT-18
+  Where: `src/shared/assistant.ts` + test, `src/server/configure-app.ts`, `package.json` (`express` at the version Nest pins), `src/server/features/assistant/prompt.ts` + `prompt.test.ts`, new `screenshots.int.test.ts`, new `src/client/common/screenshot.ts`, `src/client/common/assistant.tsx`, `src/client/features/agenda/assistant.tsx` + `assistant.css`, `tests/e2e/assistant-support.ts`, new `tests/e2e/assistant-print.spec.ts` (a fixture JPEG with EXIF GPS for SHOT-10)
+  Builds: `.specs/features/screenshots/captures/03-aberto.png` ("Anexar print" only), `.specs/features/screenshots/captures/14-print.png`
+- [x] **S2** The assistant reads a print like a message: the instructions, `screenshotText` under the word checks, and the 8 eval cases - SHOT-02, SHOT-03, SHOT-04, SHOT-05, SHOT-06, SHOT-23, SHOT-30
+  Where: `prompt.ts`, `outcome.ts`, `turn.ts` + `turn.test.ts`, `eval/cases.ts`, new `eval/screenshot-cases.ts`, new `eval/screenshots/` (`render.mts`, `load.ts`, 8 JPEGs), `eval/run-eval.ts`, `eval/eval.test.ts`
+  Gate also runs: `pnpm eval:assistant` when a key is configured locally; otherwise the CI `assistant-eval` job (C9). After this slice, ask the user before pushing the branch as a draft pull request, so the real eval runs before the screens are built
+- [ ] **S3** Every phone control attaches, and the conversation stops at 2 prints - SHOT-08, SHOT-09, SHOT-13, SHOT-15, SHOT-24
+  Where: `src/client/common/assistant.tsx` (`pending`, `attach`), `src/client/features/agenda/assistant.tsx` (`PhoneAssistantBar`, `Compose`, `ReplyBox`), `tests/e2e/assistant-print.spec.ts`; AD-033's status in `.specs/STATE.md` becomes `ended by FRY-44`, its rule met
+  Builds: `.specs/features/screenshots/captures/01-hoje.png`, `.specs/features/screenshots/captures/04-colando.png`, `.specs/features/screenshots/captures/07-resposta.png`
+- [ ] **S4** The desktop bar attaches by button, Ctrl+V and drop - SHOT-25, SHOT-26, SHOT-27, SHOT-28
+  Where: `DesktopAssistantBar`, `DesktopAssistantPanel`, `assistant.css`, `tests/e2e/assistant-print.spec.ts`
+  Builds: `.specs/features/screenshots/captures/21-desktop-aberto.png`, `.specs/features/screenshots/captures/32-desktop-print.png`
+- [ ] **S5** The server keeps its bounds: nothing written, a count logged - SHOT-20, SHOT-21, SHOT-22
+  Where: `assistant.service.ts`, `assistant.metrics.ts`, `screenshots.int.test.ts`, `docs/adr/0020-anthropic-as-the-assistants-provider.md`, `tests/repo/assistant-docs.test.ts`
+- [ ] **S6** The tab keeps the print to itself and through failures - SHOT-12, SHOT-19, SHOT-29
+  Where: `src/client/common/screenshot.ts`, `src/client/common/assistant.tsx`, `tests/e2e/assistant-print.spec.ts`
+
+## Checks
+
+**C1** - The phone bar's image button matches the capture (SHOT-08)
+Proof: browser captures/01-hoje.running.png
+
+**C2** - The open box with "Anexar print" matches the capture (SHOT-08)
+Proof: browser captures/03-aberto.running.png
+
+**C3** - "Print" beside a pasted message matches the capture (SHOT-24)
+Proof: browser captures/04-colando.running.png
+
+**C4** - The reply box's image button matches the capture (SHOT-15)
+Proof: browser captures/07-resposta.running.png
+
+**C5** - A print attached on the phone matches the capture (SHOT-11)
+Proof: browser captures/14-print.running.png
+
+**C6** - The desktop bar with the image button and the Ctrl+V help line matches the capture (SHOT-25)
+Proof: browser captures/21-desktop-aberto.running.png
+
+**C7** - A print attached in the desktop bar matches the capture (SHOT-26)
+Proof: browser captures/32-desktop-print.running.png
+
+**C8** - The thread's "PRINT ANEXADO" with the thumbnail and the note, which no capture draws, on both widths (SHOT-07)
+Proof: visit - the walk after S6, at 390 × 844 and 1440 × 900
+
+**C9** - The 8 screenshot cases pass at 90% with no wrong date where a question was expected against the real model (SHOT-23); the offline run proves the set and its scoring
+Proof: run unit | SHOT-23
+
+## Handoff
+
+**Settled mid-build:** S1 - SHOT-16 (the route's 6 MB limit and the 2-screenshot count) moved from S5 to S1: a reduced phone screenshot is over 100 kB, so S1's path needs the limit. Two Message box e2e tests that encoded AD-033 change: `assistant-box.spec.ts` asserts "Anexar print" is in the box, and `assistant-turns.spec.ts` tabs through it to "Enviar" - user: "Flip and add a Tab (Recommended)". S2 - three departures from design.md's Eval component, none changing a criterion: the runner reads a new `everyEvalCase` (`allEvalCases` plus `screenshotCases`), so `change-cases.test.ts`'s check on `allEvalCases` stays as written; the cases load their JPEGs at import, so `EvalTurn.message` keeps its type and no `toMessage` is needed; the render script is `scripts/render-eval-screenshots.mts`, since the server compiles to CommonJS and scripts live under the tools tsconfig. S2 also fixes a type error in S1's `tests/e2e/print-support.ts`, which S1's gate (no type check) let through. SHOT-07's wording reads "on the left as a pasted message is shown", as Q1's answer chose; it had said "on the dentist's side".
+**Dispatched:** none
+**Walked:** none

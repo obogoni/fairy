@@ -6,7 +6,8 @@ import { type AssistantProvider, ClaudeProvider } from '../claude.provider.js';
 import type { TurnContext } from '../outcome.js';
 import { nextTranscript, runTurn, TurnFailure } from '../turn.js';
 import { fixedAgenda } from '../agenda.js';
-import { allEvalCases, type EvalCase, type Expected } from './cases.js';
+import type { EvalCase, Expected } from './cases.js';
+import { everyEvalCase } from './screenshot-cases.js';
 
 /** At least 9 cases in 10 must pass (D7, AC 30): 49 of 54. */
 function meetsBar(passed: number, total: number): boolean {
@@ -243,7 +244,7 @@ export async function evalMain(env: EvalEnv, options: EvalOptions = {}): Promise
     return 1;
   }
   const provider = new ClaudeProvider(key, options.fetch);
-  const report = await runEval(options.cases ?? allEvalCases, provider, write);
+  const report = await runEval(options.cases ?? everyEvalCase, provider, write);
   const result = verdict(report);
   if (result.ok) {
     write('bar met');
