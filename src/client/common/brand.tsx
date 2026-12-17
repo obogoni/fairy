@@ -303,10 +303,11 @@ export function ClipboardMark() {
 /** The image controls: "Anexar print", "Print" and the bars' image buttons (captures 01, 03, 04). */
 export function ImageMark({ size = 20 }: { size?: number }) {
   return (
-    <LineIcon size={size} stroke="currentColor">
-      <rect x="3" y="3" width="18" height="18" rx="3" />
-      <circle cx="9" cy="9" r="2" />
-      <path d="m21 15-5-5L5 21" />
+    <LineIcon size={size} stroke="currentColor" width={1.8}>
+      {/* Landscape, as the captures draw it: about 18 × 16 at 20 px. */}
+      <rect x="1.5" y="3" width="21" height="18" rx="3" />
+      <circle cx="8" cy="9.5" r="2" />
+      <path d="m22.5 16.5-5.5-5.5L5 21" />
     </LineIcon>
   );
 }

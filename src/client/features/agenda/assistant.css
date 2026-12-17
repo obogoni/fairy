@@ -272,8 +272,9 @@
 
 /* A print attached on the phone (capture 14). */
 .print-card {
+  margin-top: -10px;
   display: flex;
-  gap: 16px;
+  gap: 14px;
   padding: 12px;
   border-radius: 24px;
   border: 1.5px solid #ece6ff;
@@ -297,11 +298,11 @@
   align-items: flex-start;
   gap: 8px;
   min-width: 0;
-  padding-top: 8px;
+  padding-top: 4px;
 }
 
 .print-card__name {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -325,7 +326,7 @@
 }
 
 .assist__note-label {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -365,7 +366,7 @@
 /* "Print" beside "Enviar" under a pasted message (capture 04). */
 .assist__foot-row {
   display: flex;
-  gap: 12px;
+  gap: 8px;
 }
 
 .assist__foot-row .assist__send {
@@ -377,9 +378,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 52px;
+  min-height: 54px;
   padding: 0 20px;
-  border-radius: 26px;
+  border-radius: 27px;
   border: 1.5px solid #e0dbf5;
   background: #ffffff;
   color: var(--link);
@@ -802,20 +803,21 @@
 /* A print in the desktop bar (capture 32), and the bar's image button (capture 21). */
 .desk-assist__chip {
   flex-shrink: 0;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   max-width: 360px;
-  min-height: 48px;
-  padding: 6px 8px 6px 6px;
+  height: 48px;
+  padding: 0 6px 0 4px;
   border-radius: 16px;
   border: 1.5px solid #e0dbf5;
-  background: #ffffff;
+  background: var(--lavender);
 }
 
 .desk-assist__thumb {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 40px;
   border-radius: 8px;
   background: #e8e6ee;
   object-fit: cover;
@@ -824,7 +826,7 @@
 
 .desk-assist__name {
   min-width: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--indigo);
   overflow: hidden;
@@ -834,12 +836,12 @@
 
 .desk-assist__remove {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border: none;
-  border-radius: 18px;
+  border-radius: 16px;
   background: transparent;
-  color: var(--indigo);
+  color: var(--muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -950,4 +952,18 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+}
+
+/* With a print attached, the bar's box reads as the note: plain muted text, no field (capture 32). */
+.desk-assist__input.desk-assist__input--note,
+.desk-assist__input.desk-assist__input--note:focus {
+  border-color: transparent;
+  background: transparent;
+  font-size: 14px;
+  padding-left: 4px;
+}
+
+/* The help line sits a little below the bar (capture 21). */
+#pedido-mesa-dica {
+  margin-top: 4px;
 }

@@ -132,7 +132,7 @@ export function PhoneAssistantBar() {
             aria-label="Anexar print"
             onClick={picker.open}
           >
-            <ImageMark size={24} />
+            <ImageMark />
           </button>
         ) : null}
         {picker.element}
@@ -722,7 +722,7 @@ function ReplyBox({
             aria-label="Anexar print"
             onClick={picker.open}
           >
-            <ImageMark size={24} />
+            <ImageMark />
           </button>
         ) : null}
         {picker.element}
@@ -1008,7 +1008,7 @@ export function DesktopAssistantBar() {
         <textarea
           id="pedido-mesa"
           ref={field}
-          className="desk-assist__input"
+          className={holding ? 'desk-assist__input desk-assist__input--note' : 'desk-assist__input'}
           rows={1}
           placeholder={
             holding
@@ -1050,7 +1050,7 @@ export function DesktopAssistantBar() {
           aria-label="Anexar print"
           onClick={picker.open}
         >
-          <ImageMark size={24} />
+          <ImageMark />
         </button>
         {picker.element}
         <button type="submit" className="desk-assist__send" disabled={!ready}>
