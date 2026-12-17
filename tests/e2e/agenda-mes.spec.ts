@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { APPOINTMENTS, fail, failure, hold, loader, open } from './agenda-support.js';
+import { APPOINTMENTS, fail, failure, hold, loader, monthShape, open } from './agenda-support.js';
 import { setStatus } from './changes-support.js';
 import { dentist, type Dentist, expect, phoneOnly, pinClock, seed, test } from './support.js';
 
@@ -181,7 +181,7 @@ test('the arrows move a month, and a bad month opens this one (criteria 2, 4, 6,
   await open(page, '/mes?de=2027-02');
   await expect(grid(page).getByRole('link')).toHaveCount(28);
   await expect(grid(page).getByRole('link').first()).toHaveAccessibleName('Seg 1, livre');
-  await expect(grid(page).locator('.month__empty')).toHaveCount(0);
+  expect(await monthShape(grid(page))).toEqual({ firstUnder: 'Seg', weeks: 4 });
 
   await open(page, '/mes?de=2026-13');
   await expect(title(page)).toHaveText('Dezembro');

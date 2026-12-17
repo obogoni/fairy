@@ -119,6 +119,36 @@ export const card = (page: Page) => today(page).locator('.now-card');
  * own appointments and can show its own, so a test about the panel passes the panel.
  */
 export const loader = (scope: Page | Locator) => scope.getByRole('status');
+
+/** The month grid's weekday heads, "Seg" to "Dom", by their text. */
+export const monthHeads = (grid: Locator) => grid.getByText(/^(Seg|Ter|Qua|Qui|Sex|Sáb|Dom)$/);
+
+/**
+ * A month grid's shape, read from where its days sit: the weekday head its 1st is under, and how
+ * many weeks its days span. Blank cells are found by where the days are, not by a class.
+ */
+export async function monthShape(grid: Locator): Promise<{ firstUnder: string; weeks: number }> {
+  const heads = await monthHeads(grid).evaluateAll((spans) =>
+    spans.map((span) => {
+      const box = span.getBoundingClientRect();
+      return { name: span.textContent, x: box.x + box.width / 2 };
+    }),
+  );
+  const days = await grid.getByRole('link').evaluateAll((links) =>
+    links.map((link) => {
+      const box = link.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: Math.round(box.y) };
+    }),
+  );
+  const first = days[0];
+  if (heads.length !== 7 || first === undefined) {
+    throw new Error(`a month grid has 7 heads and some days: ${String(heads.length)} heads`);
+  }
+  const under = heads.reduce((near, head) =>
+    Math.abs(head.x - first.x) < Math.abs(near.x - first.x) ? head : near,
+  );
+  return { firstUnder: under.name, weeks: new Set(days.map((day) => day.y)).size };
+}
 export const failure = (scope: Page | Locator) => scope.getByRole('alert');
 export const free = (page: Page) => page.getByText('Livre', { exact: true });
 
