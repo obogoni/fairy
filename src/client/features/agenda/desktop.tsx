@@ -49,14 +49,10 @@ function weekNav(monday: string, today: string): WeekNav {
 
 /** The desktop before the settings and workplaces are read, or when they could not be. */
 export function DesktopWaiting({ target, base }: { target: Target; base: Base }) {
-  const monday = base.now === undefined ? undefined : mondayOf(target, base.now.day);
+  const { now } = base;
   return (
     <div className="page">
-      <Topbar
-        week={
-          monday === undefined || base.now === undefined ? 'unknown' : weekNav(monday, base.now.day)
-        }
-      />
+      <Topbar week={now === undefined ? 'unknown' : weekNav(mondayOf(target, now.day), now.day)} />
       <AgendaWaiting reads={base.reads} at="desk" />
     </div>
   );
