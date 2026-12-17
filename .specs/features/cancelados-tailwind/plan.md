@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-17 - user: "pre-approved in /goal"
 **Settled mid-build:** none
-**Review:** <written when the review is sent>
+**Review:** sent at 8f88251
 **Fix pass:** <written when the fix pass is made>
 **Break the plan:** not owed - no third-party write and no `Landing` door: a stylesheet becomes utilities, the theme gains one value, and e2e locators change how they find the same elements
 
