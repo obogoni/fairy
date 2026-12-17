@@ -1,0 +1,13 @@
+- main:
+  - link "Hoje":
+    - /url: /
+  - paragraph: Segunda, 30 de novembro
+  - heading "Cancelados" [level=1]
+  - link "Cancelados do dia anterior":
+    - /url: /cancelados?dia=2026-11-29
+  - link "Cancelados do próximo dia":
+    - /url: /cancelados?dia=2026-12-01
+  - paragraph: "Consultas canceladas liberam o horário e saem da agenda. Nada é apagado: você pode desfazer."
+  - paragraph: Nenhuma consulta cancelada neste dia.
+  - paragraph: Se o horário já foi ocupado, desfazer mostra o aviso de sobreposição antes de devolver a consulta.
+- paragraph

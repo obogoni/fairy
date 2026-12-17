@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import './cancelados.css';
 import { addDays } from '../../../shared/local-date.js';
 import { ChevronMark, InfoMark } from '../../common/brand.js';
 import { longDate } from '../../common/format.js';
@@ -27,28 +26,37 @@ export function Cancelados({ ready, day }: { ready: Ready; day: string }) {
   } else {
     content = (
       <>
-        <p className="cancelados__intro">
+        <p className="text-15 leading-150 text-muted">
           Consultas canceladas liberam o horário e saem da agenda. Nada é apagado: você pode
           desfazer.
         </p>
         {rows.data.length === 0 ? (
-          <p className="cancelados__empty">Nenhuma consulta cancelada neste dia.</p>
+          <p className="rounded-20 border-1.5 border-dashed border-border p-4 text-center text-15 text-muted">
+            Nenhuma consulta cancelada neste dia.
+          </p>
         ) : (
-          <ul className="cancelados__rows" aria-label="Cancelados">
+          <ul className="m-0 flex list-none flex-col gap-2.5 p-0" aria-label="Cancelados">
             {rows.data.map((appointment) => {
               const workplace = ready.workplaces.get(appointment.workplaceId);
               return (
-                <li key={appointment.id} className="cancelados__row">
-                  <s className="cancelados__time">{appointment.localStart}</s>
-                  <span className="cancelados__who">
-                    <span className="cancelados__name">{appointment.patientName}</span>
-                    <span className="cancelados__place">
+                <li
+                  key={appointment.id}
+                  className="flex items-center gap-3 rounded-20 bg-white py-3 pr-3 pl-4"
+                >
+                  <s className="w-12 shrink-0 text-16 font-bold text-muted">
+                    {appointment.localStart}
+                  </s>
+                  <span className="flex min-w-0 grow flex-col">
+                    <span className="text-16 font-bold wrap-anywhere">
+                      {appointment.patientName}
+                    </span>
+                    <span className="flex items-center gap-1.5 text-13 text-muted">
                       <Place workplace={workplace} />
                     </span>
                   </span>
                   <button
                     type="button"
-                    className="cancelados__undo"
+                    className="min-h-11 shrink-0 cursor-pointer rounded-22 border-none bg-mist px-4 font-body text-15 font-bold text-indigo"
                     disabled={change.busy}
                     aria-label={`Desfazer o cancelamento de ${appointment.patientName}`}
                     onClick={() => {
@@ -68,9 +76,9 @@ export function Cancelados({ ready, day }: { ready: Ready; day: string }) {
         )}
         {change.failed ? <TapFailure busy={change.busy} onRetry={change.retry} /> : null}
         {change.refused ? <TapRefused /> : null}
-        <div className="cancelados__note">
-          <InfoMark />
-          <p>
+        <div className="flex gap-3 rounded-24 border-1.5 border-border px-4.5 py-4 text-14 leading-150 text-link">
+          <InfoMark className="shrink-0" />
+          <p className="text-muted">
             Se o horário já foi ocupado, desfazer mostra o aviso de sobreposição antes de devolver a
             consulta.
           </p>
@@ -85,7 +93,7 @@ export function Cancelados({ ready, day }: { ready: Ready; day: string }) {
         <ChevronMark direction="left" />
         Hoje
       </Link>
-      <div className="cancelados__head">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <p className="agenda__line">{longDate(day)}</p>
           <h1 className="agenda__title">Cancelados</h1>

@@ -37,6 +37,19 @@ function cancelados(page: Page) {
   return isDesktop() ? page.getByRole('dialog', { name: 'Cancelados' }) : page.locator('main');
 }
 
+/** Cancelados' rows, in order: each holds its patient's name, and its place when given, as the
+ * whole text of one element, so "Juliana Rocha" does not pass for "Juliana Rocha Lima". */
+async function expectCancelled(page: Page, rows: [name: string, place?: string][]): Promise<void> {
+  const items = cancelados(page).getByRole('list', { name: 'Cancelados' }).getByRole('listitem');
+  await expect(items).toHaveCount(rows.length);
+  for (const [index, [name, place]] of rows.entries()) {
+    await expect(items.nth(index).getByText(name, { exact: true })).toBeVisible();
+    if (place !== undefined) {
+      await expect(items.nth(index).getByText(place, { exact: true })).toBeVisible();
+    }
+  }
+}
+
 const undoRow = (page: Page, name: string) =>
   page.getByRole('button', { name: `Desfazer o cancelamento de ${name}` });
 
@@ -291,12 +304,10 @@ test("Cancelados lists the day's cancelled appointments in start order", async (
     ),
   ).toBeVisible();
   const rows = view.getByRole('list', { name: 'Cancelados' }).getByRole('listitem');
-  await expect(rows).toHaveCount(2);
   await expect(rows.locator('s')).toHaveText(['11:30', '16:30']);
-  await expect(rows.locator('.cancelados__name')).toHaveText(['Juliana Rocha', 'Rafael Gomes']);
-  await expect(rows.locator('.cancelados__place')).toHaveText([
-    'Odonto Centro',
-    'Clínica Bela Vista',
+  await expectCancelled(page, [
+    ['Juliana Rocha', 'Odonto Centro'],
+    ['Rafael Gomes', 'Clínica Bela Vista'],
   ]);
   await expect(rows.nth(0).getByTestId('workplace-dot')).toHaveCSS(
     'background-color',
@@ -342,7 +353,7 @@ test('the arrows on Cancelados step one day at a time', async ({ page }) => {
   await next.click();
   await expect(page).toHaveURL(/\/cancelados\?dia=2026-12-01$/);
   await expect(view.locator('.agenda__line')).toHaveText('Terça, 1 de dezembro');
-  await expect(view.locator('.cancelados__name')).toHaveText(['Paulo Mendes']);
+  await expectCancelled(page, [['Paulo Mendes']]);
 
   // A day with none.
   await next.click();
@@ -434,14 +445,11 @@ test('Desfazer in Cancelados brings the appointment back', async ({ page }) => {
   await setStatus(page, id, 'cancelled');
   await setStatus(page, rafael, 'cancelled');
   await page.goto(`/cancelados?dia=${MONDAY}`);
-  await expect(cancelados(page).locator('.cancelados__name')).toHaveText([
-    'Juliana Rocha',
-    'Rafael Gomes',
-  ]);
+  await expectCancelled(page, [['Juliana Rocha'], ['Rafael Gomes']]);
 
   await undoRow(page, 'Juliana Rocha').click();
 
-  await expect(cancelados(page).locator('.cancelados__name')).toHaveText(['Rafael Gomes']);
+  await expectCancelled(page, [['Rafael Gomes']]);
   expect((await stored(id)).status).toBe('scheduled');
   await open(page);
   await expect(today(page).getByText('Juliana Rocha')).toBeVisible();

@@ -82,15 +82,18 @@ function LineIcon({
   size,
   stroke,
   width = 2,
+  className,
   children,
 }: {
   size: number;
   stroke: string;
   width?: number;
+  className?: string | undefined;
   children: ReactNode;
 }) {
   return (
     <svg
+      className={className}
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -260,9 +263,9 @@ export function UndoMark() {
 }
 
 /** A note: the "Faltou" disclaimer and the Cancelados note (captures 16 and 17). */
-export function InfoMark() {
+export function InfoMark({ className }: { className?: string }) {
   return (
-    <LineIcon size={22} stroke="currentColor">
+    <LineIcon size={22} stroke="currentColor" className={className}>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 8v.5M12 11v5" />
     </LineIcon>

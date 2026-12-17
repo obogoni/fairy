@@ -1,0 +1,12 @@
+- main:
+  - link "Hoje":
+    - /url: /
+  - paragraph: Segunda, 30 de novembro
+  - heading "Cancelados" [level=1]
+  - link "Cancelados do dia anterior":
+    - /url: /cancelados?dia=2026-11-29
+  - link "Cancelados do próximo dia":
+    - /url: /cancelados?dia=2026-12-01
+  - status:
+    - paragraph: Carregando sua agenda...
+- paragraph

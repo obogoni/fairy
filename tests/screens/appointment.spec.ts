@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { consulta, MONDAY, monday, open } from '../e2e/agenda-support.js';
+import { consulta, hold, loader, MONDAY, monday, open } from '../e2e/agenda-support.js';
 import { storedDraft } from '../e2e/assistant-support.js';
 import {
   cancelledMessage,
@@ -9,7 +9,7 @@ import {
   endSession,
   setStatus,
 } from '../e2e/changes-support.js';
-import { asOwner, expect, openForm, test } from '../e2e/support.js';
+import { asOwner, expect, isDesktop, openForm, test } from '../e2e/support.js';
 import { shoot } from './shoot.js';
 
 // The appointment, its form and their sheets (agenda-screens 08-17), on the captures' Monday at
@@ -166,6 +166,29 @@ test('Cancelados', async ({ page }) => {
   ).toBeVisible();
 
   await shoot(page, 'cancelados');
+});
+
+// Neither state is drawn; each is pictured so Cancelados keeps its look through FRY-78.
+test('Cancelados vazio', async ({ page }) => {
+  await monday(page);
+  await page.goto(`/cancelados?dia=${MONDAY}`);
+  await expect(page.getByText('Nenhuma consulta cancelada neste dia.')).toBeVisible();
+
+  await shoot(page, 'cancelados-vazio');
+});
+
+test('Cancelados carregando', async ({ page }) => {
+  await monday(page);
+  await hold(page, '**/appointments?*status=cancelled*');
+  await page.goto(`/cancelados?dia=${MONDAY}`);
+  // On desktop the week behind the panel loads too: wait until Cancelados' loader is the only one.
+  const panel = isDesktop()
+    ? page.getByRole('dialog', { name: 'Cancelados' })
+    : page.locator('main');
+  await expect(loader(panel)).toBeVisible();
+  await expect(loader(page)).toHaveCount(1);
+
+  await shoot(page, 'cancelados-carregando');
 });
 
 test('Faltou', async ({ page }) => {
