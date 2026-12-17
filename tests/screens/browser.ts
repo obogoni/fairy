@@ -46,3 +46,11 @@ export function screensBrowser(version: string): ScreensBrowser {
     env: ['LANG=pt_BR.UTF-8', 'LANGUAGE=pt_BR:pt'],
   };
 }
+
+/**
+ * A container of the right version started without the browser's environment pictures another
+ * language, so it is replaced rather than reused. `running` is the container's `Config.Env`.
+ */
+export function isStale(browser: ScreensBrowser, running: string[]): boolean {
+  return !browser.env.every((entry) => running.includes(entry));
+}

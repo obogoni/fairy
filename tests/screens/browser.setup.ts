@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { chromium, test as setup } from '@playwright/test';
-import { installedPlaywright, screensBrowser } from './browser.js';
+import { installedPlaywright, isStale, screensBrowser } from './browser.js';
 
 // Starts, or reuses, the Docker browser the screenshot projects connect to (ADR 0024). It stays
 // up after the run, like the compose database; `docker rm -f fairy-screens-<version>` stops it.
@@ -28,8 +28,7 @@ function state(): 'running' | 'stopped' | 'stale' | 'absent' {
   if (image !== browser.image) {
     throw new Error(`${browser.container} runs ${String(image)}, not ${browser.image}`);
   }
-  const has = JSON.parse(env.join(' ') || '[]') as string[];
-  if (!browser.env.every((entry) => has.includes(entry))) return 'stale';
+  if (isStale(browser, JSON.parse(env.join(' ') || '[]') as string[])) return 'stale';
   return running === 'true' ? 'running' : 'stopped';
 }
 
