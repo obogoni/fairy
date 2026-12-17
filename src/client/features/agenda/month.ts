@@ -167,7 +167,7 @@ export function freeDayText(day: string): string {
   return `Nenhuma consulta ${article} ${name}, em nenhum local.`;
 }
 
-export interface DayView {
+export interface OpenedDay {
   rows: { appointment: Appointment; status: Status }[];
   /**
    * On a free day dated today or later, the first appointment after it within 40 days (Q4);
@@ -177,7 +177,7 @@ export interface DayView {
 }
 
 /** The day's appointments in the order read (start, then creation), cancelled ones left out. */
-export function dayView(appointments: Appointment[], day: string, now: Now): DayView {
+export function dayView(appointments: Appointment[], day: string, now: Now): OpenedDay {
   const kept = appointments.filter((a) => a.status !== 'cancelled');
   const rows = kept
     .filter((a) => a.localDate === day)

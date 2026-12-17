@@ -212,7 +212,7 @@ test('the desktop has no "Mês", and a month address opens the week (criterion 9
 
 // FRY-63 S2 - a day opened from the month (month-screens 02 and 03)
 
-const rows = (page: Page) => page.getByRole('list', { name: 'Consultas do dia' }).getByRole('link');
+const rows = (page: Page) => page.getByRole('list', { name: 'Consultas' }).getByRole('link');
 
 test('a day opens its appointments in order, and a row opens the appointment and comes back (criteria 11, 12, 16)', async ({
   page,
@@ -372,4 +372,47 @@ test('on the desktop a day address opens its week (criterion 17)', async ({ page
   await expect(weekLabel(page)).toHaveText('4 – 9 jan');
   await page.goto('/mes/dia?dia=nada');
   await expect(page).toHaveURL(/\/semana$/);
+});
+
+// FRY-63 S3 - book on a free day (criterion 19)
+
+const dayChips = (page: Page) => page.getByRole('group', { name: 'Dia' }).getByRole('button');
+
+test('"Agendar consulta" on a free day of the month opens the form on that day', async ({
+  page,
+}) => {
+  phoneOnly();
+  await pinClock(page, TODAY, '10:00');
+  await dentist(page, ['Clínica Bela Vista']);
+
+  await open(page, '/mes/dia?dia=2026-12-23');
+  await page.getByRole('link', { name: 'Agendar consulta' }).click();
+  await expect(page.getByRole('heading', { name: 'Nova consulta' })).toBeVisible();
+  await expect(dayChips(page)).toHaveText(['Hoje', 'Amanhã', 'Qua, 23 dez']);
+  await expect(dayChips(page).nth(2)).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Fechar' }).click();
+  await expect(page).toHaveURL(/\/mes\/dia\?dia=2026-12-23$/);
+
+  // Today, free, from the month: "Hoje".
+  await open(page, `/mes/dia?dia=${TODAY}`);
+  await page.getByRole('link', { name: 'Agendar consulta' }).click();
+  await expect(dayChips(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Fechar' }).click();
+
+  // Hoje's free day and the round "+" still start on today.
+  await open(page, '/');
+  await page.getByRole('link', { name: 'Agendar consulta' }).click();
+  await expect(dayChips(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Fechar' }).click();
+  await open(page, '/mes/dia?dia=2026-12-23');
+  await page.getByRole('link', { name: 'Agendar', exact: true }).click();
+  await expect(dayChips(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
+
+  // A draft left in the tab keeps its own day.
+  await page.getByLabel('Paciente').fill('Fernanda Dias');
+  await dayChips(page).nth(1).click();
+  await open(page, '/mes/dia?dia=2026-12-23');
+  await page.getByRole('link', { name: 'Agendar consulta' }).click();
+  await expect(page.getByLabel('Paciente')).toHaveValue('Fernanda Dias');
+  await expect(dayChips(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
 });

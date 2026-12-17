@@ -222,7 +222,14 @@ export function ContactLinks({
  * A day with no appointment, after a successful read (capture 06): today on Hoje, another day
  * opened from the month (month-screens 03).
  */
-export function FreeDay({ text = 'Nenhuma consulta hoje, em nenhum local.' }: { text?: string }) {
+export function FreeDay({
+  text = 'Nenhuma consulta hoje, em nenhum local.',
+  day,
+}: {
+  text?: string;
+  /** The day "Agendar consulta" books on (Q1); today when not named. */
+  day?: string;
+}) {
   const origin = useBookingOrigin();
   return (
     <div className="free">
@@ -231,7 +238,7 @@ export function FreeDay({ text = 'Nenhuma consulta hoje, em nenhum local.' }: { 
       </div>
       <h2 className="free__title">Dia livre</h2>
       <p className="free__text">{text}</p>
-      <Link className="free__action" to="/agendar" state={origin}>
+      <Link className="free__action" to="/agendar" state={{ ...origin, day }}>
         <PlusMark size={18} />
         Agendar consulta
       </Link>

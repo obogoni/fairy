@@ -249,7 +249,7 @@ function DayOf({ ready, day }: { ready: Ready; day: string }) {
   if (view.rows.length === 0) {
     return (
       <DayShell day={day}>
-        <FreeDay text={freeDayText(day)} />
+        <FreeDay text={freeDayText(day)} day={day} />
         {view.next === undefined ? null : <NextLineOf line={dayNextLine(view.next, now.day)} />}
       </DayShell>
     );
@@ -257,7 +257,7 @@ function DayOf({ ready, day }: { ready: Ready; day: string }) {
   return (
     <DayShell day={day}>
       <p className="eyebrow">{dayCount(view.rows.length)}</p>
-      <ul className="rows" aria-label="Consultas do dia">
+      <ul className="rows" aria-label="Consultas">
         {view.rows.map((row) => (
           <DayRow key={row.appointment.id} row={row} day={day} workplaces={workplaces} />
         ))}

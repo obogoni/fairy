@@ -1,7 +1,7 @@
 # Month view of the agenda on the phone
 
 **Approved**: 2026-12-16 - user: "Approved. Go ahead."
-**Settled mid-build:** none
+**Settled mid-build:** Q8 the repo test "the day list of AD-009 is gone from the source" bans "Dia anterior" and "Próximo dia", the month's day arrows (captures 02-03): "Narrow the test (Recommended)" - it keeps banning AD-009's names and files, also bans a `/?dia=` address, and no longer bans the two labels
 **Review:** <written when the review is sent>
 **Fix pass:** <written when the fix pass is made>
 **Break the plan:** not owed - no third-party write and no `Landing` door: the server is unchanged and nothing is persisted
