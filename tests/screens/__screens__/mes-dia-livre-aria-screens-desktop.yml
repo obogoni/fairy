@@ -1,0 +1,134 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - navigation "Visão":
+    - link "Semana":
+      - /url: /semana
+    - link "Mês":
+      - /url: /mes/dia?dia=2026-12-23
+  - link "Mês anterior":
+    - /url: /mes?de=2026-11
+  - heading "Dezembro 2026" [level=1]
+  - link "Próximo mês":
+    - /url: /mes?de=2027-01
+  - link "Cancelados":
+    - /url: /cancelados
+  - link "Agendar":
+    - /url: /agendar
+  - link "Ajustes":
+    - /url: /ajustes
+- text: Pedido ao assistente
+- textbox "Pedido ao assistente":
+  - /placeholder: "Peça ao assistente. Ex.: marcar Pedro na quinta às 15h no Odonto Centro"
+- button "Enviar" [disabled]
+- complementary "Dia escolhido":
+  - paragraph: Dia escolhido
+  - heading "Quarta, 23 de dezembro" [level=2]
+  - paragraph: Sem consultas
+  - paragraph: Dia livre
+  - paragraph: Nenhuma consulta, em nenhum local.
+  - link "Agendar consulta":
+    - /url: /agendar
+- main:
+  - region "Dias do mês":
+    - link "Ter 1, 3 consultas":
+      - /url: /mes/dia?dia=2026-12-01
+      - text: 1 3 consultas
+    - link "Qua 2, livre":
+      - /url: /mes/dia?dia=2026-12-02
+      - text: 2 livre
+    - link "Qui 3, livre":
+      - /url: /mes/dia?dia=2026-12-03
+      - text: 3 livre
+    - link "Sex 4, livre":
+      - /url: /mes/dia?dia=2026-12-04
+      - text: 4 livre
+    - link "Sáb 5, livre":
+      - /url: /mes/dia?dia=2026-12-05
+      - text: 5 livre
+    - link "Dom 6, livre":
+      - /url: /mes/dia?dia=2026-12-06
+      - text: 6 livre
+    - link "Seg 7, livre":
+      - /url: /mes/dia?dia=2026-12-07
+      - text: 7 livre
+    - link "Ter 8, 1 consulta":
+      - /url: /mes/dia?dia=2026-12-08
+      - text: 8 1 consulta
+    - link "Qua 9, 2 consultas":
+      - /url: /mes/dia?dia=2026-12-09
+      - text: 9 2 consultas
+    - link "Qui 10, livre":
+      - /url: /mes/dia?dia=2026-12-10
+      - text: 10 livre
+    - link "Sex 11, livre":
+      - /url: /mes/dia?dia=2026-12-11
+      - text: 11 livre
+    - link "Sáb 12, livre":
+      - /url: /mes/dia?dia=2026-12-12
+      - text: 12 livre
+    - link "Dom 13, livre":
+      - /url: /mes/dia?dia=2026-12-13
+      - text: 13 livre
+    - link "Seg 14, 5 consultas, hoje":
+      - /url: /mes/dia?dia=2026-12-14
+      - text: 14 5 consultas
+    - link "Ter 15, livre":
+      - /url: /mes/dia?dia=2026-12-15
+      - text: 15 livre
+    - link "Qua 16, livre":
+      - /url: /mes/dia?dia=2026-12-16
+      - text: 16 livre
+    - link "Qui 17, livre":
+      - /url: /mes/dia?dia=2026-12-17
+      - text: 17 livre
+    - link "Sex 18, 7 consultas":
+      - /url: /mes/dia?dia=2026-12-18
+      - text: 18 7 consultas
+    - link "Sáb 19, livre":
+      - /url: /mes/dia?dia=2026-12-19
+      - text: 19 livre
+    - link "Dom 20, livre":
+      - /url: /mes/dia?dia=2026-12-20
+      - text: 20 livre
+    - link "Seg 21, livre":
+      - /url: /mes/dia?dia=2026-12-21
+      - text: 21 livre
+    - link "Ter 22, livre":
+      - /url: /mes/dia?dia=2026-12-22
+      - text: 22 livre
+    - link "Qua 23, livre":
+      - /url: /mes/dia?dia=2026-12-23
+      - text: 23 livre
+    - link "Qui 24, livre":
+      - /url: /mes/dia?dia=2026-12-24
+      - text: 24 livre
+    - link "Sex 25, livre":
+      - /url: /mes/dia?dia=2026-12-25
+      - text: 25 livre
+    - link "Sáb 26, livre":
+      - /url: /mes/dia?dia=2026-12-26
+      - text: 26 livre
+    - link "Dom 27, livre":
+      - /url: /mes/dia?dia=2026-12-27
+      - text: 27 livre
+    - link "Seg 28, livre":
+      - /url: /mes/dia?dia=2026-12-28
+      - text: 28 livre
+    - link "Ter 29, 1 consulta":
+      - /url: /mes/dia?dia=2026-12-29
+      - text: 29 1 consulta
+    - link "Qua 30, livre":
+      - /url: /mes/dia?dia=2026-12-30
+      - text: 30 livre
+    - link "Qui 31, livre":
+      - /url: /mes/dia?dia=2026-12-31
+      - text: 31 livre
+  - list "Legenda":
+    - listitem: Livre
+    - listitem: 1–2
+    - listitem: 3–4
+    - listitem: 5 ou mais
+  - paragraph: Clique num dia para ver as consultas ao lado.
+- paragraph

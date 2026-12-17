@@ -1,0 +1,48 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - link "Ajustes":
+    - /url: /ajustes
+- main:
+  - link "Dezembro":
+    - /url: /mes?de=2026-12
+  - heading "Sexta, 18" [level=1]
+  - link "Dia anterior":
+    - /url: /mes/dia?dia=2026-12-17
+  - link "Próximo dia":
+    - /url: /mes/dia?dia=2026-12-19
+  - navigation "Visão":
+    - link "Hoje":
+      - /url: /
+    - link "Semana":
+      - /url: /semana
+    - link "Mês":
+      - /url: /mes
+  - paragraph: 7 consultas
+  - list "Consultas":
+    - listitem:
+      - link "08:00 Ana Souza Clínica Bela Vista":
+        - /url: /consulta/<id>?dia=2026-12-18
+    - listitem:
+      - link "09:00 Carlos Lima Odonto Centro":
+        - /url: /consulta/<id>?dia=2026-12-18
+    - listitem:
+      - link "10:00 Juliana Rocha Consultório Jardins":
+        - /url: /consulta/<id>?dia=2026-12-18
+    - listitem:
+      - link "11:00 Marcos Pereira Clínica Bela Vista":
+        - /url: /consulta/<id>?dia=2026-12-18
+    - listitem:
+      - link "12:00 Beatriz Alves Odonto Centro":
+        - /url: /consulta/<id>?dia=2026-12-18
+    - listitem:
+      - link "13:00 Paulo Mendes Consultório Jardins":
+        - /url: /consulta/<id>?dia=2026-12-18
+    - listitem:
+      - link "14:00 Clara Ribeiro Clínica Bela Vista":
+        - /url: /consulta/<id>?dia=2026-12-18
+- button "Peça ao assistente Escreva ou cole do WhatsApp"
+- link "Agendar":
+  - /url: /agendar
+- paragraph
