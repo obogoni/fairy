@@ -1,7 +1,16 @@
 import type { Page } from '@playwright/test';
 import { open } from '../e2e/agenda-support.js';
 import { setStatus } from '../e2e/changes-support.js';
-import { dentist, expect, isDesktop, phoneOnly, pinClock, seed, test } from '../e2e/support.js';
+import {
+  type Dentist,
+  dentist,
+  expect,
+  isDesktop,
+  phoneOnly,
+  pinClock,
+  seed,
+  test,
+} from '../e2e/support.js';
 import { shoot } from './shoot.js';
 
 // Mês (month-screens 01-05): December 2026, today Monday 14 at 10:00 in São Paulo, with busy,
@@ -22,12 +31,7 @@ const NAMES = [
 ];
 
 /** `count` appointments on `localDate` from 08:00, an hour apart, across the three places. */
-async function book(
-  page: Page,
-  localDate: string,
-  count: number,
-  who: Awaited<ReturnType<typeof dentist>>,
-) {
+async function book(page: Page, localDate: string, count: number, who: Dentist) {
   const ids: string[] = [];
   for (let index = 0; index < count; index++) {
     ids.push(

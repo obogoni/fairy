@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { consulta, MONDAY, monday, open } from '../e2e/agenda-support.js';
+import { storedDraft } from '../e2e/assistant-support.js';
 import {
   cancelledMessage,
   editPathOf,
@@ -21,12 +22,6 @@ async function fill(page: Page, name: string, start: string): Promise<void> {
   await page.getByLabel('Início').fill(start);
 }
 
-/** The draft the form keeps in the tab, with the submission id its next save sends. */
-async function submissionOf(page: Page): Promise<string> {
-  const raw = await page.evaluate(() => sessionStorage.getItem('fairy.booking-draft'));
-  return (JSON.parse(raw ?? '{}') as { submissionId: string }).submissionId;
-}
-
 test('Consulta', async ({ page }) => {
   const { ids } = await monday(page);
   await open(page, `/consulta/${ids['Juliana Rocha'] ?? ''}?dia=${MONDAY}`);
@@ -34,6 +29,8 @@ test('Consulta', async ({ page }) => {
   await shoot(page, 'consulta');
 });
 
+// The Docker browser draws the time field in 12-hour form ("03:00 PM") where the drawings show
+// 24-hour time; FRY-77 fixes it, and these baselines with it.
 test('Agendar', async ({ page }) => {
   await monday(page);
   await open(page);
@@ -61,7 +58,7 @@ test('Já salvo', async ({ page }) => {
   await openForm(page);
   await fill(page, 'Fernanda Dias', '17:00');
   // The first send landed as typed; its answer never came back.
-  const submissionId = await submissionOf(page);
+  const submissionId = (await storedDraft(page))?.submissionId;
   await asOwner((client) =>
     client.query(
       `insert into appointments (id, tenant_id, submission_id, workplace_id, patient_name,
