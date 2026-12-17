@@ -60,7 +60,7 @@ export function ViewSwitch({ selected }: { selected: View }) {
     </Link>
   );
   return (
-    <nav className="switch switch--three" aria-label="Visão">
+    <nav className="switch grid-cols-3" aria-label="Visão">
       {tab('hoje', '/', 'Hoje')}
       {tab('semana', '/semana', 'Semana')}
       {tab('mes', '/mes', 'Mês')}

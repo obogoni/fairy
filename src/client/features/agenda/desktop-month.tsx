@@ -162,7 +162,7 @@ export function DesktopMonth({
         <main className="dmonth__month">
           <Grid weeks={monthWeeks(rows.data, chosen.month, now.day)} chosen={chosen.day} />
           <div className="dmonth__foot">
-            <MonthLegend />
+            <MonthLegend wide />
             <p className="dmonth__help">Clique num dia para ver as consultas ao lado.</p>
           </div>
         </main>

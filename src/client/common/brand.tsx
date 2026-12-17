@@ -124,9 +124,15 @@ export function CloseMark() {
   );
 }
 
-export function ChevronMark({ direction }: { direction: 'left' | 'right' }) {
+export function ChevronMark({
+  direction,
+  className,
+}: {
+  direction: 'left' | 'right';
+  className?: string;
+}) {
   return (
-    <LineIcon size={20} stroke="currentColor" width={2.5}>
+    <LineIcon size={20} stroke="currentColor" width={2.5} className={className}>
       <path d={direction === 'left' ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} />
     </LineIcon>
   );

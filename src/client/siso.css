@@ -98,3 +98,10 @@
 
   --shadow-toast: 0 12px 32px rgba(42, 30, 92, 0.3);
 }
+
+/* Tailwind sizes outlines only in whole pixels and has no theme key for them: a value Siso needs
+ * that its theme cannot name is a static utility named by the value (AD-049). */
+@utility outline-2\.5 {
+  outline-style: solid;
+  outline-width: 2.5px;
+}

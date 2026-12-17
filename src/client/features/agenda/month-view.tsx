@@ -34,29 +34,39 @@ const LEGEND = [
   { shade: 'full', text: '5 ou mais' },
 ] as const;
 
-/** A legend swatch, by its shade: whole class names, so lint finds each (AD-046). */
-const swatchClass = {
-  free: 'legend__swatch legend__swatch--free',
-  light: 'legend__swatch legend__swatch--light',
-  busy: 'legend__swatch legend__swatch--busy',
-  full: 'legend__swatch legend__swatch--full',
+/** A legend swatch, and what each shade adds to it: whole class names (AD-046). */
+const swatchClass = 'box-border size-4 rounded-5';
+const swatchShadeClass = {
+  free: 'border-1.5 border-dashed border-border',
+  light: 'bg-mist',
+  busy: 'bg-lilac-light',
+  full: 'bg-link',
 } as const;
 
-/** A day of the phone's month, by its shade: whole class names, so lint finds each (AD-046). */
-const dayClass = {
-  free: 'month__day month__day--free',
-  light: 'month__day month__day--light',
-  busy: 'month__day month__day--busy',
-  full: 'month__day month__day--full',
+/** The legend under the phone's month, and under the desktop's, which spaces it wider. */
+const legendClass = {
+  phone: 'm-0 flex list-none flex-wrap items-center gap-2.5 px-1 text-13 text-muted',
+  wide: 'm-0 flex list-none flex-wrap items-center gap-4 p-0 text-13 text-muted',
 } as const;
 
-/** What each shade means (`shadeOf`), under the phone's and the desktop's month. */
-export function MonthLegend() {
+/** A day of the phone's month, what each shade adds to it, and today's outline (AD-046). */
+const dayClass =
+  'box-border flex h-13 flex-col items-center justify-between rounded-14 py-1.75 no-underline';
+const dayShadeClass = {
+  free: 'border-1.5 border-dashed border-border text-muted',
+  light: 'bg-mist text-indigo',
+  busy: 'bg-lilac-light text-indigo',
+  full: 'bg-link text-white',
+} as const;
+const todayClass = 'outline-2.5 outline-sun outline-offset-1';
+
+/** What each shade means (`shadeOf`), under the phone's and the desktop's (`wide`) month. */
+export function MonthLegend({ wide = false }: { wide?: boolean }) {
   return (
-    <ul className="legend" aria-label="Legenda">
+    <ul className={wide ? legendClass.wide : legendClass.phone} aria-label="Legenda">
       {LEGEND.map((item) => (
-        <li key={item.shade} className="legend__item">
-          <span className={swatchClass[item.shade]} aria-hidden="true" />
+        <li key={item.shade} className="flex items-center gap-1.5">
+          <span className={`${swatchClass} ${swatchShadeClass[item.shade]}`} aria-hidden="true" />
           {item.text}
         </li>
       ))}
@@ -110,27 +120,33 @@ export function MesWaiting({
 
 function Grid({ weeks }: { weeks: MonthWeek[] }) {
   return (
-    <section className="month" aria-label="Dias do mês">
-      <div className="month__heads" aria-hidden="true">
+    <section
+      className="flex flex-col gap-1.5 rounded-20 bg-white px-2.5 py-3"
+      aria-label="Dias do mês"
+    >
+      <div
+        className="grid grid-cols-7 gap-1 text-center text-12 font-bold text-muted"
+        aria-hidden="true"
+      >
         {WEEKDAY_HEADS.map((head) => (
           <span key={head}>{head}</span>
         ))}
       </div>
-      <div className="month__days">
+      <div className="grid grid-cols-7 gap-1">
         {weeks.flat().map((cell, index) =>
           cell === null ? (
-            <span key={`vazio-${String(index)}`} className="month__empty" aria-hidden="true" />
+            <span key={`vazio-${String(index)}`} aria-hidden="true" />
           ) : (
             <Link
               key={cell.day}
-              className={
-                cell.isToday ? `${dayClass[cell.shade]} month__day--today` : dayClass[cell.shade]
-              }
+              className={`${dayClass} ${dayShadeClass[cell.shade]}${cell.isToday ? ` ${todayClass}` : ''}`}
               to={monthDayPath(cell.day)}
               aria-label={cell.label}
             >
-              <span className="month__date">{cell.date}</span>
-              <span className="month__count">{cell.count === 0 ? '' : cell.count}</span>
+              <span className="text-15 leading-18px font-bold">{cell.date}</span>
+              <span className="text-11 leading-12px font-bold opacity-85">
+                {cell.count === 0 ? '' : cell.count}
+              </span>
             </Link>
           ),
         )}
@@ -157,7 +173,7 @@ export function Mes({ ready, de }: { ready: Ready; de: string | null }) {
     <MonthShell month={month}>
       <Grid weeks={monthWeeks(rows.data, month, now.day)} />
       <MonthLegend />
-      <p className="month__help">
+      <p className="m-0 px-1 text-13 text-muted">
         Quanto mais escuro, mais cheio o dia. Toque num dia para abrir a agenda dele.
       </p>
     </MonthShell>
@@ -186,8 +202,8 @@ function DayShell({ day, children }: { day: string; children: ReactNode }) {
     <Shell
       title={dayTitle(day)}
       line={
-        <Link className="back month__back" to={back.to}>
-          <ChevronMark direction="left" />
+        <Link className="back -ml-1 inline-flex min-h-7 gap-0.5 text-15" to={back.to}>
+          <ChevronMark direction="left" className="size-4.5" />
           {back.label}
         </Link>
       }
@@ -232,7 +248,11 @@ function DayRow({
   return (
     <li>
       <Link
-        className={status === 'ended' ? 'row month__row row--ended' : 'row month__row'}
+        className={
+          status === 'ended'
+            ? 'row row--ended min-h-15 px-4 py-2.5 text-indigo no-underline'
+            : 'row min-h-15 px-4 py-2.5 text-indigo no-underline'
+        }
         to={appointmentPath(appointment)}
         state={{ backDay: day }}
       >
