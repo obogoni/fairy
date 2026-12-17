@@ -1,0 +1,19 @@
+- main:
+  - link "Hoje":
+    - /url: /
+  - paragraph: Segunda, 30 de novembro
+  - heading "Cancelados" [level=1]
+  - link "Cancelados do dia anterior":
+    - /url: /cancelados?dia=2026-11-29
+  - link "Cancelados do próximo dia":
+    - /url: /cancelados?dia=2026-12-01
+  - paragraph: "Consultas canceladas liberam o horário e saem da agenda. Nada é apagado: você pode desfazer."
+  - list "Cancelados":
+    - listitem:
+      - text: 11:30 Juliana Rocha Odonto Centro
+      - button "Desfazer o cancelamento de Juliana Rocha": Desfazer
+    - listitem:
+      - text: 15:30 Beatriz Alves Consultório Jardins
+      - button "Desfazer o cancelamento de Beatriz Alves": Desfazer
+  - paragraph: Se o horário já foi ocupado, desfazer mostra o aviso de sobreposição antes de devolver a consulta.
+- paragraph

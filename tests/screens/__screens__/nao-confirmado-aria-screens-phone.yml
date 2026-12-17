@@ -1,0 +1,7 @@
+- dialog "Não conseguimos confirmar o salvamento":
+  - heading "Não conseguimos confirmar o salvamento" [level=1]
+  - paragraph: A conexão caiu antes da resposta. Ainda não conte com essa consulta na agenda.
+  - paragraph: "O que você digitou continua aqui. Tentar de novo é seguro: nunca cria a consulta duas vezes."
+  - button "Tentar de novo"
+  - button "Voltar ao formulário"
+- paragraph

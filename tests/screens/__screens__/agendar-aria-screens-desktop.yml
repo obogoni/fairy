@@ -1,0 +1,30 @@
+- dialog "Nova consulta":
+  - heading "Nova consulta" [level=1]
+  - button "Fechar"
+  - text: Paciente
+  - textbox "Paciente"
+  - text: Telefone (opcional)
+  - textbox "Telefone (opcional)":
+    - /placeholder: (11) 90000-0000
+  - group "Dia":
+    - text: Dia
+    - button "Hoje" [pressed]
+    - button "Amanhã"
+    - button "Outro dia…"
+    - textbox "Data da consulta": 2026-11-30
+  - text: Início
+  - textbox "Início"
+  - text: Duração
+  - combobox "Duração":
+    - option "30 min"
+    - option "45 min"
+    - option "60 min" [selected]
+    - option "90 min"
+    - option "120 min"
+  - group "Local":
+    - text: Local
+    - button "Clínica Bela Vista" [pressed]
+    - button "Odonto Centro"
+    - button "Consultório Jardins"
+  - button "Salvar"
+- paragraph

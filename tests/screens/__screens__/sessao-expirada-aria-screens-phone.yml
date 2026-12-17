@@ -1,0 +1,7 @@
+- dialog "Sua sessão terminou":
+  - heading "Sua sessão terminou" [level=1]
+  - paragraph: Por segurança, entre de novo para salvar. Nada foi salvo ainda.
+  - paragraph: Depois de entrar com a mesma conta, o formulário volta com o que você digitou.
+  - link "Entrar com Google":
+    - /url: /auth/google?returnTo=%2Fagendar
+- paragraph
