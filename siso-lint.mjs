@@ -48,9 +48,12 @@ export const ARBITRARY = 'Arbitrary values are outside Siso: use a theme value.'
 export const MODIFIER =
   'Opacity and line-height modifiers are outside Siso: use a theme colour, size or leading.';
 export const LEADING = 'Line heights come from the theme: use a leading-* that siso.css names.';
+export const LEGACY_VARIANT =
+  'A variant on a legacy class styles nothing: style the element with theme utilities.';
 
 export function sisoTailwind(dir = root) {
   const leadings = themeLeadings(dir).map(escape).join('|');
+  const legacy = [...legacyClasses(dir), ...TEST_HOOKS].map(escape);
   return {
     files: ['src/client/**/*.tsx'],
     plugins: { 'better-tailwindcss': betterTailwind },
@@ -72,7 +75,7 @@ export function sisoTailwind(dir = root) {
     rules: {
       'better-tailwindcss/no-unknown-classes': [
         'error',
-        { ignore: [...legacyClasses(dir), ...TEST_HOOKS].map((name) => `^${escape(name)}$`) },
+        { ignore: legacy.map((name) => `^${name}$`) },
       ],
       'better-tailwindcss/no-concatenated-classes': 'error',
       'better-tailwindcss/no-restricted-classes': [
@@ -83,6 +86,8 @@ export function sisoTailwind(dir = root) {
             { pattern: '[\\[(!]', message: ARBITRARY },
             { pattern: `${VARIANTS}(?!${FRACTION})[^:]*/`, message: MODIFIER },
             { pattern: `${VARIANTS}-?leading-(?!(?:${leadings})$)`, message: LEADING },
+            // The allow-list is checked without the variant, so `md:agenda__head` passed it.
+            { pattern: `^(?:[\\w-]+:)+(?:${legacy.join('|')})$`, message: LEGACY_VARIANT },
           ],
         },
       ],

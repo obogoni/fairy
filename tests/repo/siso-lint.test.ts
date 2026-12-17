@@ -2,7 +2,14 @@ import betterTailwind from 'eslint-plugin-better-tailwindcss';
 import { ESLint, type Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ARBITRARY, LEADING, legacyClasses, MODIFIER, TEST_HOOKS } from '../../siso-lint.mjs';
+import {
+  ARBITRARY,
+  LEADING,
+  LEGACY_VARIANT,
+  legacyClasses,
+  MODIFIER,
+  TEST_HOOKS,
+} from '../../siso-lint.mjs';
 
 // Tailwind classes in the client hold only Siso's values (styling plan, criteria 9-14, AD-046).
 // The rules and settings come from eslint.config.mjs as it resolves for a client file, so
@@ -113,6 +120,15 @@ describe('a class that exists nowhere fails (criterion 11)', () => {
   it('passes for a class a remaining stylesheet defines, and for a test hook', async () => {
     expect(await findings(inClassName('agenda__head error month__empty'))).toEqual([]);
   });
+
+  it.each(['md:agenda__head', 'max-md:error', 'hover:month__empty'])(
+    '%s, a legacy class under a variant, which nothing styles (review F1)',
+    async (name) => {
+      expect(await findings(inClassName(name))).toEqual([
+        `better-tailwindcss/no-restricted-classes: ${LEGACY_VARIANT}`,
+      ]);
+    },
+  );
 
   it('fails for the toast classes, whose stylesheet is gone', async () => {
     expect(await findings(inClassName('toast'))).toEqual([
