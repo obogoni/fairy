@@ -10,6 +10,7 @@ import {
   shortDate,
   summaryLine,
   summaryParts,
+  weekdayDay,
 } from './format.js';
 
 it('dayLabel names yesterday, today, tomorrow and other dates', () => {
@@ -102,4 +103,10 @@ it('the booking form names other days by weekday, date and month', () => {
       workplace: 'Odonto Centro',
     }),
   ).toEqual({ day: 'Quinta, 3 dez', rest: ' · 15:00 – 16:00 · Odonto Centro' });
+});
+
+it('weekdayDay names a day by its short weekday and date, in lower case', () => {
+  expect(weekdayDay('2026-11-30')).toBe('seg 30');
+  expect(weekdayDay('2026-12-27')).toBe('dom 27');
+  expect(weekdayDay('2027-01-02')).toBe('sáb 2');
 });

@@ -32,7 +32,7 @@ function mondayOf(target: Target, today: string): string {
   if (target.view === 'semana') {
     return weekOf(target.de, today);
   }
-  return weekOf(target.view === 'hoje' ? null : target.dia, today);
+  return weekOf(target.view === 'hoje' || target.view === 'mes' ? null : target.dia, today);
 }
 
 function weekNav(monday: string): WeekNav {

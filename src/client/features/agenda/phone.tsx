@@ -1,9 +1,9 @@
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import type { Appointment } from '../../../shared/appointment.js';
 import { parseDay } from '../../../shared/local-date.js';
 import { useAssistant } from '../../common/assistant.js';
-import { ChevronMark, SettingsMark, ToothMark } from '../../common/brand.js';
+import { ChevronMark } from '../../common/brand.js';
 import { longDate } from '../../common/format.js';
 import { appointmentPath } from '../../common/paths.js';
 import { Place, PlaceDot } from '../../common/place.js';
@@ -20,9 +20,10 @@ import {
   NextLine,
   TodayCard,
   UpdatedAt,
-  ViewSwitch,
   type Workplaces,
 } from './parts.js';
+import { Shell } from './phone-shell.js';
+import { Dia, DiaWaiting, Mes, MesWaiting } from './month-view.js';
 import {
   canceladosPath,
   cancelledLabel,
@@ -44,52 +45,6 @@ import {
   type Target,
 } from './use-agenda.js';
 
-function PhoneBar() {
-  return (
-    <header className="agenda__bar">
-      <Link className="agenda__logo" to="/" aria-label="Siso, ir para a agenda">
-        <ToothMark size={28} />
-        <span>siso</span>
-      </Link>
-      <Link className="agenda__settings" to="/ajustes" aria-label="Ajustes">
-        <SettingsMark />
-      </Link>
-    </header>
-  );
-}
-
-/** Hoje and Semana share the header, the title and the tabs (captures 04 and 05). */
-function Shell({
-  title,
-  line,
-  tab,
-  steps,
-  children,
-}: {
-  title: 'Hoje' | 'Semana';
-  line: string | undefined;
-  tab: 'hoje' | 'semana';
-  steps?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="agenda">
-      <PhoneBar />
-      <main className="agenda__main">
-        <div className="agenda__head">
-          <div>
-            {line === undefined ? null : <p className="agenda__line">{line}</p>}
-            <h1 className="agenda__title">{title}</h1>
-          </div>
-          {steps}
-        </div>
-        <ViewSwitch selected={tab} />
-        {children}
-      </main>
-    </div>
-  );
-}
-
 /** The phone before the settings and workplaces are read, or when they could not be. */
 export function PhoneWaiting({ target, base }: { target: Target; base: Base }) {
   if (target.view === 'consulta' || target.view === 'cancelados') {
@@ -98,6 +53,12 @@ export function PhoneWaiting({ target, base }: { target: Target; base: Base }) {
         <AgendaWaiting reads={base.reads} at="phone" />
       </main>
     );
+  }
+  if (target.view === 'mes') {
+    return <MesWaiting target={target} base={base} />;
+  }
+  if (target.view === 'dia') {
+    return <DiaWaiting target={target} base={base} />;
   }
   const hoje = target.view === 'hoje';
   // Without the settings "today" is unknown, so the date line is left out.
@@ -116,8 +77,8 @@ export function PhoneWaiting({ target, base }: { target: Target; base: Base }) {
 
 export function PhoneAgenda({ target, ready }: { target: Target; ready: Ready }) {
   const assistant = useAssistant();
-  // The assistant's bar and sheet are on Hoje and Semana only (plan, Out of scope).
-  const withAssistant = target.view === 'hoje' || target.view === 'semana';
+  // The assistant's bar and sheet are on Hoje, Semana and Mês (month-screens 01 to 03).
+  const withAssistant = target.view !== 'consulta' && target.view !== 'cancelados';
   const sheet = withAssistant && assistant.open;
   return (
     <>
@@ -137,6 +98,12 @@ function PhoneView({ target, ready }: { target: Target; ready: Ready }) {
   }
   if (target.view === 'semana') {
     return <Semana ready={ready} de={target.de} />;
+  }
+  if (target.view === 'mes') {
+    return <Mes ready={ready} de={target.de} />;
+  }
+  if (target.view === 'dia') {
+    return <Dia ready={ready} dia={target.dia} />;
   }
   if (target.view === 'cancelados') {
     const day = parseDay(target.dia);

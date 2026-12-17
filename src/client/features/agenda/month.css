@@ -1,0 +1,166 @@
+/* The month on the phone (month-screens 01). */
+
+.switch.switch--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.month {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.month__heads,
+.month__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.month__heads {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
+}
+
+.month__day {
+  box-sizing: border-box;
+  height: 52px;
+  padding: 7px 0;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-decoration: none;
+  color: var(--indigo);
+}
+
+.month__day:hover {
+  color: var(--indigo);
+}
+
+.month__day--free {
+  border: 1.5px dashed var(--border);
+  color: var(--muted);
+}
+
+.month__day--free:hover {
+  color: var(--muted);
+}
+
+.month__day--light {
+  background: #ece6ff;
+}
+
+.month__day--busy {
+  background: #b9a8ff;
+}
+
+.month__day--full,
+.month__day--full:hover {
+  background: var(--link);
+  color: #ffffff;
+}
+
+.month__day--today {
+  outline: 2.5px solid #ffc94a;
+  outline-offset: 1px;
+}
+
+.month__date {
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.month__count {
+  font-size: 11px;
+  line-height: 12px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.legend {
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.legend__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend__swatch {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+}
+
+.legend__swatch--free {
+  border: 1.5px dashed var(--border);
+}
+
+.legend__swatch--light {
+  background: #ece6ff;
+}
+
+.legend__swatch--busy {
+  background: #b9a8ff;
+}
+
+.legend__swatch--full {
+  background: var(--link);
+}
+
+.month__help {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* A day opened from the month (month-screens 02 and 03). */
+/* "‹ Dezembro": smaller than the agenda's other way back (capture 02). */
+.back.month__back {
+  display: inline-flex;
+  gap: 2px;
+  min-height: 28px;
+  margin-left: -4px;
+  font-size: 15px;
+}
+
+.back.month__back svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Lower than Hoje's rows, so a day of seven fits above the assistant bar (capture 02). */
+.row.month__row {
+  min-height: 60px;
+  padding: 10px 16px;
+}
+
+.month__row,
+.month__row:hover {
+  color: var(--indigo);
+  text-decoration: none;
+}
+
+/* The arrows sit beside the day's title, below "‹ Dezembro". */
+.agenda__head:has(.month__back) {
+  align-items: flex-end;
+}

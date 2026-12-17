@@ -29,7 +29,6 @@ import { type Read, retryAll, stateOf } from '../../common/reads.js';
 import { TapFailure, TapRefused } from '../../common/sheets.js';
 import {
   appointmentLine,
-  backLink,
   type Card,
   clockTime,
   contactLinks,
@@ -38,6 +37,7 @@ import {
   type Now,
   nowIn,
 } from './rules.js';
+import { consultaBack } from './month.js';
 import { showCancelled } from './toast.js';
 import { useStatusChange } from './use-status-change.js';
 
@@ -49,24 +49,21 @@ export function useBookingOrigin(): { from: string } {
   return { from: `${location.pathname}${location.search}` };
 }
 
-/** "Hoje | Semana": the phone's tabs. */
-export function ViewSwitch({ selected }: { selected: 'hoje' | 'semana' }) {
+/** Which of the phone's tabs is selected. */
+export type View = 'hoje' | 'semana' | 'mes';
+
+/** "Hoje | Semana | Mês": the phone's tabs (month-screens 01). */
+export function ViewSwitch({ selected }: { selected: View }) {
+  const tab = (view: View, to: string, name: string) => (
+    <Link className="switch__option" to={to} aria-current={selected === view ? 'page' : undefined}>
+      {name}
+    </Link>
+  );
   return (
-    <nav className="switch" aria-label="Visão">
-      <Link
-        className="switch__option"
-        to="/"
-        aria-current={selected === 'hoje' ? 'page' : undefined}
-      >
-        Hoje
-      </Link>
-      <Link
-        className="switch__option"
-        to="/semana"
-        aria-current={selected === 'semana' ? 'page' : undefined}
-      >
-        Semana
-      </Link>
+    <nav className="switch switch--three" aria-label="Visão">
+      {tab('hoje', '/', 'Hoje')}
+      {tab('semana', '/semana', 'Semana')}
+      {tab('mes', '/mes', 'Mês')}
     </nav>
   );
 }
@@ -221,8 +218,18 @@ export function ContactLinks({
   return row ? anchors : <div className={`${look}__actions`}>{anchors}</div>;
 }
 
-/** A day with no appointment, after a successful read (capture 06). */
-export function FreeDay() {
+/**
+ * A day with no appointment, after a successful read (capture 06): today on Hoje, another day
+ * opened from the month (month-screens 03).
+ */
+export function FreeDay({
+  text = 'Nenhuma consulta hoje, em nenhum local.',
+  day,
+}: {
+  text?: string;
+  /** The day "Agendar consulta" books on (Q1); today when not named. */
+  day?: string;
+}) {
   const origin = useBookingOrigin();
   return (
     <div className="free">
@@ -230,8 +237,8 @@ export function FreeDay() {
         <ToothMark size={56} star="#C98A00" />
       </div>
       <h2 className="free__title">Dia livre</h2>
-      <p className="free__text">Nenhuma consulta hoje, em nenhum local.</p>
-      <Link className="free__action" to="/agendar" state={origin}>
+      <p className="free__text">{text}</p>
+      <Link className="free__action" to="/agendar" state={{ ...origin, day }}>
         <PlusMark size={18} />
         Agendar consulta
       </Link>
@@ -244,7 +251,11 @@ export function NextLine({ next, today }: { next: Appointment | undefined; today
   if (next === undefined) {
     return null;
   }
-  const line = nextLine(next, today);
+  return <NextLineOf line={nextLine(next, today)} />;
+}
+
+/** "Próxima: **seg 28, 08:30** · Ana Souza", in the words a view chose. */
+export function NextLineOf({ line }: { line: { when: string; name: string } }) {
   return (
     <div className="next">
       <CalendarMark />
@@ -308,6 +319,8 @@ export function Consulta({
   workplaces: Workplaces;
   now: Now;
 }) {
+  // Opened from the month's day, it goes back there (Q2).
+  const location = useLocation();
   if (appointment === undefined) {
     return (
       <>
@@ -320,7 +333,7 @@ export function Consulta({
   }
   const workplace = workplaces.get(appointment.workplaceId);
   const line = appointmentLine(appointment);
-  const back = backLink(appointment.localDate, now.day);
+  const back = consultaBack(location.state, appointment.localDate, now.day);
   const phone = appointment.patientPhone;
   const missed = appointment.status === 'missed';
   return (

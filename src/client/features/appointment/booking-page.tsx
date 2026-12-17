@@ -9,7 +9,7 @@ import { APPOINTMENTS_KEY } from '../../common/appointments.js';
 import { fromAssistant, useAssistant } from '../../common/assistant.js';
 import { AssistantMark } from '../../common/brand.js';
 import { editDay, summaryParts } from '../../common/format.js';
-import { agendaPath, editPath, originOf } from '../../common/paths.js';
+import { agendaPath, bookingDayOf, editPath, originOf } from '../../common/paths.js';
 import { bookingMark, type ProposalMark, sameProposal } from '../../common/proposal.js';
 import { LoadState } from '../../common/reads.js';
 import { sessionQuery } from '../../common/session.js';
@@ -56,6 +56,7 @@ export function BookingPage() {
       tenantId={tenantId}
       today={todayIn(settings.data.timeZone)}
       origin={originOf(location.state)}
+      firstDay={bookingDayOf(location.state)}
       fromConversation={fromAssistant(location.state)}
       workplaces={workplaces.data}
       defaultDuration={settings.data.defaultDurationMinutes}
@@ -67,6 +68,7 @@ function BookingForm({
   tenantId,
   today,
   origin,
+  firstDay,
   fromConversation,
   workplaces,
   defaultDuration,
@@ -75,6 +77,8 @@ function BookingForm({
   today: string;
   /** The path and query the form was opened from: where "Fechar" returns. */
   origin: string;
+  /** The day a new form starts on when its opener names one (Q1); else today. */
+  firstDay: string | undefined;
   /** Opened from the assistant's conversation: "Fechar" shows it again (AC 36, 39). */
   fromConversation: boolean;
   /** Every workplace, archived ones included; only the active ones are offered. */
@@ -113,7 +117,7 @@ function BookingForm({
       submissionId: uuidv7(),
       patientName: '',
       patientPhone: '',
-      day: today,
+      day: firstDay ?? today,
       localStart: '',
       durationMinutes: defaultDuration,
       workplaceId: last !== null && ids.has(last) ? last : first,

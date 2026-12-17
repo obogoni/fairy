@@ -114,6 +114,14 @@ export interface HojeView {
   next: Appointment | undefined;
 }
 
+/** The first appointment dated 1 to 40 days after `day`, in the order read: the "Próxima" line. */
+export function nextAfter(appointments: Appointment[], day: string): Appointment | undefined {
+  return appointments.find((a) => {
+    const ahead = daysBetween(day, a.localDate);
+    return ahead >= 1 && ahead <= NEXT_WITHIN_DAYS;
+  });
+}
+
 export function hojeView(appointments: Appointment[], now: Now): HojeView {
   const today = appointments.filter((a) => a.localDate === now.day);
   const running = appointments.filter(
@@ -123,10 +131,7 @@ export function hojeView(appointments: Appointment[], now: Now): HojeView {
   );
   const upcoming = today.filter((a) => statusOf(a, now) === 'upcoming');
   const earlier = today.filter((a) => statusOf(a, now) === 'ended');
-  const next = appointments.find((a) => {
-    const ahead = daysBetween(now.day, a.localDate);
-    return ahead >= 1 && ahead <= NEXT_WITHIN_DAYS;
-  });
+  const next = nextAfter(appointments, now.day);
 
   let cards: Card[] = running.map((appointment) => ({ appointment, badge: 'Agora' }));
   let later = upcoming;
