@@ -1,0 +1,34 @@
+- dialog "Editar consulta":
+  - heading "Editar consulta" [level=1]
+  - button "Fechar"
+  - paragraph: Remarcação pedida na mensagem. Confira e salve.
+  - button "Ver conversa"
+  - text: Paciente
+  - textbox "Paciente": Juliana Rocha
+  - text: Telefone (opcional)
+  - textbox "Telefone (opcional)":
+    - /placeholder: (11) 90000-0000
+    - text: (11) 90000-0002
+  - group "Dia":
+    - text: Dia
+    - button "Hoje"
+    - button "Amanhã"
+    - button "Sex, 4 dez" [pressed]
+    - textbox "Data da consulta": 2026-12-04
+  - text: Início
+  - textbox "Início": 11:30
+  - text: Duração
+  - combobox "Duração":
+    - option "30 min"
+    - option "45 min"
+    - option "60 min" [selected]
+    - option "90 min"
+    - option "120 min"
+  - group "Local":
+    - text: Local
+    - button "Clínica Bela Vista"
+    - button "Odonto Centro" [pressed]
+    - button "Consultório Jardins"
+  - paragraph: Era qui 3, 11:30 → agora sex 4, 11:30 · Odonto Centro
+  - button "Salvar alterações"
+- paragraph: Preenchido pelo assistente. Confira e salve.

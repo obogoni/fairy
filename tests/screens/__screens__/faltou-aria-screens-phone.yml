@@ -1,0 +1,23 @@
+- main:
+  - link "Hoje":
+    - /url: /
+  - paragraph: Clínica Bela Vista
+  - heading "Carlos Lima" [level=1]
+  - paragraph:
+    - text: Segunda, 30 nov ·
+    - strong: 10:00 – 11:00
+    - text: · 60 min
+  - paragraph: Faltou
+  - paragraph: (11) 90000-0001
+  - link "Ligar":
+    - /url: tel:+5511900000001
+  - link "WhatsApp":
+    - /url: https://wa.me/5511900000001
+  - paragraph: Abre o telefone ou o WhatsApp, sem mensagem pronta.
+  - note:
+    - paragraph:
+      - strong: Isto é só um marcador na agenda.
+      - text: Não substitui a anotação da falta no prontuário da paciente.
+  - button "Desfazer falta"
+  - paragraph: Para mover ou cancelar, desfaça a falta primeiro.
+- paragraph

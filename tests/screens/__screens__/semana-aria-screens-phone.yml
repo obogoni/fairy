@@ -1,0 +1,53 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - link "Ajustes":
+    - /url: /ajustes
+- main:
+  - paragraph: 30 nov – 5 dez
+  - heading "Semana" [level=1]
+  - link "Semana anterior":
+    - /url: /semana?de=2026-11-23
+  - link "Próxima semana":
+    - /url: /semana?de=2026-12-07
+  - navigation "Visão":
+    - link "Hoje":
+      - /url: /
+    - link "Semana":
+      - /url: /semana
+    - link "Mês":
+      - /url: /mes
+  - region "Seg 30 · hoje":
+    - paragraph: Seg 30 · hoje
+    - link "08:30 Ana Souza Clínica Bela Vista":
+      - /url: /consulta/<id>?dia=2026-11-30
+    - link "10:00 Carlos Lima Clínica Bela Vista agora":
+      - /url: /consulta/<id>?dia=2026-11-30
+    - link "11:30 Juliana Rocha Odonto Centro":
+      - /url: /consulta/<id>?dia=2026-11-30
+    - link "14:00 Marcos Pereira Consultório Jardins":
+      - /url: /consulta/<id>?dia=2026-11-30
+    - link "15:30 Beatriz Alves Consultório Jardins":
+      - /url: /consulta/<id>?dia=2026-11-30
+  - region "Ter 1":
+    - paragraph: Ter 1
+    - link "09:00 Paulo Mendes Odonto Centro":
+      - /url: /consulta/<id>?dia=2026-12-01
+  - region "Qua 2":
+    - paragraph: Qua 2
+    - paragraph: Livre
+  - region "Qui 3":
+    - paragraph: Qui 3
+    - link "16:00 Clara Ribeiro Consultório Jardins":
+      - /url: /consulta/<id>?dia=2026-12-03
+  - region "Sex 4":
+    - paragraph: Sex 4
+    - paragraph: Livre
+  - region "Sáb 5":
+    - paragraph: Sáb 5
+    - paragraph: Livre
+- button "Peça ao assistente Escreva ou cole do WhatsApp"
+- link "Agendar":
+  - /url: /agendar
+- paragraph

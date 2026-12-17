@@ -1,0 +1,33 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - link "Ajustes":
+    - /url: /ajustes
+- main:
+  - link "Dezembro":
+    - /url: /mes?de=2026-12
+  - heading "Quarta, 23" [level=1]
+  - link "Dia anterior":
+    - /url: /mes/dia?dia=2026-12-22
+  - link "Próximo dia":
+    - /url: /mes/dia?dia=2026-12-24
+  - navigation "Visão":
+    - link "Hoje":
+      - /url: /
+    - link "Semana":
+      - /url: /semana
+    - link "Mês":
+      - /url: /mes
+  - heading "Dia livre" [level=2]
+  - paragraph: Nenhuma consulta nesta quarta, em nenhum local.
+  - link "Agendar consulta":
+    - /url: /agendar
+  - paragraph:
+    - text: "Próxima:"
+    - strong: ter 29, 08:00
+    - text: · Ana Souza
+- button "Peça ao assistente Escreva ou cole do WhatsApp"
+- link "Agendar":
+  - /url: /agendar
+- paragraph

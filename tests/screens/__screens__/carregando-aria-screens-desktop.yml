@@ -1,0 +1,27 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - navigation "Visão":
+    - link "Semana":
+      - /url: /
+    - link "Mês":
+      - /url: /mes
+  - link "Semana anterior":
+    - /url: /semana?de=2026-11-23
+  - heading "30 nov – 5 dez" [level=1]
+  - link "Próxima semana":
+    - /url: /semana?de=2026-12-07
+  - link "Cancelados":
+    - /url: /cancelados
+  - link "Agendar":
+    - /url: /agendar
+  - link "Ajustes":
+    - /url: /ajustes
+- text: Pedido ao assistente
+- textbox "Pedido ao assistente":
+  - /placeholder: "Peça ao assistente. Ex.: marcar Pedro na quinta às 15h no Odonto Centro"
+- button "Enviar" [disabled]
+- status:
+  - paragraph: Carregando sua agenda...
+- paragraph

@@ -1,0 +1,6 @@
+- main:
+  - heading "siso" [level=1]
+  - paragraph: Sua agenda de todos os consultórios, num lugar só.
+  - link "Entrar com Google":
+    - /url: /auth/google
+  - paragraph: O Siso é só para convidados. Entre com o e-mail que recebeu o convite.

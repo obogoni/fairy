@@ -1,0 +1,26 @@
+- main:
+  - link "Semana":
+    - /url: /semana?de=2026-12-03
+  - paragraph: Odonto Centro
+  - heading "Juliana Rocha" [level=1]
+  - paragraph:
+    - text: Quinta, 3 dez ·
+    - strong: 11:30 – 12:30
+    - text: · 60 min
+  - region "Pedido para cancelar esta consulta.":
+    - heading "Pedido para cancelar esta consulta." [level=2]
+    - paragraph: Confira o dia e o horário. O horário fica livre, e dá para desfazer.
+    - button "Cancelar consulta"
+    - button "Não é esta"
+  - paragraph: (11) 90000-0002
+  - link "Ligar":
+    - /url: tel:+5511900000002
+  - link "WhatsApp":
+    - /url: https://wa.me/5511900000002
+  - paragraph: Abre o telefone ou o WhatsApp, sem mensagem pronta.
+  - link "Mover para outro horário":
+    - /url: /consulta/<id>/editar?dia=2026-12-03
+  - link "Corrigir nome, telefone ou duração":
+    - /url: /consulta/<id>/editar?dia=2026-12-03
+  - button "Faltou Disponível depois do horário da consulta" [disabled]
+- paragraph: Pedido para cancelar esta consulta.

@@ -1,0 +1,7 @@
+- alertdialog "Você tem uma consulta sem salvar":
+  - heading "Você tem uma consulta sem salvar" [level=2]
+  - paragraph: Fernanda Dias · Hoje, 14:30 – 15:30 · Clínica Bela Vista. O que fazer com ela?
+  - button "Trocar pela do pedido"
+  - button "Continuar com Fernanda Dias"
+  - paragraph: Se trocar, a de Fernanda Dias é descartada. Se continuar, o pedido fica no assistente.
+- paragraph: Preenchido pelo assistente. Confira e salve.

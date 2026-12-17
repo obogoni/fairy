@@ -1,0 +1,124 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - link "Ajustes":
+    - /url: /ajustes
+- main:
+  - paragraph: "2026"
+  - heading "Dezembro" [level=1]
+  - link "Mês anterior":
+    - /url: /mes?de=2026-11
+  - link "Próximo mês":
+    - /url: /mes?de=2027-01
+  - navigation "Visão":
+    - link "Hoje":
+      - /url: /
+    - link "Semana":
+      - /url: /semana
+    - link "Mês":
+      - /url: /mes
+  - region "Dias do mês":
+    - link "Ter 1, 3 consultas":
+      - /url: /mes/dia?dia=2026-12-01
+      - text: 1 3
+    - link "Qua 2, livre":
+      - /url: /mes/dia?dia=2026-12-02
+      - text: "2"
+    - link "Qui 3, livre":
+      - /url: /mes/dia?dia=2026-12-03
+      - text: "3"
+    - link "Sex 4, livre":
+      - /url: /mes/dia?dia=2026-12-04
+      - text: "4"
+    - link "Sáb 5, livre":
+      - /url: /mes/dia?dia=2026-12-05
+      - text: "5"
+    - link "Dom 6, livre":
+      - /url: /mes/dia?dia=2026-12-06
+      - text: "6"
+    - link "Seg 7, livre":
+      - /url: /mes/dia?dia=2026-12-07
+      - text: "7"
+    - link "Ter 8, 1 consulta":
+      - /url: /mes/dia?dia=2026-12-08
+      - text: 8 1
+    - link "Qua 9, 2 consultas":
+      - /url: /mes/dia?dia=2026-12-09
+      - text: 9 2
+    - link "Qui 10, livre":
+      - /url: /mes/dia?dia=2026-12-10
+      - text: "10"
+    - link "Sex 11, livre":
+      - /url: /mes/dia?dia=2026-12-11
+      - text: "11"
+    - link "Sáb 12, livre":
+      - /url: /mes/dia?dia=2026-12-12
+      - text: "12"
+    - link "Dom 13, livre":
+      - /url: /mes/dia?dia=2026-12-13
+      - text: "13"
+    - link "Seg 14, 5 consultas, hoje":
+      - /url: /mes/dia?dia=2026-12-14
+      - text: 14 5
+    - link "Ter 15, livre":
+      - /url: /mes/dia?dia=2026-12-15
+      - text: "15"
+    - link "Qua 16, livre":
+      - /url: /mes/dia?dia=2026-12-16
+      - text: "16"
+    - link "Qui 17, livre":
+      - /url: /mes/dia?dia=2026-12-17
+      - text: "17"
+    - link "Sex 18, 7 consultas":
+      - /url: /mes/dia?dia=2026-12-18
+      - text: 18 7
+    - link "Sáb 19, livre":
+      - /url: /mes/dia?dia=2026-12-19
+      - text: "19"
+    - link "Dom 20, livre":
+      - /url: /mes/dia?dia=2026-12-20
+      - text: "20"
+    - link "Seg 21, livre":
+      - /url: /mes/dia?dia=2026-12-21
+      - text: "21"
+    - link "Ter 22, livre":
+      - /url: /mes/dia?dia=2026-12-22
+      - text: "22"
+    - link "Qua 23, livre":
+      - /url: /mes/dia?dia=2026-12-23
+      - text: "23"
+    - link "Qui 24, livre":
+      - /url: /mes/dia?dia=2026-12-24
+      - text: "24"
+    - link "Sex 25, livre":
+      - /url: /mes/dia?dia=2026-12-25
+      - text: "25"
+    - link "Sáb 26, livre":
+      - /url: /mes/dia?dia=2026-12-26
+      - text: "26"
+    - link "Dom 27, livre":
+      - /url: /mes/dia?dia=2026-12-27
+      - text: "27"
+    - link "Seg 28, livre":
+      - /url: /mes/dia?dia=2026-12-28
+      - text: "28"
+    - link "Ter 29, 1 consulta":
+      - /url: /mes/dia?dia=2026-12-29
+      - text: 29 1
+    - link "Qua 30, livre":
+      - /url: /mes/dia?dia=2026-12-30
+      - text: "30"
+    - link "Qui 31, livre":
+      - /url: /mes/dia?dia=2026-12-31
+      - text: "31"
+  - list "Legenda":
+    - listitem: Livre
+    - listitem: 1–2
+    - listitem: 3–4
+    - listitem: 5 ou mais
+  - paragraph: Quanto mais escuro, mais cheio o dia. Toque num dia para abrir a agenda dele.
+- button "Peça ao assistente Escreva ou cole do WhatsApp"
+- link "Agendar":
+  - /url: /agendar
+- paragraph

@@ -1,0 +1,9 @@
+- dialog "Essa consulta já estava salva":
+  - heading "Essa consulta já estava salva" [level=1]
+  - paragraph: "O primeiro envio chegou. Nada foi duplicado. Ela está assim agora:"
+  - paragraph: Hoje, 17:00
+  - paragraph: Fernanda Dias
+  - paragraph: Clínica Bela Vista
+  - button "Ver na agenda"
+  - button "Corrigir esta consulta"
+- paragraph

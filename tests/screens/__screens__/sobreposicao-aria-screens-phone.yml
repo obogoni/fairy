@@ -1,0 +1,9 @@
+- dialog "Esse horário já tem consulta":
+  - heading "Esse horário já tem consulta" [level=1]
+  - paragraph: 14:00 – 15:00
+  - paragraph: Marcos Pereira
+  - paragraph: Consultório Jardins
+  - paragraph: Nada foi salvo ainda. Você pode manter as duas consultas ou ajustar o horário.
+  - button "Salvar mesmo assim"
+  - button "Voltar e ajustar"
+- paragraph

@@ -1,0 +1,7 @@
+- heading "Onde você atende?" [level=1]
+- paragraph: Dê um nome ao seu primeiro local. Só isso e sua semana já abre.
+- text: Nome do local
+- textbox "Nome do local"
+- paragraph: Outros locais você adiciona depois, em Ajustes.
+- button "Continuar"
+- paragraph

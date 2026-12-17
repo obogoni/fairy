@@ -1,0 +1,55 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - navigation "Visão":
+    - link "Semana":
+      - /url: /
+    - link "Mês":
+      - /url: /mes
+  - link "Semana anterior":
+    - /url: /semana?de=2026-11-23
+  - heading "30 nov – 5 dez" [level=1]
+  - link "Próxima semana":
+    - /url: /semana?de=2026-12-07
+  - link "Cancelados":
+    - /url: /cancelados
+  - link "Agendar":
+    - /url: /agendar
+  - link "Ajustes":
+    - /url: /ajustes
+- text: Pedido ao assistente
+- textbox "Pedido ao assistente":
+  - /placeholder: "Peça ao assistente. Ex.: marcar Pedro na quinta às 15h no Odonto Centro"
+- button "Enviar" [disabled]
+- complementary "Hoje":
+  - heading "Dia livre" [level=2]
+  - paragraph: Nenhuma consulta hoje, em nenhum local.
+  - link "Agendar consulta":
+    - /url: /agendar
+  - paragraph:
+    - text: "Próxima:"
+    - strong: amanhã, 08:00
+    - text: · Tiago Nunes
+  - paragraph: Agenda atualizada às 07:42
+- main:
+  - region "Seg 30 · hoje":
+    - paragraph: Seg 30 · hoje
+    - paragraph: Livre
+  - region "Ter 1":
+    - paragraph: Ter 1
+    - link "08:00 Tiago Nunes Clínica Bela Vista":
+      - /url: /consulta/<id>?dia=2026-12-01
+  - region "Qua 2":
+    - paragraph: Qua 2
+    - paragraph: Livre
+  - region "Qui 3":
+    - paragraph: Qui 3
+    - paragraph: Livre
+  - region "Sex 4":
+    - paragraph: Sex 4
+    - paragraph: Livre
+  - region "Sáb 5":
+    - paragraph: Sáb 5
+    - paragraph: Livre
+- paragraph

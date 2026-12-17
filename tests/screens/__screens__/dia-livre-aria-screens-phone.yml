@@ -1,0 +1,31 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - link "Ajustes":
+    - /url: /ajustes
+- main:
+  - paragraph: Segunda, 30 de novembro
+  - heading "Hoje" [level=1]
+  - link "Cancelados":
+    - /url: /cancelados?dia=2026-11-30
+  - navigation "Visão":
+    - link "Hoje":
+      - /url: /
+    - link "Semana":
+      - /url: /semana
+    - link "Mês":
+      - /url: /mes
+  - heading "Dia livre" [level=2]
+  - paragraph: Nenhuma consulta hoje, em nenhum local.
+  - link "Agendar consulta":
+    - /url: /agendar
+  - paragraph:
+    - text: "Próxima:"
+    - strong: amanhã, 08:00
+    - text: · Tiago Nunes
+  - paragraph: Agenda atualizada às 07:42
+- button "Peça ao assistente Escreva ou cole do WhatsApp"
+- link "Agendar":
+  - /url: /agendar
+- paragraph
