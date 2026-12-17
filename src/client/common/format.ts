@@ -166,9 +166,14 @@ export function editDay(day: string): string {
   return weekdayDate(day, WEEKDAYS_SHORT);
 }
 
+/** "seg 30": a day by its short weekday and date, in a line of text. */
+export function weekdayDay(day: string): string {
+  return `${(WEEKDAYS_SHORT[weekday(day)] ?? '').toLowerCase()} ${String(Number(day.slice(8)))}`;
+}
+
 /** "seg 30, 11:30". */
 function changePoint(day: string, start: string): string {
-  return `${(WEEKDAYS_SHORT[weekday(day)] ?? '').toLowerCase()} ${String(Number(day.slice(8)))}, ${start}`;
+  return `${weekdayDay(day)}, ${start}`;
 }
 
 /** Where an appointment is: its day, start and place. */

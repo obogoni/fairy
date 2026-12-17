@@ -209,7 +209,7 @@ function DayRow({
       <Link
         className={status === 'ended' ? 'row month__row row--ended' : 'row month__row'}
         to={appointmentPath(appointment)}
-        state={{ back: monthDayPath(day) }}
+        state={{ backDay: day }}
       >
         <span className="row__time">{appointment.localStart}</span>
         <span className="row__who">

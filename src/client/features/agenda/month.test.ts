@@ -250,7 +250,7 @@ it('dayNextLine reads "seg 28, 08:30", and "amanhã" for tomorrow (criterion 14)
 });
 
 it("consultaBack returns to the month's day it was opened from, else AD-042 (criterion 16)", () => {
-  expect(consultaBack({ back: '/mes/dia?dia=2026-12-18' }, '2026-12-18', '2026-12-14')).toEqual({
+  expect(consultaBack({ backDay: '2026-12-18' }, '2026-12-18', '2026-12-14')).toEqual({
     label: 'Sexta, 18',
     to: '/mes/dia?dia=2026-12-18',
   });
@@ -264,8 +264,6 @@ it("consultaBack returns to the month's day it was opened from, else AD-042 (cri
     to: '/',
   });
   // Anything else in the state is not trusted as a way back.
-  expect(consultaBack({ back: '//evil.example' }, '2026-12-14', '2026-12-14').to).toBe('/');
-  expect(consultaBack({ back: '/mes/dia?dia=2026-02-31' }, '2026-12-14', '2026-12-14').to).toBe(
-    '/',
-  );
+  expect(consultaBack({ backDay: '//evil.example' }, '2026-12-14', '2026-12-14').to).toBe('/');
+  expect(consultaBack({ backDay: '2026-02-31' }, '2026-12-14', '2026-12-14').to).toBe('/');
 });
