@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { consulta, MONDAY, monday, open } from '../e2e/agenda-support.js';
+import { consulta, hold, loader, MONDAY, monday, open } from '../e2e/agenda-support.js';
 import { storedDraft } from '../e2e/assistant-support.js';
 import {
   cancelledMessage,
@@ -166,6 +166,25 @@ test('Cancelados', async ({ page }) => {
   ).toBeVisible();
 
   await shoot(page, 'cancelados');
+});
+
+// Neither state is drawn; each is pictured so Cancelados keeps its look through FRY-78.
+test('Cancelados vazio', async ({ page }) => {
+  await monday(page);
+  await page.goto(`/cancelados?dia=${MONDAY}`);
+  await expect(page.getByText('Nenhuma consulta cancelada neste dia.')).toBeVisible();
+
+  await shoot(page, 'cancelados-vazio');
+});
+
+test('Cancelados carregando', async ({ page }) => {
+  await monday(page);
+  await hold(page, '**/appointments?*status=cancelled*');
+  await page.goto(`/cancelados?dia=${MONDAY}`);
+  await expect(page.getByRole('heading', { name: 'Cancelados' })).toBeVisible();
+  await expect(loader(page)).toBeVisible();
+
+  await shoot(page, 'cancelados-carregando');
 });
 
 test('Faltou', async ({ page }) => {
