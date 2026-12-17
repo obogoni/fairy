@@ -12,19 +12,24 @@ function docker(args: string[]): { ok: boolean; out: string } {
   return { ok: run.status === 0, out: `${run.stdout}${run.stderr}`.trim() };
 }
 
-/** `running`, `stopped`, or `absent`: only the container named for this exact version counts. */
-function state(): 'running' | 'stopped' | 'absent' {
+/**
+ * `running`, `stopped`, `stale` or `absent`: only the container named for this exact version
+ * counts, and `stale` is one started without today's environment, so it pictures another language.
+ */
+function state(): 'running' | 'stopped' | 'stale' | 'absent' {
   const inspect = docker([
     'inspect',
     '-f',
-    '{{.State.Running}} {{.Config.Image}}',
+    '{{.State.Running}} {{.Config.Image}} {{json .Config.Env}}',
     browser.container,
   ]);
   if (!inspect.ok) return 'absent';
-  const [running, image] = inspect.out.split(' ');
+  const [running, image, ...env] = inspect.out.split(' ');
   if (image !== browser.image) {
     throw new Error(`${browser.container} runs ${String(image)}, not ${browser.image}`);
   }
+  const has = JSON.parse(env.join(' ') || '[]') as string[];
+  if (!browser.env.every((entry) => has.includes(entry))) return 'stale';
   return running === 'true' ? 'running' : 'stopped';
 }
 
@@ -46,7 +51,8 @@ setup('the Docker browser for screenshots is up', async () => {
       'Screenshot tests take their pictures in Docker, and Docker is not running. Start Docker and run again.',
     );
   }
-  if (state() === 'stopped') {
+  const found = state();
+  if (found === 'stopped' || found === 'stale') {
     docker(['rm', '-f', browser.container]);
   }
   if (state() === 'absent') {
@@ -59,6 +65,7 @@ setup('the Docker browser for screenshots is up', async () => {
       browser.container,
       '--network',
       'host',
+      ...browser.env.flatMap((entry) => ['-e', entry]),
       browser.image,
       '/bin/sh',
       '-c',

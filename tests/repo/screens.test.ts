@@ -48,6 +48,10 @@ describe('the screenshot browser', () => {
     );
   });
 
+  it('runs in pt-BR, so a time field reads 15:00 and not 03:00 PM', () => {
+    expect(screensBrowser('1.65.1').env).toEqual(['LANG=pt_BR.UTF-8', 'LANGUAGE=pt_BR:pt']);
+  });
+
   it('refuses a version that is not a release', () => {
     expect(() => screensBrowser('1.66.0-next')).toThrow('Not a released Playwright version');
   });

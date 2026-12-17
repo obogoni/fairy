@@ -29,8 +29,6 @@ test('Consulta', async ({ page }) => {
   await shoot(page, 'consulta');
 });
 
-// The Docker browser draws the time field in 12-hour form ("03:00 PM") where the drawings show
-// 24-hour time; FRY-77 fixes it, and these baselines with it.
 test('Agendar', async ({ page }) => {
   await monday(page);
   await open(page);
