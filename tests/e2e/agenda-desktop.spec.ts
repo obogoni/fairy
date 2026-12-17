@@ -232,9 +232,12 @@ test('Semana stays selected, and Hoje shows only off this week and returns to it
   await expect(card(page)).toContainText('Carlos Lima');
   await expect(today(page).getByText('Depois, hoje')).toBeVisible();
 
-  await hoje.click();
+  // From the keyboard: the link goes away, and its focus lands on the week's label.
+  await hoje.focus();
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/$/);
   await expect(weekLabel(page)).toHaveText('30 nov – 5 dez');
+  await expect(header.getByRole('heading', { level: 1 })).toBeFocused();
   await expect(dayNames(page).first()).toHaveText('Seg 30 · hoje');
   await selected();
   await expect(hoje).toHaveCount(0);

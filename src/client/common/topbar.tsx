@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ChevronMark, PlusMark, SettingsMark, ToothMark } from './brand.js';
 
@@ -18,6 +19,15 @@ export interface WeekNav {
 export function Topbar({ week }: { week?: WeekNav | 'unknown' }) {
   const location = useLocation();
   const here = `${location.pathname}${location.search}`;
+  const label = useRef<HTMLHeadingElement>(null);
+  // "Hoje" removes itself once this week is shown: its focus moves to the week's label.
+  const focusLabel = (location.state as { focus?: unknown } | null)?.focus === 'week-label';
+  const hasLabel = week !== undefined && week !== 'unknown';
+  useEffect(() => {
+    if (focusLabel && hasLabel) {
+      label.current?.focus();
+    }
+  }, [focusLabel, hasLabel, location.key]);
   return (
     <header className="topbar">
       <Link className="topbar__logo" to="/" aria-label="Siso, ir para a agenda">
@@ -36,12 +46,14 @@ export function Topbar({ week }: { week?: WeekNav | 'unknown' }) {
               <Link className="steps__step" to={week.previous} aria-label="Semana anterior">
                 <ChevronMark direction="left" />
               </Link>
-              <h1 className="topbar__label">{week.label}</h1>
+              <h1 ref={label} className="topbar__label" tabIndex={-1}>
+                {week.label}
+              </h1>
               <Link className="steps__step" to={week.next} aria-label="Próxima semana">
                 <ChevronMark direction="right" />
               </Link>
               {week.current ? null : (
-                <Link className="topbar__hoje" to="/">
+                <Link className="topbar__hoje" to="/" state={{ focus: 'week-label' }}>
                   Hoje
                 </Link>
               )}
