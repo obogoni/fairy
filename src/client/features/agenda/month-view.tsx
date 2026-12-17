@@ -29,11 +29,19 @@ import { type Base, type Ready, type Target, useDayAheadRows, useMonthRows } fro
 export const WEEKDAY_HEADS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
 const LEGEND = [
-  { shade: 'free', text: 'Livre', swatchClass: 'legend__swatch legend__swatch--free' },
-  { shade: 'light', text: '1–2', swatchClass: 'legend__swatch legend__swatch--light' },
-  { shade: 'busy', text: '3–4', swatchClass: 'legend__swatch legend__swatch--busy' },
-  { shade: 'full', text: '5 ou mais', swatchClass: 'legend__swatch legend__swatch--full' },
+  { shade: 'free', text: 'Livre' },
+  { shade: 'light', text: '1–2' },
+  { shade: 'busy', text: '3–4' },
+  { shade: 'full', text: '5 ou mais' },
 ] as const;
+
+/** A legend swatch, by its shade: whole class names, so lint finds each (AD-046). */
+const swatchClass = {
+  free: 'legend__swatch legend__swatch--free',
+  light: 'legend__swatch legend__swatch--light',
+  busy: 'legend__swatch legend__swatch--busy',
+  full: 'legend__swatch legend__swatch--full',
+} as const;
 
 /** A day of the phone's month, by its shade: whole class names, so lint finds each (AD-046). */
 const dayClass = {
@@ -49,7 +57,7 @@ export function MonthLegend() {
     <ul className="legend" aria-label="Legenda">
       {LEGEND.map((item) => (
         <li key={item.shade} className="legend__item">
-          <span className={item.swatchClass} aria-hidden="true" />
+          <span className={swatchClass[item.shade]} aria-hidden="true" />
           {item.text}
         </li>
       ))}

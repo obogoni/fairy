@@ -140,7 +140,7 @@ function Failure({ onRetry }: { onRetry: () => void }) {
  * Where a waiting agenda sits: the phone's views, the desktop page, its week column (whose read
  * failing fails the whole page) or Cancelados.
  */
-const WAITING = {
+const waitingClass = {
   phone: { loading: 'agenda__loading', failure: null, column: null },
   desk: { loading: 'desk__loading', failure: 'desk__failure', column: 'desk__failure-column' },
   week: { loading: null, failure: null, column: null },
@@ -151,8 +151,8 @@ const WAITING = {
  * Agenda reads that are not ready: the tooth while they load, the failure with "Tentar de novo"
  * (every read again) once one failed.
  */
-export function AgendaWaiting({ reads, at }: { reads: Read[]; at: keyof typeof WAITING }) {
-  const place = WAITING[at];
+export function AgendaWaiting({ reads, at }: { reads: Read[]; at: keyof typeof waitingClass }) {
+  const place = waitingClass[at];
   if (stateOf(reads) !== 'failed') {
     return place.loading === null ? (
       <Loader />

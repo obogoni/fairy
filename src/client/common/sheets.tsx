@@ -7,10 +7,6 @@ import { Place } from './place.js';
 import { signInUrl } from './session.js';
 import './sheets.css';
 
-/**
- * The answers to a save (captures 10 to 13): a bottom sheet over the form on the phone, a centred
- * dialog over the day list on the desktop.
- */
 /** Whole class names, so lint and search find each one (AD-046). */
 const iconClass = {
   warning: 'sheet__icon sheet__icon--warning',
@@ -19,6 +15,10 @@ const iconClass = {
   session: 'sheet__icon sheet__icon--session',
 } as const;
 
+/**
+ * The answers to a save (captures 10 to 13): a bottom sheet over the form on the phone, a centred
+ * dialog over the day list on the desktop.
+ */
 export function Sheet({
   icon,
   tone,

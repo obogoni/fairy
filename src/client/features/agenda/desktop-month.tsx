@@ -18,6 +18,7 @@ import {
 } from './month.js';
 import { MonthLegend, WEEKDAY_HEADS } from './month-view.js';
 import { AgendaWaiting, Consulta, FaltouTag, type Workplaces } from './parts.js';
+import { type Ready, useMonthRows } from './use-agenda.js';
 
 /** A day of the desktop month, by its shade: whole class names, so lint finds each (AD-046). */
 const dayClass = {
@@ -26,7 +27,6 @@ const dayClass = {
   busy: 'dmonth__day dmonth__day--busy',
   full: 'dmonth__day dmonth__day--full',
 } as const;
-import { type Ready, useMonthRows } from './use-agenda.js';
 
 /** The month's grid on the desktop (month-screens 04): each day links to itself, chosen. */
 function Grid({ weeks, chosen }: { weeks: MonthWeek[]; chosen: string }) {

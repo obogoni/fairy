@@ -140,12 +140,14 @@ describe('a class that exists nowhere fails (criterion 11)', () => {
     const code = [
       "export const rowClass = 'rounded-lg';",
       "export const dayClass = { busy: 'bg-red-500' };",
+      "export const waitingClass = { desk: { column: 'shadow-md' } };",
       'declare function cx(...names: string[]): string;',
       "export const A = () => <p className={cx('text-19')} />;",
     ].join('\n');
     expect(await findings(code)).toEqual([
       'better-tailwindcss/no-unknown-classes: Unknown class detected: rounded-lg',
       'better-tailwindcss/no-unknown-classes: Unknown class detected: bg-red-500',
+      'better-tailwindcss/no-unknown-classes: Unknown class detected: shadow-md',
       'better-tailwindcss/no-unknown-classes: Unknown class detected: text-19',
     ]);
   });
