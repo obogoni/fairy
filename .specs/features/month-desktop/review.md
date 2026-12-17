@@ -1,4 +1,5 @@
 verified_sha: 9cedacdfbb587bd685e53a653b53896c17fc57e8
+fix_pass_sha: 7d5282f477dd85994e86029a2cae2394d912da56
 
 # Review: month view of the agenda on desktop (FRY-69)
 
