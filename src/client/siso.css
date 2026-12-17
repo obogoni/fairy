@@ -1,0 +1,96 @@
+/*
+ * Siso's values, and the only place they are written (ADR 0025). Tailwind makes a class from each
+ * one and from nothing else: `--*: initial` drops Tailwind's own palette and scales, so a value
+ * outside Siso is an unknown class that `pnpm lint` fails on.
+ *
+ * Sizes, radii and line heights are named by their value, so a drawing's px maps to a class by
+ * its number: 15 px text is `text-15`, a 22 px radius `rounded-22`, 18 px padding `p-4.5`. Until
+ * Siso's scale is designed, a value joins only from the CSS in use (AD-045).
+ *
+ * No Preflight while legacy stylesheets remain: its reset would restyle their elements.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* `static`: every variable is on :root, where the stylesheets' `var(--indigo)` aliases read it. */
+@theme static {
+  --*: initial;
+
+  --breakpoint-md: 768px;
+  --spacing: 4px;
+
+  --font-title: Fredoka, sans-serif;
+  --font-body: Nunito, sans-serif;
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --color-white: #ffffff;
+  --color-indigo: #2a1e5c;
+  --color-lilac: #7c5cff;
+  --color-lilac-light: #b9a8ff;
+  --color-mist: #ece6ff;
+  --color-lavender: #f7f4ff;
+  --color-muted: #5b5480;
+  --color-placeholder: #6e6893;
+  --color-border: #d9d2f2;
+  --color-link: #4b36b8;
+  --color-sun: #ffc94a;
+  --color-sun-soft: #fff1c7;
+  --color-amber: #6b4a00;
+  --color-amber-deep: #4a3300;
+  --color-mint-soft: #e3f6ef;
+  --color-danger: #b42318;
+  --color-danger-deep: #8f1d12;
+  --color-danger-soft: #fdecea;
+  --color-danger-border: #f3c5be;
+
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-15: 15px;
+  --text-16: 16px;
+  --text-17: 17px;
+  --text-18: 18px;
+  --text-20: 20px;
+  --text-22: 22px;
+  --text-24: 24px;
+  --text-26: 26px;
+  --text-28: 28px;
+  --text-32: 32px;
+  --text-56: 56px;
+
+  --leading-100: 1;
+  --leading-110: 1.1;
+  --leading-115: 1.15;
+  --leading-120: 1.2;
+  --leading-125: 1.25;
+  --leading-130: 1.3;
+  --leading-135: 1.35;
+  --leading-140: 1.4;
+  --leading-145: 1.45;
+  --leading-150: 1.5;
+  --leading-12px: 12px;
+  --leading-18px: 18px;
+
+  --radius-3: 3px;
+  --radius-4: 4px;
+  --radius-5: 5px;
+  --radius-14: 14px;
+  --radius-16: 16px;
+  --radius-18: 18px;
+  --radius-20: 20px;
+  --radius-22: 22px;
+  --radius-24: 24px;
+  --radius-26: 26px;
+  --radius-28: 28px;
+  --radius-30: 30px;
+  --radius-32: 32px;
+  --radius-36: 36px;
+  --radius-48: 48px;
+  --radius-pill: 999px;
+
+  --shadow-toast: 0 12px 32px rgba(42, 30, 92, 0.3);
+}

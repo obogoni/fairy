@@ -1,7 +1,7 @@
+import type { ReactNode } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { OverlapSheet, SheetOverlay, TAP_REFUSED } from '../../common/sheets.js';
 import type { Workplaces } from './parts.js';
-import './toast.css';
 import {
   type CancelledToast,
   dropToast,
@@ -39,34 +39,21 @@ function Message({ toast, workplaces }: { toast: CancelledToast; workplaces: Wor
   let message;
   if (change.failed) {
     message = (
-      <div role="alert" className="toast">
-        <p className="toast__text">Não conseguimos confirmar. Confira a conexão e tente de novo.</p>
-        <button
-          type="button"
-          className="toast__action"
-          disabled={change.busy}
-          onClick={change.retry}
-        >
-          Tentar de novo
-        </button>
-      </div>
+      <Toast
+        role="alert"
+        text="Não conseguimos confirmar. Confira a conexão e tente de novo."
+        action={{ label: 'Tentar de novo', busy: change.busy, onClick: change.retry }}
+      />
     );
   } else if (change.refused) {
-    message = (
-      <div role="alert" className="toast">
-        <p className="toast__text">{TAP_REFUSED}</p>
-      </div>
-    );
+    message = <Toast role="alert" text={TAP_REFUSED} />;
   } else {
     message = (
-      <div role="status" className="toast">
-        <p className="toast__text">
-          Consulta de {appointment.patientName} cancelada. O horário ficou livre.
-        </p>
-        <button type="button" className="toast__action" disabled={change.busy} onClick={undo}>
-          Desfazer
-        </button>
-      </div>
+      <Toast
+        role="status"
+        text={`Consulta de ${appointment.patientName} cancelada. O horário ficou livre.`}
+        action={{ label: 'Desfazer', busy: change.busy, onClick: undo }}
+      />
     );
   }
   return (
@@ -85,5 +72,41 @@ function Message({ toast, workplaces }: { toast: CancelledToast; workplaces: Wor
         </SheetOverlay>
       ) : null}
     </>
+  );
+}
+
+interface ToastAction {
+  label: string;
+  busy: boolean;
+  onClick: () => void;
+}
+
+/** Above "+ Agendar" on the phone (capture 15), centred at the agenda's foot on desktop (33). */
+function Toast({
+  role,
+  text,
+  action,
+}: {
+  role: 'status' | 'alert';
+  text: ReactNode;
+  action?: ToastAction;
+}) {
+  return (
+    <div
+      role={role}
+      className="fixed right-5 bottom-24 left-5 z-10 flex items-center gap-3 rounded-22 bg-indigo py-2.5 pr-2.5 pl-4.5 text-white md:right-auto md:bottom-8 md:left-1/2 md:-translate-x-1/2 md:gap-4 md:rounded-24 md:pl-5.5 md:shadow-toast"
+    >
+      <p className="grow text-15 leading-135 md:whitespace-nowrap">{text}</p>
+      {action ? (
+        <button
+          type="button"
+          className="min-h-11 shrink-0 cursor-pointer rounded-22 border-none bg-sun px-4 font-body text-15 font-bold text-indigo md:px-4.5"
+          disabled={action.busy}
+          onClick={action.onClick}
+        >
+          {action.label}
+        </button>
+      ) : null}
+    </div>
   );
 }

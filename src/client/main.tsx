@@ -20,6 +20,7 @@ import { SignedIn } from './features/tenant/signed-in.js';
 import { AjustesPage } from './features/workplace/ajustes-page.js';
 import { HasWorkplace } from './features/workplace/has-workplace.js';
 import { PrimeiroUsoPage } from './features/workplace/primeiro-uso-page.js';
+import './siso.css';
 import './styles.css';
 
 /** Any API call answering 401 means the session ended: show Entrar (SignedIn reacts to it). */

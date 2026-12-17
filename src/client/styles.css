@@ -1,13 +1,14 @@
 /* Siso's look (docs/design/agenda-screens/README.md): phone first, desktop at 768px and up. */
 :root {
-  --indigo: #2a1e5c;
-  --lilac: #7c5cff;
-  --lavender: #f7f4ff;
-  --muted: #5b5480;
-  --border: #d9d2f2;
-  --link: #4b36b8;
-  --danger: #b42318;
-  --danger-border: #f3c5be;
+  /* Aliases of the theme in siso.css, which holds the values (AD-045). */
+  --indigo: var(--color-indigo);
+  --lilac: var(--color-lilac);
+  --lavender: var(--color-lavender);
+  --muted: var(--color-muted);
+  --border: var(--color-border);
+  --link: var(--color-link);
+  --danger: var(--color-danger);
+  --danger-border: var(--color-danger-border);
   font-family: Nunito, sans-serif;
   color: var(--indigo);
   background: var(--lavender);
