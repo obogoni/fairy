@@ -546,13 +546,13 @@
   gap: 4px;
 }
 
-.week__section .week__day {
-  margin-bottom: 4px;
-}
-
 .week__day {
   font-size: 14px;
   font-weight: 700;
+}
+
+.week__section .week__day {
+  margin-bottom: 4px;
 }
 
 .week__day--today {

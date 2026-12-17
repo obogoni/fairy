@@ -254,7 +254,7 @@
   min-height: 44px;
   padding: 0 20px;
   border-radius: 22px;
-  background: #7c5cff;
+  background: var(--lilac);
   color: #ffffff;
   font-size: 15px;
   font-weight: 700;

@@ -47,7 +47,7 @@ export function AgendaSection({ settings }: { settings: Settings }) {
     <section className="card settings__section settings__section--agenda">
       <h2 className="eyebrow">Agenda</h2>
       <div className="field field--small">
-        <label className="field__label field__label--small" htmlFor="duracao">
+        <label className="field__label" htmlFor="duracao">
           Duração padrão
         </label>
         <select
@@ -77,7 +77,7 @@ export function AgendaSection({ settings }: { settings: Settings }) {
         )}
       </div>
       <div className="field field--small">
-        <label className="field__label field__label--small" htmlFor="fuso">
+        <label className="field__label" htmlFor="fuso">
           Fuso horário
         </label>
         <select

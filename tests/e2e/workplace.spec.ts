@@ -238,6 +238,13 @@ test('Ajustes shows Locais with Arquivar, Agenda and Conta', async ({ page }) =>
   await expect(
     page.getByText('Só muda o que é "hoje" e "agora". Horários marcados não mudam.'),
   ).toBeVisible();
+  // css-lint 10: both labels use the field label rule, at 15 px and 700 (captures 18 and 36).
+  for (const name of ['Duração padrão', 'Fuso horário']) {
+    const label = page.locator('label', { hasText: name });
+    await expect(label).toHaveAttribute('class', 'field__label');
+    await expect(label).toHaveCSS('font-size', '15px');
+    await expect(label).toHaveCSS('font-weight', '700');
+  }
   await expect(page.getByRole('heading', { name: 'Conta' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sair de todos os aparelhos' })).toBeVisible();
   // "Cancelados" and "+ Agendar" in the desktop header (capture 36); the phone has no header.

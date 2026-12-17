@@ -1,14 +1,5 @@
 /* The assistant on Hoje and the week (docs/design/assistant-screens, captures 01 to 35). */
 
-.assistant-mark {
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--indigo);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 /* The phone's bar (captures 01 and 02). */
 .assist-bar {
   position: fixed;
@@ -372,7 +363,7 @@
   border-radius: 24px;
   border: 1.5px solid var(--border);
   background: #ffffff;
-  color: var(--ink);
+  color: var(--indigo);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -409,17 +400,17 @@
   cursor: pointer;
 }
 
-.thread__card-place .thread__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-}
-
 .thread__dot {
   flex-shrink: 0;
   width: 10px;
   height: 10px;
   border-radius: 5px;
+}
+
+.thread__card-place .thread__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
 }
 
 .thread__reading {

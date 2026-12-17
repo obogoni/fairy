@@ -260,15 +260,6 @@
   background: #ece6ff;
 }
 
-.assistant-mark {
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--indigo);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .assisted__text {
   flex-grow: 1;
   font-size: 14px;

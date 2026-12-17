@@ -21,7 +21,7 @@ Why: D2, D4, D10, [ADR 0002](../adr/0002-nestjs-for-the-api.md), [ADR 0019](../a
 `main` is protected: no direct pushes, and every pull request must pass all of these before merge:
 
 1. `pnpm install --frozen-lockfile`
-2. Prettier check and ESLint
+2. Prettier check, ESLint and Stylelint
 3. `tsc --noEmit`
 4. No file under `db/migrations/` that exists on `main` is modified or deleted
 5. Unit and integration tests, with Postgres as a service container

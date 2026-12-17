@@ -53,6 +53,14 @@ test('MC-23 several matches show Qual consulta? with one card each', async ({ pa
     'background-color',
     'rgb(124, 92, 255)',
   );
+  // css-lint 6-8: Siso indigo text, an 8 px dot in a card, and a label hidden in a 1 px clipped box.
+  await expect(cards(page).nth(0)).toHaveCSS('color', 'rgb(42, 30, 92)');
+  await expect(cards(page).nth(0).locator('.thread__dot')).toHaveCSS('width', '8px');
+  await expect(cards(page).nth(0).locator('.thread__dot')).toHaveCSS('height', '8px');
+  const replyLabel = thread.locator('label[for="resposta"]');
+  await expect(replyLabel).toHaveCSS('width', '1px');
+  await expect(replyLabel).toHaveCSS('height', '1px');
+  await expect(replyLabel).toHaveCSS('clip-path', 'inset(50%)');
   await expect(thread.getByLabel('Sua resposta')).toHaveAttribute(
     'placeholder',
     'Ou escreva a resposta',
