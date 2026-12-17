@@ -51,4 +51,5 @@ Product and architecture decisions D1 to D10 live in [the first version's design
 | [0019](0019-skip-heavy-ci-gates-on-docs-only-pull-requests.md) | Skip the heavy CI gates on docs-only pull requests | Accepted |
 | [0020](0020-anthropic-as-the-assistants-provider.md) | Anthropic as the assistant's provider | Accepted |
 | [0021](0021-tickets-in-linear.md) | Tickets in Linear | Accepted |
-| [0022](0022-tlc-spec-driven-behind-dev-and-discover.md) | tlc-spec-driven, behind /dev and /discover | Accepted |
+| [0022](0022-tlc-spec-driven-behind-dev-and-discover.md) | tlc-spec-driven, behind /dev and /discover | Accepted; amended by 0023 |
+| [0023](0023-tlc-spec-lean-replaces-tlc-spec-driven.md) | tlc-spec-lean replaces tlc-spec-driven behind /dev | Accepted, as a trial |

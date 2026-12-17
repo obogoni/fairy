@@ -16,7 +16,7 @@ Fairy is a dentist business management app.
 - Before creating or triaging a ticket, read [docs/ai/tickets.md](docs/ai/tickets.md).
 - Before planning, building or reviewing, load /fairy: it says which installed skill applies and what to do with tech debt.
 - Implement in a worktree by default: `pnpm worktree add <branch>` from the main checkout, then work there.
-- After implementation, once the Verifier finishes and all gates have passed, push the branch and open the PR without asking.
+- After implementation, once the review's fix pass is committed and the repo's test, build and lint commands pass, push the branch and open the PR without asking.
 - Use /pr for opening PRs.
 - Right after a PR with application code is published, run /the-judge on it in a fresh subagent, which posts its review on the PR. Then stop: the human reads the review and decides what happens to each finding.
 - A decision with real alternatives gets an ADR in [docs/adr/](docs/adr/README.md). The convention it shapes links the ADR.
