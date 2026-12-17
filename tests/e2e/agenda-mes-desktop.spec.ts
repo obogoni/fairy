@@ -455,3 +455,29 @@ test('"+ Agendar" on the month starts on today and comes back to the month (crit
     'Qua 6, livre',
   );
 });
+
+// FRY-69 S3 - the phone and the week stay as they are
+
+test('at 768 px the month fits without a sideways scroll, every count whole (criterion 18)', async ({
+  page,
+}) => {
+  desktopOnly();
+  await page.setViewportSize({ width: 768, height: 900 });
+  await december(page);
+  await open(page, '/mes/dia?dia=2026-12-18');
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768);
+  for (const locator of [chosen(page), grid(page)]) {
+    const box = await locator.boundingBox();
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(768);
+  }
+  // No count is cut: each fits its cell.
+  const cut = await grid(page)
+    .locator('.dmonth__count')
+    .evaluateAll((spans) =>
+      spans.filter((span) => span.scrollWidth > span.clientWidth + 1).map((s) => s.textContent),
+    );
+  expect(cut).toEqual([]);
+  await expect(cell(page, 'Ter 1, 3 consultas')).toContainText('3 consultas');
+});
