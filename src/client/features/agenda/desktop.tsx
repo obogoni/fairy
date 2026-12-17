@@ -20,7 +20,15 @@ import {
   TodayCard,
   UpdatedAt,
 } from './parts.js';
-import { canceladosPath, hojeView, weekDays, weekLabel, weekOf, weekSteps } from './rules.js';
+import {
+  canceladosPath,
+  hojeView,
+  isThisWeek,
+  weekDays,
+  weekLabel,
+  weekOf,
+  weekSteps,
+} from './rules.js';
 import { CancelledMessage } from './toast-view.js';
 import { useHojeRows, useWeekRows, type Base, type Ready, type Target } from './use-agenda.js';
 
@@ -35,8 +43,8 @@ function mondayOf(target: Target, today: string): string {
   return weekOf(target.view === 'hoje' || target.view === 'mes' ? null : target.dia, today);
 }
 
-function weekNav(monday: string): WeekNav {
-  return { label: weekLabel(monday), ...weekSteps(monday) };
+function weekNav(monday: string, today: string): WeekNav {
+  return { label: weekLabel(monday), ...weekSteps(monday), current: isThisWeek(monday, today) };
 }
 
 /** The desktop before the settings and workplaces are read, or when they could not be. */
@@ -44,7 +52,11 @@ export function DesktopWaiting({ target, base }: { target: Target; base: Base })
   const monday = base.now === undefined ? undefined : mondayOf(target, base.now.day);
   return (
     <div className="page">
-      <Topbar week={monday === undefined ? 'unknown' : weekNav(monday)} />
+      <Topbar
+        week={
+          monday === undefined || base.now === undefined ? 'unknown' : weekNav(monday, base.now.day)
+        }
+      />
       <AgendaWaiting reads={base.reads} at="desk" />
     </div>
   );
@@ -204,7 +216,7 @@ function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
   return (
     <>
       <div className="page" inert={panel !== null}>
-        <Topbar week={weekNav(monday)} />
+        <Topbar week={weekNav(monday, now.day)} />
         <DesktopAssistantBar />
         {body}
       </div>

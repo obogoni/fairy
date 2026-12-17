@@ -1,17 +1,18 @@
 import { Link, useLocation } from 'react-router';
 import { ChevronMark, PlusMark, SettingsMark, ToothMark } from './brand.js';
 
-/** The week the agenda shows: its label and where the arrows lead. */
+/** The week the agenda shows: its label, where the arrows lead, and whether it holds today. */
 export interface WeekNav {
   label: string;
   previous: string;
   next: string;
+  current: boolean;
 }
 
 /**
  * The desktop header (captures 20, 33 and 36): the logo, "Cancelados", "+ Agendar" and Ajustes.
- * Cancelados opens on today. The agenda adds the "Hoje | Semana" switch, where "Semana"
- * is always the selected one (AD-015), and the week navigation once the week is known. The
+ * Cancelados opens on today. The agenda adds the view switch, "Semana" alone (AD-043), and the
+ * week navigation once the week is known, with "Hoje" beside it on any week but this one. The
  * phone's screens draw their own top row.
  */
 export function Topbar({ week }: { week?: WeekNav | 'unknown' }) {
@@ -26,9 +27,6 @@ export function Topbar({ week }: { week?: WeekNav | 'unknown' }) {
       {week === undefined ? null : (
         <>
           <nav className="switch topbar__switch" aria-label="Visão">
-            <Link className="switch__option" to="/">
-              Hoje
-            </Link>
             <Link className="switch__option" to={here} aria-current="page">
               Semana
             </Link>
@@ -42,6 +40,11 @@ export function Topbar({ week }: { week?: WeekNav | 'unknown' }) {
               <Link className="steps__step" to={week.next} aria-label="Próxima semana">
                 <ChevronMark direction="right" />
               </Link>
+              {week.current ? null : (
+                <Link className="topbar__hoje" to="/">
+                  Hoje
+                </Link>
+              )}
             </div>
           )}
         </>
