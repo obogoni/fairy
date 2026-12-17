@@ -1,0 +1,36 @@
+- dialog "Nova consulta":
+  - heading "Nova consulta" [level=1]
+  - button "Fechar"
+  - paragraph: Preenchido pelo assistente. Confira e salve.
+  - button "Ver conversa"
+  - text: Paciente
+  - textbox "Paciente": Pedro Martins
+  - text: Telefone (opcional)
+  - textbox "Telefone (opcional)":
+    - /placeholder: (11) 90000-0000
+    - text: (11) 98765-4321
+  - group "Dia":
+    - text: Dia
+    - button "Hoje"
+    - button "Amanhã"
+    - button "Qui, 3 dez" [pressed]
+    - textbox "Data da consulta": 2026-12-03
+  - text: Início
+  - textbox "Início": 15:00
+  - text: Duração
+  - combobox "Duração":
+    - option "30 min"
+    - option "45 min"
+    - option "60 min" [selected]
+    - option "90 min"
+    - option "120 min"
+  - group "Local":
+    - text: Local
+    - button "Clínica Bela Vista"
+    - button "Odonto Centro" [pressed]
+    - button "Consultório Jardins"
+  - paragraph:
+    - strong: Quinta, 3 dez
+    - text: · 15:00 – 16:00 · Odonto Centro
+  - button "Salvar"
+- paragraph: Preenchido pelo assistente. Confira e salve.

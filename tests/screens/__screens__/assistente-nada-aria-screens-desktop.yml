@@ -1,0 +1,83 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - navigation "Visão":
+    - link "Semana":
+      - /url: /
+    - link "Mês":
+      - /url: /mes
+  - link "Semana anterior":
+    - /url: /semana?de=2026-11-23
+  - heading "30 nov – 5 dez" [level=1]
+  - link "Próxima semana":
+    - /url: /semana?de=2026-12-07
+  - link "Cancelados":
+    - /url: /cancelados
+  - link "Agendar":
+    - /url: /agendar
+  - link "Ajustes":
+    - /url: /ajustes
+- text: Pedido ao assistente
+- textbox "Pedido ao assistente":
+  - /placeholder: "Peça ao assistente. Ex.: marcar Pedro na quinta às 15h no Odonto Centro"
+- button "Enviar" [disabled]
+- complementary "Hoje":
+  - article:
+    - text: Agora 10:00 – 11:00
+    - link "Carlos Lima":
+      - /url: /consulta/<id>?dia=2026-11-30
+    - paragraph: Clínica Bela Vista
+    - link "Ligar":
+      - /url: tel:+5511900000001
+    - link "WhatsApp":
+      - /url: https://wa.me/5511900000001
+  - paragraph: Depois, hoje
+  - text: 11:30
+  - link "Juliana Rocha":
+    - /url: /consulta/<id>?dia=2026-11-30
+  - text: Odonto Centro 14:00
+  - link "Marcos Pereira":
+    - /url: /consulta/<id>?dia=2026-11-30
+  - text: Consultório Jardins 15:30
+  - link "Beatriz Alves":
+    - /url: /consulta/<id>?dia=2026-11-30
+  - text: Consultório Jardins
+- main:
+  - region "Seg 30 · hoje":
+    - paragraph: Seg 30 · hoje
+    - link "08:30 Ana Souza Clínica Bela Vista":
+      - /url: /consulta/<id>?dia=2026-11-30
+    - link "10:00 Carlos Lima Clínica Bela Vista":
+      - /url: /consulta/<id>?dia=2026-11-30
+    - link "11:30 Juliana Rocha Odonto Centro":
+      - /url: /consulta/<id>?dia=2026-11-30
+    - link "14:00 Marcos Pereira Consultório Jardins":
+      - /url: /consulta/<id>?dia=2026-11-30
+    - link "15:30 Beatriz Alves Consultório Jardins":
+      - /url: /consulta/<id>?dia=2026-11-30
+  - region "Ter 1":
+    - paragraph: Ter 1
+    - paragraph: Livre
+  - region "Qua 2":
+    - paragraph: Qua 2
+    - paragraph: Livre
+  - region "Qui 3":
+    - paragraph: Qui 3
+    - paragraph: Livre
+  - region "Sex 4":
+    - paragraph: Sex 4
+    - paragraph: Livre
+  - region "Sáb 5":
+    - paragraph: Sáb 5
+    - paragraph: Livre
+- dialog "Assistente":
+  - heading "Assistente" [level=2]
+  - button "Fechar"
+  - paragraph: Mensagem colada
+  - paragraph: Obrigado, doutora! Até quinta
+  - paragraph: Não encontrei um pedido de consulta nesta mensagem.
+  - paragraph: Ela não pede para marcar, mudar ou cancelar.
+  - button "Fazer outro pedido"
+  - button "Agendar pelo formulário"
+- paragraph: Não encontrei um pedido de consulta nesta mensagem.
