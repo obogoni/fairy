@@ -1,4 +1,5 @@
 verified_sha: 72eaed3d795821b3eb41f4afa4e08e7ca774c1c8
+fix_pass_sha: ce529ab538fbd10d43af05fc4b68f61e1f64010a
 
 # Review: month view of the agenda on the phone (FRY-63)
 
