@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-17 - user: "Approved"
 **Settled mid-build:** follow-up tickets - user: "All 12 (Recommended)"
-**Review:** <written when the review is sent>
+**Review:** sent at de4a5c4
 **Fix pass:** <written when the fix pass is made>
 **Break the plan:** round 1 - critical: 0, high: 5 - H1 the spike's arbitrary-value pattern misses `[color:#d33]`, `bg-(--x)`, `!`, `/50`, `min-[900px]:`: the ban now covers any class holding `[`, `(` or `!` (criterion 10). H2 `bg-indigo/37`, `text-15/7` and `leading-7` pass as known: a `/` modifier is banned outside fractions, and `leading-*` is limited to the theme's names (criteria 9, 10); opacity and border widths stay unbounded like spacing (Assumptions). H3 class strings outside `className`, a `*Class` variable or `cx()` are not read: now a stated limit, a convention line and an Out of scope row (criterion 17). H4 concatenations outside the covered files pass silently: Q4's recommendation is now to rewrite the 9 and run the rule everywhere. H5 the allow-list must be anchored, escaped and read without comments: written into door 4 and criteria 11 and 13
 
