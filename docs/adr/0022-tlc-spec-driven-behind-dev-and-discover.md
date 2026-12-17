@@ -1,6 +1,6 @@
 # 0022. tlc-spec-driven, behind /dev and /discover
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [0023](0023-tlc-spec-lean-replaces-tlc-spec-driven.md) (`tlc-spec-lean` replaces `tlc-spec-driven` behind `/dev`)
 - **Date:** 2026-12-14
 - **Decided by:** obogoni (project owner), in FRY-61
 - **Amends:** [ADR 0016](0016-tlc-skills-with-a-thin-fairy-layer.md)

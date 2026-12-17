@@ -17,7 +17,7 @@ for pair in \
   "security-best-practices:(security)/security-best-practices" \
   "coupling-analysis:(architecture)/coupling-analysis" \
   "tlc-discover:(development)/tlc-discover" \
-  "tlc-spec-driven:(development)/tlc-spec-driven"; do
+  "tlc-spec-lean:(development)/tlc-spec-lean"; do
   name="${pair%%:*}"
   diff -r -x .skill-meta.json -x __pycache__ "$catalog/${pair#*:}" ".claude/skills/$name"
   echo "$name identical to $commit"
