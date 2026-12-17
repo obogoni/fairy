@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate } from 'react-router';
-import './month.css';
 import { parseDay } from '../../../shared/local-date.js';
 import { ChevronMark } from '../../common/brand.js';
 import { appointmentPath } from '../../common/paths.js';

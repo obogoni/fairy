@@ -5,7 +5,6 @@ import { NoSignalMark, SavedMark, SessionMark, WarningMark } from './brand.js';
 import { formDay, timeRange } from './format.js';
 import { Place } from './place.js';
 import { signInUrl } from './session.js';
-import './sheets.css';
 
 /** Whole class names, so lint and search find each one (AD-046). */
 const iconClass = {

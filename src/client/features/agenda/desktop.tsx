@@ -1,5 +1,4 @@
 import { Link, Navigate, useLocation } from 'react-router';
-import './desktop.css';
 import { parseDay } from '../../../shared/local-date.js';
 import { workplaceColor } from '../../../shared/workplace.js';
 import { agendaPath, appointmentPath } from '../../common/paths.js';

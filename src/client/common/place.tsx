@@ -1,6 +1,5 @@
 import type { Workplace } from '../../shared/workplace.js';
 import { workplaceColor } from '../../shared/workplace.js';
-import './place.css';
 
 /** A workplace's colour dot; the name always stands beside it. */
 export function PlaceDot({

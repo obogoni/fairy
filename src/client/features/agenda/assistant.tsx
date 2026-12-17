@@ -7,7 +7,6 @@ import {
   useState,
 } from 'react';
 import { Link, useLocation } from 'react-router';
-import './assistant.css';
 import type { AppointmentChoice } from '../../../shared/assistant.js';
 import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
 import { type Conversation, type Shown, useAssistant } from '../../common/assistant.js';

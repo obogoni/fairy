@@ -8,9 +8,10 @@
  * `border-1.5`, 18 px padding `p-4.5`. Until Siso's scale is designed, a value joins only from the
  * CSS in use (AD-045).
  *
- * No Preflight while legacy stylesheets remain: its reset would restyle their elements.
+ * No Preflight while legacy stylesheets remain: its reset would restyle their elements. They load
+ * through legacy.css into the `legacy` layer, below the utilities, so a utility beats them (AD-048).
  */
-@layer theme, base, components, utilities;
+@layer theme, base, legacy, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 

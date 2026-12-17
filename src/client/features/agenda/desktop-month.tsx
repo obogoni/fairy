@@ -1,6 +1,4 @@
 import { Link, useLocation } from 'react-router';
-import './month.css';
-import './desktop-month.css';
 import { appointmentPath } from '../../common/paths.js';
 import { Place } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';

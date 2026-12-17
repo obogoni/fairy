@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import './brand.css';
 
 /** The tooth's outline: the mark, the loader and the launch screen draw it. */
 export const TOOTH_PATH =
