@@ -119,3 +119,15 @@ it('keeps Prettier off the baselines, which Playwright compares byte for byte', 
   const ignored = readFileSync('.prettierignore', 'utf8').split('\n');
   expect(ignored).toContain('tests/screens/__screens__/');
 });
+
+it("gives the screenshot projects the e2e helpers' layout of their width", async () => {
+  const { isDesktopProject } = await import('../e2e/support.ts');
+  const config = (await import('../../playwright.config.ts')) as {
+    default: { projects?: { name?: string }[] };
+  };
+  const names = (config.default.projects ?? []).map((p) => p.name);
+  expect(names.filter((n) => n !== undefined && isDesktopProject(n))).toEqual([
+    'desktop',
+    'screens-desktop',
+  ]);
+});

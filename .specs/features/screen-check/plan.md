@@ -1,7 +1,7 @@
 # Screen check
 
 **Approved**: 2026-12-17 - user: "Okay, you can start. I approve."
-**Settled mid-build:** none
+**Settled mid-build:** after the-judge flagged that `isDesktop()` knew only the `desktop` project - user: "Fix the finding"
 **Review:** sent at d066583
 **Fix pass:** done - no changes needed: the review confirmed no finding; its notes are listed in the report
 **Break the plan:** round 1 - critical: 0, high: 4 - H1 the aria snapshot would hold the server-made appointment id in each link's `/url`, so it fails every run: criterion 13 added, External behavior row amended; H2 `.now-card` padding is overridden on desktop by `.desk__today .now-card` (`desktop.css:16`), so the 2 px proof moved to `.now-card` `gap` (6 → 8 px), which both layouts use (criterion 6); H3 identical pixels were shown only on one machine: criterion 14 reruns Gate 8 three times on GitHub's runners and the ADR records it; H4 a shared, never-stopped run-server could serve another Playwright version or lose a port race between worktrees: criteria 1 and 15 now say a run only ever uses the container of its own installed version and that two worktrees starting at once end with one container

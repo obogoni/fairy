@@ -84,9 +84,14 @@ export async function signIn(page: Page, identity: Identity, path = '/'): Promis
   await signInAtIssuer(page, identity);
 }
 
-/** True in the desktop project (1280 px wide); false on the Pixel 7. */
+/** The projects that lay the app out for the desktop: e2e at 1280 px, screenshots at 1440 px. */
+export function isDesktopProject(name: string): boolean {
+  return name === 'desktop' || name === 'screens-desktop';
+}
+
+/** True in a desktop project; false on the phone ones. */
 export function isDesktop(): boolean {
-  return test.info().project.name === 'desktop';
+  return isDesktopProject(test.info().project.name);
 }
 
 /** A test of the phone's layout skips itself on the desktop, and the other way round. */
