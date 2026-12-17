@@ -16,6 +16,7 @@ import {
   weekDays,
   weekLabel,
   weekOf,
+  isThisWeek,
   weekRange,
   weekStart,
   weekSteps,
@@ -406,6 +407,15 @@ it('weekStart finds the Monday of a date and refuses what is not a date', () => 
   expect(weekOf('amanha', today)).toBe('2026-11-30');
   expect(weekOf(null, today)).toBe('2026-11-30');
   expect(weekOf(undefined, today)).toBe('2026-11-30');
+});
+
+it('isThisWeek holds only for the week of today, Monday to Sunday (FRY-67, AD-043)', () => {
+  expect(isThisWeek('2026-11-30', '2026-12-02')).toBe(true);
+  expect(isThisWeek('2026-11-30', '2026-11-30')).toBe(true);
+  expect(isThisWeek('2026-11-30', '2026-12-06')).toBe(true);
+  expect(isThisWeek('2026-12-07', '2026-12-06')).toBe(false);
+  expect(isThisWeek('2026-11-23', '2026-12-02')).toBe(false);
+  expect(isThisWeek('2026-12-28', '2027-01-01')).toBe(true);
 });
 
 it('appointmentLine reads the weekday, the date, the range and the length', () => {

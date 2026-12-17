@@ -32,10 +32,11 @@ test('the desktop shows the header, today on the left and the week on the right'
     // The header.
     const header = page.getByRole('banner');
     await expect(header.getByRole('link', { name: 'Siso, ir para a agenda' })).toBeVisible();
+    // "Semana" alone in the switch, and no "Hoje" on this week (FRY-67, AD-043).
     await expect(header.getByRole('navigation', { name: 'Visão' }).getByRole('link')).toHaveText([
-      'Hoje',
       'Semana',
     ]);
+    await expect(header.getByRole('link', { name: 'Hoje', exact: true })).toHaveCount(0);
     await expect(header.getByRole('link', { name: 'Semana anterior' })).toBeVisible();
     await expect(header.getByRole('heading', { level: 1 })).toHaveText('30 nov – 5 dez');
     await expect(header.getByRole('link', { name: 'Próxima semana' })).toBeVisible();
@@ -202,43 +203,59 @@ test('once every appointment has ended the left panel says so', async ({ page })
   await expect(page.getByRole('main').locator('.desk__card--ended')).toHaveCount(5);
 });
 
-test('the switch keeps Semana selected and Hoje returns to this week', async ({ page }) => {
+test('Semana stays selected, and Hoje shows only off this week and returns to it', async ({
+  page,
+}) => {
   desktopOnly();
   await monday(page);
   await open(page);
-  const tabs = page.getByRole('navigation', { name: 'Visão' });
+  const header = page.getByRole('banner');
+  const tabs = header.getByRole('navigation', { name: 'Visão' });
+  const hoje = header.getByRole('link', { name: 'Hoje', exact: true });
   const selected = async () => {
+    await expect(tabs.getByRole('link')).toHaveText(['Semana']);
     await expect(tabs.getByRole('link', { name: 'Semana' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    await expect(tabs.getByRole('link', { name: 'Hoje' })).not.toHaveAttribute('aria-current');
   };
   await selected();
+  await expect(hoje).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Próxima semana' }).click();
   await expect(page).toHaveURL(/\/semana\?de=2026-12-07$/);
   await expect(weekLabel(page)).toHaveText('7 – 12 dez');
   await expect(dayNames(page).first()).toHaveText('Seg 7');
   await selected();
+  await expect(hoje).toBeVisible();
   // The left panel is still today.
   await expect(card(page)).toContainText('Carlos Lima');
   await expect(today(page).getByText('Depois, hoje')).toBeVisible();
 
-  await tabs.getByRole('link', { name: 'Hoje' }).click();
+  // From the keyboard: the link goes away, and its focus lands on the week's label.
+  await hoje.focus();
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/$/);
   await expect(weekLabel(page)).toHaveText('30 nov – 5 dez');
+  await expect(header.getByRole('heading', { level: 1 })).toBeFocused();
   await expect(dayNames(page).first()).toHaveText('Seg 30 · hoje');
   await selected();
+  await expect(hoje).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Semana anterior' }).click();
   await expect(page).toHaveURL(/\/semana\?de=2026-11-23$/);
   await expect(weekLabel(page)).toHaveText('23 – 28 nov');
   await selected();
+  await expect(hoje).toBeVisible();
   await expect(card(page)).toContainText('Carlos Lima');
 
+  // This week by its own address shows no "Hoje" either.
+  await open(page, '/semana?de=2026-12-02');
+  await expect(weekLabel(page)).toHaveText('30 nov – 5 dez');
+  await expect(hoje).toHaveCount(0);
+
   await tabs.getByRole('link', { name: 'Semana' }).click();
-  await expect(page).toHaveURL(/\/semana\?de=2026-11-23$/);
+  await expect(page).toHaveURL(/\/semana\?de=2026-12-02$/);
 });
 
 test("the side panel shows the appointment's week behind it and closes three ways", async ({

@@ -185,6 +185,11 @@ export function weekOf(de: string | null | undefined, today: string): string {
   return weekStart(parseDay(de) ?? today);
 }
 
+/** Whether the week starting on `monday` holds today: the desktop shows "Hoje" on any other. */
+export function isThisWeek(monday: string, today: string): boolean {
+  return monday === weekStart(today);
+}
+
 function dateOf(day: string): number {
   return Number(day.slice(8));
 }

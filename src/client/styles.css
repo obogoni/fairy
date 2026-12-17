@@ -481,8 +481,11 @@ p {
     gap: 16px;
   }
 
+  /* One option per view, as wide as the phone's (AD-043). */
   .topbar__switch {
-    width: 240px;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 116px;
     margin-left: 12px;
   }
 
@@ -494,6 +497,20 @@ p {
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  /* "Hoje", beside the week's arrows on any week but this one (AD-043). */
+  .topbar__hoje {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 22px;
+    background: #ffffff;
+    color: var(--indigo);
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
   }
 
   .topbar__label {
