@@ -226,8 +226,11 @@ test("an archived place's appointments keep its name and colour and can still ch
   await consulta(page).getByRole('button', { name: 'Cancelar consulta' }).click();
   await expect(cancelledMessage(page)).toBeVisible();
   await page.goto(`/cancelados?dia=${MONDAY}`);
-  const row = page.locator('.cancelados__row').filter({ hasText: 'Juliana Rocha Lima' });
-  await expect(row.locator('.cancelados__place')).toHaveText('Odonto Centro');
+  const row = page
+    .getByRole('list', { name: 'Cancelados' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Juliana Rocha Lima' });
+  await expect(row.getByText('Odonto Centro', { exact: true })).toBeVisible();
   await expect(row.getByTestId('workplace-dot')).toHaveCSS('background-color', COLOURS[1] ?? '');
   await row.getByRole('button', { name: 'Desfazer o cancelamento de Juliana Rocha Lima' }).click();
   await expect(row).toHaveCount(0);
