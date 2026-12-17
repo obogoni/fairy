@@ -2,6 +2,15 @@ import { expect, it } from 'vitest';
 import type { Appointment } from '../../../shared/appointment.js';
 import {
   addMonths,
+  consultaBack,
+  dayBack,
+  dayCount,
+  dayNextLine,
+  dayRange,
+  daySteps,
+  dayTitle,
+  dayView,
+  freeDayText,
   monthAsked,
   monthOnDesktop,
   monthRange,
@@ -157,4 +166,106 @@ it('monthOnDesktop opens this week for the current month, else the week of the 1
   expect(monthOnDesktop('2026-12', '2026-12-16')).toBe('/semana');
   expect(monthOnDesktop('2027-02', '2026-12-16')).toBe('/semana?de=2027-02-01');
   expect(monthOnDesktop('2026-11', '2026-12-16')).toBe('/semana?de=2026-11-01');
+});
+
+const at = (day: string, time = '10:00') => {
+  const [hours, minutes] = time.split(':').map(Number);
+  return { day, minutes: (hours ?? 0) * 60 + (minutes ?? 0) };
+};
+
+it('dayTitle, daySteps and dayBack name the day and step one day, across months (criteria 11, 15)', () => {
+  expect(dayTitle('2026-12-18')).toBe('Sexta, 18');
+  expect(dayTitle('2027-01-01')).toBe('Sexta, 1');
+  expect(daySteps('2026-12-31')).toEqual({
+    previous: '/mes/dia?dia=2026-12-30',
+    next: '/mes/dia?dia=2027-01-01',
+  });
+  expect(dayBack('2026-12-18')).toEqual({ label: 'Dezembro', to: '/mes?de=2026-12' });
+  expect(dayBack('2027-01-01')).toEqual({ label: 'Janeiro', to: '/mes?de=2027-01' });
+});
+
+it('dayRange reads the day and the 40 after it, inside the 42-day limit (criterion 14)', () => {
+  expect(dayRange('2026-12-23')).toEqual({ from: '2026-12-23', to: '2027-02-01' });
+});
+
+it('dayCount says "1 consulta" and "7 consultas" (criterion 11)', () => {
+  expect(dayCount(1)).toBe('1 consulta');
+  expect(dayCount(7)).toBe('7 consultas');
+});
+
+it('freeDayText says "nesta" on weekdays and "neste" on sábado and domingo (criterion 13)', () => {
+  expect(freeDayText('2026-12-23')).toBe('Nenhuma consulta nesta quarta, em nenhum local.');
+  expect(freeDayText('2026-12-21')).toBe('Nenhuma consulta nesta segunda, em nenhum local.');
+  expect(freeDayText('2026-12-22')).toBe('Nenhuma consulta nesta terça, em nenhum local.');
+  expect(freeDayText('2026-12-25')).toBe('Nenhuma consulta nesta sexta, em nenhum local.');
+  expect(freeDayText('2026-12-26')).toBe('Nenhuma consulta neste sábado, em nenhum local.');
+  expect(freeDayText('2026-12-27')).toBe('Nenhuma consulta neste domingo, em nenhum local.');
+});
+
+it('dayView keeps the day in order with each status, missed included, cancelled left out (criteria 11, 12)', () => {
+  const list = [
+    on('2026-12-14', { localStart: '08:00', patientName: 'Ana' }),
+    on('2026-12-14', { localStart: '09:00', patientName: 'Bia', status: 'missed' }),
+    on('2026-12-14', { localStart: '10:30', patientName: 'Caio', status: 'cancelled' }),
+    on('2026-12-14', { localStart: '11:00', patientName: 'Duda' }),
+    on('2026-12-15', { localStart: '08:00', patientName: 'Eva' }),
+  ];
+  const view = dayView(list, '2026-12-14', at('2026-12-14', '10:00'));
+  expect(view.rows.map((r) => [r.appointment.patientName, r.status])).toEqual([
+    ['Ana', 'ended'],
+    ['Bia', 'ended'],
+    ['Duda', 'upcoming'],
+  ]);
+  expect(view.next).toBeUndefined();
+});
+
+it('dayView finds the next after a free day within 40 days, never on a past day (criterion 14)', () => {
+  const ana = on('2026-12-28', { localStart: '08:30', patientName: 'Ana Souza' });
+  const cancelled = on('2026-12-24', { status: 'cancelled' });
+  const now = at('2026-12-14');
+  expect(dayView([cancelled, ana], '2026-12-23', now)).toEqual({ rows: [], next: ana });
+  // Today, free: the next one tomorrow.
+  const tomorrow = on('2026-12-15', { localStart: '08:00' });
+  expect(dayView([tomorrow], '2026-12-14', now).next).toBe(tomorrow);
+  // 40 days after is in; 41 is out.
+  const forty = on('2027-02-01');
+  expect(dayView([forty], '2026-12-23', now).next).toBe(forty);
+  expect(dayView([on('2027-02-02')], '2026-12-23', now).next).toBeUndefined();
+  // A day before today: no line, even with something after it.
+  expect(dayView([ana], '2026-12-10', now).next).toBeUndefined();
+});
+
+it('dayNextLine reads "seg 28, 08:30", and "amanhã" for tomorrow (criterion 14)', () => {
+  const ana = on('2026-12-28', { localStart: '08:30', patientName: 'Ana Souza' });
+  expect(dayNextLine(ana, '2026-12-14')).toEqual({ when: 'seg 28, 08:30', name: 'Ana Souza' });
+  const tiago = on('2026-12-15', { localStart: '08:00', patientName: 'Tiago Nunes' });
+  expect(dayNextLine(tiago, '2026-12-14')).toEqual({ when: 'amanhã, 08:00', name: 'Tiago Nunes' });
+  // Tomorrow is from today, not from the day shown.
+  expect(dayNextLine(on('2026-12-24', { localStart: '09:00' }), '2026-12-14').when).toBe(
+    'qui 24, 09:00',
+  );
+  expect(dayNextLine(on('2026-12-27', { localStart: '09:00' }), '2026-12-14').when).toBe(
+    'dom 27, 09:00',
+  );
+});
+
+it("consultaBack returns to the month's day it was opened from, else AD-042 (criterion 16)", () => {
+  expect(consultaBack({ back: '/mes/dia?dia=2026-12-18' }, '2026-12-18', '2026-12-14')).toEqual({
+    label: 'Sexta, 18',
+    to: '/mes/dia?dia=2026-12-18',
+  });
+  expect(consultaBack(null, '2026-12-18', '2026-12-14')).toEqual({
+    label: 'Semana',
+    to: '/semana?de=2026-12-18',
+  });
+  expect(consultaBack(undefined, '2026-12-14', '2026-12-14')).toEqual({ label: 'Hoje', to: '/' });
+  expect(consultaBack({ from: '/semana' }, '2026-12-14', '2026-12-14')).toEqual({
+    label: 'Hoje',
+    to: '/',
+  });
+  // Anything else in the state is not trusted as a way back.
+  expect(consultaBack({ back: '//evil.example' }, '2026-12-14', '2026-12-14').to).toBe('/');
+  expect(consultaBack({ back: '/mes/dia?dia=2026-02-31' }, '2026-12-14', '2026-12-14').to).toBe(
+    '/',
+  );
 });

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, Outlet, useLocation, useParams, useSearchParams } from 'react-router';
 import './agenda.css';
 import type { ShowBackdrop } from '../../common/backdrop.js';
+import { parseDay } from '../../../shared/local-date.js';
 import { originOf } from '../../common/paths.js';
 import { stateOf } from '../../common/reads.js';
 import { useIsDesktop } from '../../common/use-is-desktop.js';
@@ -11,7 +12,7 @@ import { PhoneAgenda, PhoneWaiting } from './phone.js';
 import { type Target, useBase } from './use-agenda.js';
 
 /**
- * The agenda at `/` (Hoje), `/semana?de=`, `/mes?de=` (the phone only), `/consulta/<id>?dia=` and `/cancelados?dia=`; any other
+ * The agenda at `/` (Hoje), `/semana?de=`, `/mes?de=` and `/mes/dia?dia=` (the phone only), `/consulta/<id>?dia=` and `/cancelados?dia=`; any other
  * path is Hoje. The addresses carry an id and a date, never patient data (D4).
  */
 export function AgendaPage() {
@@ -23,6 +24,8 @@ export function AgendaPage() {
     target = { view: 'semana', de: search.get('de') };
   } else if (location.pathname === '/mes') {
     target = { view: 'mes', de: search.get('de') };
+  } else if (location.pathname === '/mes/dia') {
+    target = { view: 'dia', dia: search.get('dia') };
   } else if (location.pathname === '/cancelados') {
     target = { view: 'cancelados', dia: search.get('dia') };
   } else if (params.id !== undefined) {
@@ -40,7 +43,11 @@ export function Agenda({ target }: { target: Target }) {
     return <Navigate to="/primeiro-uso" replace />;
   }
   const { now, timeZone, workplaces } = base;
-  // Until FRY-69 the desktop has no month: a month address opens the week (Q3).
+  // Until FRY-69 the desktop has no month: a month or day address opens the week (Q3).
+  if (desktop && target.view === 'dia') {
+    const day = parseDay(target.dia);
+    return <Navigate to={day === undefined ? '/mes' : `/semana?de=${day}`} replace />;
+  }
   if (desktop && target.view === 'mes') {
     return now === undefined ? (
       <DesktopWaiting target={{ view: 'hoje' }} base={base} />

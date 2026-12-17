@@ -209,3 +209,167 @@ test('the desktop has no "Mês", and a month address opens the week (criterion 9
   await expect(weekLabel(page)).toHaveText('1 – 6 fev');
   await expect(page.getByRole('link', { name: 'Mês' })).toHaveCount(0);
 });
+
+// FRY-63 S2 - a day opened from the month (month-screens 02 and 03)
+
+const rows = (page: Page) => page.getByRole('list', { name: 'Consultas do dia' }).getByRole('link');
+
+test('a day opens its appointments in order, and a row opens the appointment and comes back (criteria 11, 12, 16)', async ({
+  page,
+}) => {
+  phoneOnly();
+  await pinClock(page, TODAY, '10:00');
+  const who = await dentist(page, ['Clínica Bela Vista', 'Odonto Centro']);
+  await seed(page, who, {
+    patientName: 'Renata Costa',
+    localDate: '2026-12-18',
+    localStart: '11:00',
+    workplace: 1,
+  });
+  await seed(page, who, {
+    patientName: 'Tiago Nunes',
+    localDate: '2026-12-18',
+    localStart: '08:00',
+  });
+  const [cancelled] = await book(page, who, '2026-12-18', 1, 'Cancelada');
+  await setStatus(page, cancelled ?? '', 'cancelled');
+  await open(page, '/mes');
+
+  await day(page, 'Sex 18, 2 consultas').click();
+
+  await expect(page).toHaveURL(/\/mes\/dia\?dia=2026-12-18$/);
+  await expect(title(page)).toHaveText('Sexta, 18');
+  await expect(page.getByRole('link', { name: 'Dezembro' })).toBeVisible();
+  await expect(tabs(page).getByRole('link', { name: 'Mês' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByText('2 consultas', { exact: true })).toBeVisible();
+  await expect(rows(page)).toHaveText([
+    /^08:00Tiago NunesClínica Bela Vista$/,
+    /^11:00Renata CostaOdonto Centro$/,
+  ]);
+  await expect(page.getByRole('button', { name: /Peça ao assistente/ })).toBeVisible();
+
+  await rows(page).filter({ hasText: 'Renata Costa' }).click();
+  await expect(page).toHaveURL(/\/consulta\/.+\?dia=2026-12-18$/);
+  const back = page.getByRole('link', { name: 'Sexta, 18' });
+  await expect(back).toBeVisible();
+  await back.click();
+  await expect(page).toHaveURL(/\/mes\/dia\?dia=2026-12-18$/);
+  await expect(title(page)).toHaveText('Sexta, 18');
+
+  // Opened from Semana, the appointment keeps AD-042's way back.
+  await open(page, '/semana?de=2026-12-14');
+  await page.locator('.week__row').filter({ hasText: 'Renata Costa' }).click();
+  await expect(page.getByRole('link', { name: 'Semana' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sexta, 18' })).toHaveCount(0);
+});
+
+test('today opened from the month is the day screen, greying the ended and tagging the missed (criteria 11, 12)', async ({
+  page,
+}) => {
+  phoneOnly();
+  await pinClock(page, TODAY, '10:00');
+  const who = await dentist(page, ['Clínica Bela Vista']);
+  const ana = await seed(page, who, {
+    patientName: 'Ana Souza',
+    localDate: TODAY,
+    localStart: '08:00',
+  });
+  await seed(page, who, { patientName: 'Bruno Dias', localDate: TODAY, localStart: '14:00' });
+  await setStatus(page, ana, 'missed');
+  await open(page, '/mes');
+
+  await day(page, 'Seg 14, 2 consultas, hoje').click();
+
+  await expect(title(page)).toHaveText('Segunda, 14');
+  await expect(rows(page).filter({ hasText: 'Ana Souza' })).toContainText('Faltou');
+  await expect(rows(page).filter({ hasText: 'Ana Souza' })).toHaveClass(/row--ended/);
+  await expect(rows(page).filter({ hasText: 'Bruno Dias' })).not.toHaveClass(/row--ended/);
+});
+
+test('a free day says so with its weekday, what comes next, and steps a day at a time (criteria 13-15)', async ({
+  page,
+}) => {
+  phoneOnly();
+  await pinClock(page, TODAY, '10:00');
+  const who = await dentist(page, ['Clínica Bela Vista']);
+  await seed(page, who, { patientName: 'Ana Souza', localDate: '2026-12-28', localStart: '08:30' });
+  await seed(page, who, {
+    patientName: 'Tiago Nunes',
+    localDate: '2026-12-15',
+    localStart: '08:00',
+  });
+  await open(page, '/mes');
+
+  await day(page, 'Qua 23, livre').click();
+  await expect(title(page)).toHaveText('Quarta, 23');
+  await expect(page.getByRole('heading', { name: 'Dia livre' })).toBeVisible();
+  await expect(page.getByText('Nenhuma consulta nesta quarta, em nenhum local.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Agendar consulta' })).toBeVisible();
+  await expect(page.locator('.next')).toHaveText('Próxima: seg 28, 08:30 · Ana Souza');
+
+  // Saturday: "neste".
+  await page.getByRole('link', { name: 'Próximo dia' }).click();
+  await page.getByRole('link', { name: 'Próximo dia' }).click();
+  await page.getByRole('link', { name: 'Próximo dia' }).click();
+  await expect(page).toHaveURL(/dia=2026-12-26$/);
+  await expect(page.getByText('Nenhuma consulta neste sábado, em nenhum local.')).toBeVisible();
+
+  // Today, free, with the next one tomorrow.
+  await open(page, `/mes/dia?dia=${TODAY}`);
+  await expect(page.getByText('Nenhuma consulta nesta segunda, em nenhum local.')).toBeVisible();
+  await expect(page.locator('.next')).toHaveText('Próxima: amanhã, 08:00 · Tiago Nunes');
+
+  // A day before today: no "Próxima".
+  await page.getByRole('link', { name: 'Dia anterior' }).click();
+  await expect(title(page)).toHaveText('Domingo, 13');
+  await expect(page.getByText('Nenhuma consulta neste domingo, em nenhum local.')).toBeVisible();
+  await expect(page.locator('.next')).toHaveCount(0);
+
+  // Across the year, and back to that month.
+  await open(page, '/mes/dia?dia=2026-12-31');
+  await page.getByRole('link', { name: 'Próximo dia' }).click();
+  await expect(title(page)).toHaveText('Sexta, 1');
+  await page.getByRole('link', { name: 'Janeiro' }).click();
+  await expect(page).toHaveURL(/\/mes\?de=2027-01$/);
+  await expect(title(page)).toHaveText('Janeiro');
+});
+
+test('while the day loads, or when its read fails, it is never "Dia livre"; a bad day opens the month (criteria 17, 18)', async ({
+  page,
+}) => {
+  phoneOnly();
+  await pinClock(page, TODAY, '10:00');
+  await dentist(page, ['Clínica Bela Vista']);
+  const release = await hold(page, APPOINTMENTS);
+  await page.goto('/mes/dia?dia=2026-12-23');
+  await expect(loader(page)).toBeVisible();
+  await expect(title(page)).toHaveText('Quarta, 23');
+  await expect(page.getByText('Dia livre')).toHaveCount(0);
+  await release();
+  await expect(page.getByText('Dia livre')).toBeVisible();
+
+  await page.unrouteAll();
+  await fail(page, APPOINTMENTS);
+  await page.goto('/mes/dia?dia=2026-12-24');
+  await expect(failure(page).getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+  await expect(page.getByText('Dia livre')).toHaveCount(0);
+
+  await page.unrouteAll();
+  await page.goto('/mes/dia?dia=2026-12-40');
+  await expect(page).toHaveURL(/\/mes$/);
+  await expect(title(page)).toHaveText('Dezembro');
+});
+
+test('on the desktop a day address opens its week (criterion 17)', async ({ page }) => {
+  desktopOnly();
+  await pinClock(page, '2026-12-16', '10:00');
+  await dentist(page, ['Clínica Bela Vista']);
+  await page.goto('/mes/dia?dia=2027-01-06');
+  await expect(page).toHaveURL(/\/semana\?de=2027-01-06$/);
+  await expect(weekLabel(page)).toHaveText('4 – 9 jan');
+  await page.goto('/mes/dia?dia=nada');
+  await expect(page).toHaveURL(/\/semana$/);
+});

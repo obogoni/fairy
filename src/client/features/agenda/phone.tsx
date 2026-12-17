@@ -23,7 +23,7 @@ import {
   type Workplaces,
 } from './parts.js';
 import { Shell } from './phone-shell.js';
-import { Mes, MesWaiting } from './month-view.js';
+import { Dia, DiaWaiting, Mes, MesWaiting } from './month-view.js';
 import {
   canceladosPath,
   cancelledLabel,
@@ -57,6 +57,9 @@ export function PhoneWaiting({ target, base }: { target: Target; base: Base }) {
   if (target.view === 'mes') {
     return <MesWaiting target={target} base={base} />;
   }
+  if (target.view === 'dia') {
+    return <DiaWaiting target={target} base={base} />;
+  }
   const hoje = target.view === 'hoje';
   // Without the settings "today" is unknown, so the date line is left out.
   const line =
@@ -75,7 +78,7 @@ export function PhoneWaiting({ target, base }: { target: Target; base: Base }) {
 export function PhoneAgenda({ target, ready }: { target: Target; ready: Ready }) {
   const assistant = useAssistant();
   // The assistant's bar and sheet are on Hoje, Semana and Mês (month-screens 01 to 03).
-  const withAssistant = target.view === 'hoje' || target.view === 'semana' || target.view === 'mes';
+  const withAssistant = target.view !== 'consulta' && target.view !== 'cancelados';
   const sheet = withAssistant && assistant.open;
   return (
     <>
@@ -98,6 +101,9 @@ function PhoneView({ target, ready }: { target: Target; ready: Ready }) {
   }
   if (target.view === 'mes') {
     return <Mes ready={ready} de={target.de} />;
+  }
+  if (target.view === 'dia') {
+    return <Dia ready={ready} dia={target.dia} />;
   }
   if (target.view === 'cancelados') {
     const day = parseDay(target.dia);

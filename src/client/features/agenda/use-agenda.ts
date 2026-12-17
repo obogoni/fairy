@@ -6,7 +6,7 @@ import { appointmentsQuery, cancelledQuery } from '../../common/appointments.js'
 import type { Read } from '../../common/reads.js';
 import { settingsQuery } from '../../common/settings.js';
 import { allWorkplacesQuery } from '../../common/workplaces.js';
-import { monthRange } from './month.js';
+import { dayRange, monthRange } from './month.js';
 import { hojeRange, type Now, nowIn, weekRange } from './rules.js';
 
 /** How often "now" is read again; no request is made for it. */
@@ -34,6 +34,7 @@ export type Target =
   | { view: 'hoje' }
   | { view: 'semana'; de: string | null }
   | { view: 'mes'; de: string | null }
+  | { view: 'dia'; dia: string | null }
   | { view: 'consulta'; id: string; dia: string | null }
   | { view: 'cancelados'; dia: string | null };
 
@@ -109,6 +110,12 @@ export function useWeekRows(monday: string): Rows {
 /** One month's read, the 1st to the last day. */
 export function useMonthRows(month: string): Rows {
   const range = monthRange(month);
+  return useQuery(appointmentsQuery(range.from, range.to));
+}
+
+/** A day opened from the month, with the 40 days after it for its "Próxima". */
+export function useDayAheadRows(day: string): Rows {
+  const range = dayRange(day);
   return useQuery(appointmentsQuery(range.from, range.to));
 }
 

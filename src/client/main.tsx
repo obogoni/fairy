@@ -68,6 +68,7 @@ const router = createBrowserRouter([
               // The agenda reads the workplaces itself, so a failed read shows its own failure screen.
               { path: '/semana', element: <AgendaPage /> },
               { path: '/mes', element: <AgendaPage /> },
+              { path: '/mes/dia', element: <AgendaPage /> },
               { path: '/consulta/:id', element: <AgendaPage /> },
               { path: '/cancelados', element: <AgendaPage /> },
               // Hoje, at `/` and at any path that is no route.

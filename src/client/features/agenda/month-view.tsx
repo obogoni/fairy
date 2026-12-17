@@ -1,12 +1,29 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import './month.css';
+import { parseDay } from '../../../shared/local-date.js';
 import { ChevronMark } from '../../common/brand.js';
+import { appointmentPath } from '../../common/paths.js';
+import { Place } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
-import { monthAsked, monthSteps, monthTitle, monthWeeks, type MonthWeek } from './month.js';
-import { AgendaWaiting } from './parts.js';
+import {
+  dayBack,
+  dayCount,
+  dayNextLine,
+  daySteps,
+  dayTitle,
+  dayView,
+  freeDayText,
+  monthAsked,
+  monthDayPath,
+  monthSteps,
+  monthTitle,
+  monthWeeks,
+  type MonthWeek,
+} from './month.js';
+import { AgendaWaiting, FaltouTag, FreeDay, NextLineOf, type Workplaces } from './parts.js';
 import { Shell } from './phone-shell.js';
-import { type Base, type Ready, type Target, useMonthRows } from './use-agenda.js';
+import { type Base, type Ready, type Target, useDayAheadRows, useMonthRows } from './use-agenda.js';
 
 const WEEKDAY_HEADS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
@@ -16,11 +33,6 @@ const LEGEND = [
   { shade: 'busy', text: '3–4' },
   { shade: 'full', text: '5 ou mais' },
 ] as const;
-
-/** The day an address in the grid opens: a date, no patient data (D4). */
-export function monthDayPath(day: string): string {
-  return `/mes/dia?dia=${day}`;
-}
 
 /** "Mês anterior" and "Próximo mês". */
 function MonthSteps({ month }: { month: string }) {
@@ -124,5 +136,132 @@ export function Mes({ ready, de }: { ready: Ready; de: string | null }) {
         Quanto mais escuro, mais cheio o dia. Toque num dia para abrir a agenda dele.
       </p>
     </MonthShell>
+  );
+}
+
+/** "Dia anterior" and "Próximo dia". */
+function DaySteps({ day }: { day: string }) {
+  const steps = daySteps(day);
+  return (
+    <div className="steps">
+      <Link className="steps__step" to={steps.previous} aria-label="Dia anterior">
+        <ChevronMark direction="left" />
+      </Link>
+      <Link className="steps__step" to={steps.next} aria-label="Próximo dia">
+        <ChevronMark direction="right" />
+      </Link>
+    </div>
+  );
+}
+
+/** The day's shell: "‹ Dezembro" over "Sexta, 18", its arrows, and "Mês" still selected. */
+function DayShell({ day, children }: { day: string; children: ReactNode }) {
+  const back = dayBack(day);
+  return (
+    <Shell
+      title={dayTitle(day)}
+      line={
+        <Link className="back month__back" to={back.to}>
+          <ChevronMark direction="left" />
+          {back.label}
+        </Link>
+      }
+      tab="mes"
+      steps={<DaySteps day={day} />}
+    >
+      {children}
+    </Shell>
+  );
+}
+
+/** The day before the settings and workplaces are read; its title needs only its address. */
+export function DiaWaiting({
+  target,
+  base,
+}: {
+  target: Extract<Target, { view: 'dia' }>;
+  base: Base;
+}) {
+  const day = parseDay(target.dia);
+  const waiting = <AgendaWaiting reads={base.reads} at="phone" />;
+  return day === undefined ? (
+    <Shell title="Mês" line={undefined} tab="mes">
+      {waiting}
+    </Shell>
+  ) : (
+    <DayShell day={day}>{waiting}</DayShell>
+  );
+}
+
+/** A row of the day (month-screens 02): start, patient, place; it opens the appointment. */
+function DayRow({
+  row,
+  day,
+  workplaces,
+}: {
+  row: ReturnType<typeof dayView>['rows'][number];
+  day: string;
+  workplaces: Workplaces;
+}) {
+  const { appointment, status } = row;
+  return (
+    <li>
+      <Link
+        className={status === 'ended' ? 'row month__row row--ended' : 'row month__row'}
+        to={appointmentPath(appointment)}
+        state={{ back: monthDayPath(day) }}
+      >
+        <span className="row__time">{appointment.localStart}</span>
+        <span className="row__who">
+          <span className="row__name">{appointment.patientName}</span>
+          <span className="row__place">
+            <Place workplace={workplaces.get(appointment.workplaceId)} />
+          </span>
+        </span>
+        <FaltouTag appointment={appointment} />
+      </Link>
+    </li>
+  );
+}
+
+/** A day opened from the month (month-screens 02 and 03); today too, never Hoje. */
+export function Dia({ ready, dia }: { ready: Ready; dia: string | null }) {
+  const day = parseDay(dia);
+  if (day === undefined) {
+    return <Navigate to="/mes" replace />;
+  }
+  return <DayOf ready={ready} day={day} />;
+}
+
+function DayOf({ ready, day }: { ready: Ready; day: string }) {
+  const { now, workplaces, base } = ready;
+  const rows = useDayAheadRows(day);
+  const reads = [...base.reads, rows];
+  // Never "Dia livre" before the day is read (Must never 1).
+  if (stateOf(reads) !== 'ready' || rows.data === undefined) {
+    return (
+      <DayShell day={day}>
+        <AgendaWaiting reads={reads} at="phone" />
+      </DayShell>
+    );
+  }
+  const view = dayView(rows.data, day, now);
+  if (view.rows.length === 0) {
+    return (
+      <DayShell day={day}>
+        <FreeDay text={freeDayText(day)} />
+        {view.next === undefined ? null : <NextLineOf line={dayNextLine(view.next, now.day)} />}
+      </DayShell>
+    );
+  }
+  return (
+    <DayShell day={day}>
+      <p className="eyebrow">{dayCount(view.rows.length)}</p>
+      <ul className="rows" aria-label="Consultas do dia">
+        {view.rows.map((row) => (
+          <DayRow key={row.appointment.id} row={row} day={day} workplaces={workplaces} />
+        ))}
+      </ul>
+    </DayShell>
   );
 }

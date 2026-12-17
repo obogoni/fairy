@@ -29,7 +29,6 @@ import { type Read, retryAll, stateOf } from '../../common/reads.js';
 import { TapFailure, TapRefused } from '../../common/sheets.js';
 import {
   appointmentLine,
-  backLink,
   type Card,
   clockTime,
   contactLinks,
@@ -38,6 +37,7 @@ import {
   type Now,
   nowIn,
 } from './rules.js';
+import { consultaBack } from './month.js';
 import { showCancelled } from './toast.js';
 import { useStatusChange } from './use-status-change.js';
 
@@ -218,8 +218,11 @@ export function ContactLinks({
   return row ? anchors : <div className={`${look}__actions`}>{anchors}</div>;
 }
 
-/** A day with no appointment, after a successful read (capture 06). */
-export function FreeDay() {
+/**
+ * A day with no appointment, after a successful read (capture 06): today on Hoje, another day
+ * opened from the month (month-screens 03).
+ */
+export function FreeDay({ text = 'Nenhuma consulta hoje, em nenhum local.' }: { text?: string }) {
   const origin = useBookingOrigin();
   return (
     <div className="free">
@@ -227,7 +230,7 @@ export function FreeDay() {
         <ToothMark size={56} star="#C98A00" />
       </div>
       <h2 className="free__title">Dia livre</h2>
-      <p className="free__text">Nenhuma consulta hoje, em nenhum local.</p>
+      <p className="free__text">{text}</p>
       <Link className="free__action" to="/agendar" state={origin}>
         <PlusMark size={18} />
         Agendar consulta
@@ -241,7 +244,11 @@ export function NextLine({ next, today }: { next: Appointment | undefined; today
   if (next === undefined) {
     return null;
   }
-  const line = nextLine(next, today);
+  return <NextLineOf line={nextLine(next, today)} />;
+}
+
+/** "Próxima: **seg 28, 08:30** · Ana Souza", in the words a view chose. */
+export function NextLineOf({ line }: { line: { when: string; name: string } }) {
   return (
     <div className="next">
       <CalendarMark />
@@ -305,6 +312,8 @@ export function Consulta({
   workplaces: Workplaces;
   now: Now;
 }) {
+  // Opened from the month's day, it goes back there (Q2).
+  const location = useLocation();
   if (appointment === undefined) {
     return (
       <>
@@ -317,7 +326,7 @@ export function Consulta({
   }
   const workplace = workplaces.get(appointment.workplaceId);
   const line = appointmentLine(appointment);
-  const back = backLink(appointment.localDate, now.day);
+  const back = consultaBack(location.state, appointment.localDate, now.day);
   const phone = appointment.patientPhone;
   const missed = appointment.status === 'missed';
   return (

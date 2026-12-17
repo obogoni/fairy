@@ -1,6 +1,7 @@
 import type { Appointment } from '../../../shared/appointment.js';
-import { addDays, weekday } from '../../../shared/local-date.js';
-import { MONTHS, WEEKDAYS_SHORT } from '../../common/format.js';
+import { addDays, daysBetween, parseDay, weekday } from '../../../shared/local-date.js';
+import { MONTHS, WEEKDAYS, WEEKDAYS_SHORT } from '../../common/format.js';
+import { backLink, NEXT_WITHIN_DAYS, type Now, type Status, statusOf } from './rules.js';
 
 /**
  * The month view on the phone (month-screens 01): each day's count and shade, never a patient
@@ -125,4 +126,94 @@ export function monthWeeks(appointments: Appointment[], month: string, today: st
  */
 export function monthOnDesktop(month: string, today: string): string {
   return month === monthOfDay(today) ? '/semana' : `/semana?de=${month}-01`;
+}
+
+/** "/mes/dia?dia=2026-12-18": a day opened from the month, a date and no patient data (D4). */
+export function monthDayPath(day: string): string {
+  return `/mes/dia?dia=${day}`;
+}
+
+/** "Sexta, 18": the day's title. */
+export function dayTitle(day: string): string {
+  return `${WEEKDAYS[weekday(day)] ?? ''}, ${String(Number(day.slice(8)))}`;
+}
+
+/** "Dia anterior" and "Próximo dia". */
+export function daySteps(day: string): { previous: string; next: string } {
+  return { previous: monthDayPath(addDays(day, -1)), next: monthDayPath(addDays(day, 1)) };
+}
+
+/** The day's way back to its month: "Dezembro" and `/mes?de=2026-12`. */
+export function dayBack(day: string): { label: string; to: string } {
+  const month = monthOfDay(day);
+  return { label: monthTitle(month).name, to: monthPath(month) };
+}
+
+/** The day's one read: the day and the 40 after it, for its "Próxima" (Q4). */
+export function dayRange(day: string): { from: string; to: string } {
+  return { from: day, to: addDays(day, NEXT_WITHIN_DAYS) };
+}
+
+/** "7 consultas", "1 consulta". */
+export function dayCount(count: number): string {
+  return count === 1 ? '1 consulta' : `${String(count)} consultas`;
+}
+
+/** "Nenhuma consulta nesta quarta, em nenhum local.": "neste" for sábado and domingo. */
+export function freeDayText(day: string): string {
+  const index = weekday(day);
+  const name = (WEEKDAYS[index] ?? '').toLowerCase();
+  const article = index === 0 || index === 6 ? 'neste' : 'nesta';
+  return `Nenhuma consulta ${article} ${name}, em nenhum local.`;
+}
+
+export interface DayView {
+  rows: { appointment: Appointment; status: Status }[];
+  /**
+   * On a free day dated today or later, the first appointment after it within 40 days (Q4);
+   * undefined otherwise.
+   */
+  next: Appointment | undefined;
+}
+
+/** The day's appointments in the order read (start, then creation), cancelled ones left out. */
+export function dayView(appointments: Appointment[], day: string, now: Now): DayView {
+  const kept = appointments.filter((a) => a.status !== 'cancelled');
+  const rows = kept
+    .filter((a) => a.localDate === day)
+    .map((appointment) => ({ appointment, status: statusOf(appointment, now) }));
+  const next =
+    rows.length > 0 || day < now.day
+      ? undefined
+      : kept.find((a) => {
+          const ahead = daysBetween(day, a.localDate);
+          return ahead >= 1 && ahead <= NEXT_WITHIN_DAYS;
+        });
+  return { rows, next };
+}
+
+/** The parts of "Próxima: **seg 28, 08:30** · Ana Souza", "amanhã" for tomorrow (capture 03). */
+export function dayNextLine(next: Appointment, today: string): { when: string; name: string } {
+  const date =
+    next.localDate === addDays(today, 1)
+      ? 'amanhã'
+      : `${(WEEKDAYS_SHORT[weekday(next.localDate)] ?? '').toLowerCase()} ${String(Number(next.localDate.slice(8)))}`;
+  return { when: `${date}, ${next.localStart}`, name: next.patientName };
+}
+
+/**
+ * The appointment screen's way back (Q2): to the month's day it was opened from, named by its
+ * title; otherwise AD-042's "Hoje" or "Semana" by the appointment's date.
+ */
+export function consultaBack(
+  from: unknown,
+  appointmentDay: string,
+  today: string,
+): { label: string; to: string } {
+  const back = (from as { back?: unknown } | null)?.back;
+  const match = typeof back === 'string' ? /^\/mes\/dia\?dia=([0-9-]+)$/.exec(back) : null;
+  const day = parseDay(match?.[1]);
+  return day === undefined
+    ? backLink(appointmentDay, today)
+    : { label: dayTitle(day), to: monthDayPath(day) };
 }

@@ -132,3 +132,20 @@
   font-size: 13px;
   color: var(--muted);
 }
+
+/* A day opened from the month (month-screens 02 and 03). */
+.month__back {
+  min-height: 32px;
+  font-size: 16px;
+}
+
+.month__row,
+.month__row:hover {
+  color: var(--indigo);
+  text-decoration: none;
+}
+
+/* The arrows sit beside the day's title, below "‹ Dezembro". */
+.agenda__head:has(.month__back) {
+  align-items: flex-end;
+}
