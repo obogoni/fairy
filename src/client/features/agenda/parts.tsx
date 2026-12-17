@@ -49,24 +49,21 @@ export function useBookingOrigin(): { from: string } {
   return { from: `${location.pathname}${location.search}` };
 }
 
-/** "Hoje | Semana": the phone's tabs. */
-export function ViewSwitch({ selected }: { selected: 'hoje' | 'semana' }) {
+/** Which of the phone's tabs is selected. */
+export type View = 'hoje' | 'semana' | 'mes';
+
+/** "Hoje | Semana | Mês": the phone's tabs (month-screens 01). */
+export function ViewSwitch({ selected }: { selected: View }) {
+  const tab = (view: View, to: string, name: string) => (
+    <Link className="switch__option" to={to} aria-current={selected === view ? 'page' : undefined}>
+      {name}
+    </Link>
+  );
   return (
-    <nav className="switch" aria-label="Visão">
-      <Link
-        className="switch__option"
-        to="/"
-        aria-current={selected === 'hoje' ? 'page' : undefined}
-      >
-        Hoje
-      </Link>
-      <Link
-        className="switch__option"
-        to="/semana"
-        aria-current={selected === 'semana' ? 'page' : undefined}
-      >
-        Semana
-      </Link>
+    <nav className="switch switch--three" aria-label="Visão">
+      {tab('hoje', '/', 'Hoje')}
+      {tab('semana', '/semana', 'Semana')}
+      {tab('mes', '/mes', 'Mês')}
     </nav>
   );
 }

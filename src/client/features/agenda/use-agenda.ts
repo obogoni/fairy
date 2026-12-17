@@ -6,6 +6,7 @@ import { appointmentsQuery, cancelledQuery } from '../../common/appointments.js'
 import type { Read } from '../../common/reads.js';
 import { settingsQuery } from '../../common/settings.js';
 import { allWorkplacesQuery } from '../../common/workplaces.js';
+import { monthRange } from './month.js';
 import { hojeRange, type Now, nowIn, weekRange } from './rules.js';
 
 /** How often "now" is read again; no request is made for it. */
@@ -32,6 +33,7 @@ export function useClock(): Date {
 export type Target =
   | { view: 'hoje' }
   | { view: 'semana'; de: string | null }
+  | { view: 'mes'; de: string | null }
   | { view: 'consulta'; id: string; dia: string | null }
   | { view: 'cancelados'; dia: string | null };
 
@@ -101,6 +103,12 @@ export function useHojeRows(today: string): Rows {
 /** One week's read, Monday to Sunday. */
 export function useWeekRows(monday: string): Rows {
   const range = weekRange(monday);
+  return useQuery(appointmentsQuery(range.from, range.to));
+}
+
+/** One month's read, the 1st to the last day. */
+export function useMonthRows(month: string): Rows {
+  const range = monthRange(month);
   return useQuery(appointmentsQuery(range.from, range.to));
 }
 

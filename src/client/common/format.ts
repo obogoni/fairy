@@ -24,7 +24,7 @@ export const MONTHS_SHORT = [
   'nov',
   'dez',
 ] as const;
-const MONTHS = [
+export const MONTHS = [
   'janeiro',
   'fevereiro',
   'março',

@@ -6,11 +6,12 @@ import { originOf } from '../../common/paths.js';
 import { stateOf } from '../../common/reads.js';
 import { useIsDesktop } from '../../common/use-is-desktop.js';
 import { DesktopAgenda, DesktopWaiting } from './desktop.js';
+import { monthAsked, monthOnDesktop } from './month.js';
 import { PhoneAgenda, PhoneWaiting } from './phone.js';
 import { type Target, useBase } from './use-agenda.js';
 
 /**
- * The agenda at `/` (Hoje), `/semana?de=`, `/consulta/<id>?dia=` and `/cancelados?dia=`; any other
+ * The agenda at `/` (Hoje), `/semana?de=`, `/mes?de=` (the phone only), `/consulta/<id>?dia=` and `/cancelados?dia=`; any other
  * path is Hoje. The addresses carry an id and a date, never patient data (D4).
  */
 export function AgendaPage() {
@@ -20,6 +21,8 @@ export function AgendaPage() {
   let target: Target = { view: 'hoje' };
   if (location.pathname === '/semana') {
     target = { view: 'semana', de: search.get('de') };
+  } else if (location.pathname === '/mes') {
+    target = { view: 'mes', de: search.get('de') };
   } else if (location.pathname === '/cancelados') {
     target = { view: 'cancelados', dia: search.get('dia') };
   } else if (params.id !== undefined) {
@@ -37,6 +40,14 @@ export function Agenda({ target }: { target: Target }) {
     return <Navigate to="/primeiro-uso" replace />;
   }
   const { now, timeZone, workplaces } = base;
+  // Until FRY-69 the desktop has no month: a month address opens the week (Q3).
+  if (desktop && target.view === 'mes') {
+    return now === undefined ? (
+      <DesktopWaiting target={{ view: 'hoje' }} base={base} />
+    ) : (
+      <Navigate to={monthOnDesktop(monthAsked(target.de, now.day), now.day)} replace />
+    );
+  }
   if (
     stateOf(base.reads) !== 'ready' ||
     now === undefined ||
