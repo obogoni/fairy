@@ -1,0 +1,24 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - link "Ajustes":
+    - /url: /ajustes
+- main:
+  - paragraph: Segunda, 30 de novembro
+  - heading "Hoje" [level=1]
+  - link "Cancelados":
+    - /url: /cancelados?dia=2026-11-30
+  - navigation "Visão":
+    - link "Hoje":
+      - /url: /
+    - link "Semana":
+      - /url: /semana
+    - link "Mês":
+      - /url: /mes
+  - status:
+    - paragraph: Carregando sua agenda...
+- button "Peça ao assistente Escreva ou cole do WhatsApp"
+- link "Agendar":
+  - /url: /agendar
+- paragraph

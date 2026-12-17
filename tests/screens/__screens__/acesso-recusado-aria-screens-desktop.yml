@@ -1,0 +1,10 @@
+- main:
+  - heading "Este e-mail não tem convite" [level=1]
+  - paragraph:
+    - text: Você entrou como
+    - strong: dra.exemplo@gmail.com
+    - text: . O Siso funciona só com convite, então nada foi criado.
+  - paragraph: O que fazer agora
+  - paragraph: Entre com o e-mail em que recebeu o convite. Se não recebeu, peça um a quem te apresentou o Siso.
+  - link "Entrar com outra conta":
+    - /url: /auth/google

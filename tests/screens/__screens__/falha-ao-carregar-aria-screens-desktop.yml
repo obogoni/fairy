@@ -1,0 +1,30 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - navigation "Visão":
+    - link "Semana":
+      - /url: /
+    - link "Mês":
+      - /url: /mes
+  - link "Semana anterior":
+    - /url: /semana?de=2026-11-23
+  - heading "30 nov – 5 dez" [level=1]
+  - link "Próxima semana":
+    - /url: /semana?de=2026-12-07
+  - link "Cancelados":
+    - /url: /cancelados
+  - link "Agendar":
+    - /url: /agendar
+  - link "Ajustes":
+    - /url: /ajustes
+- text: Pedido ao assistente
+- textbox "Pedido ao assistente":
+  - /placeholder: "Peça ao assistente. Ex.: marcar Pedro na quinta às 15h no Odonto Centro"
+- button "Enviar" [disabled]
+- alert:
+  - heading "Não foi possível carregar sua agenda" [level=2]
+  - paragraph: Isso não quer dizer que o dia está livre. Confira a conexão e tente de novo.
+  - button "Tentar de novo"
+- paragraph: Para não te mandar ao lugar errado, o Siso não mostra uma agenda antiga quando não consegue atualizar.
+- paragraph

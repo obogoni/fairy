@@ -1,0 +1,27 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - link "Ajustes":
+    - /url: /ajustes
+- main:
+  - paragraph: Segunda, 30 de novembro
+  - heading "Hoje" [level=1]
+  - link "Cancelados":
+    - /url: /cancelados?dia=2026-11-30
+  - navigation "Visão":
+    - link "Hoje":
+      - /url: /
+    - link "Semana":
+      - /url: /semana
+    - link "Mês":
+      - /url: /mes
+  - alert:
+    - heading "Não foi possível carregar sua agenda" [level=2]
+    - paragraph: Isso não quer dizer que o dia está livre. Confira a conexão e tente de novo.
+    - button "Tentar de novo"
+  - paragraph: Para não te mandar ao lugar errado, o Siso não mostra uma agenda antiga quando não consegue atualizar.
+- button "Peça ao assistente Escreva ou cole do WhatsApp"
+- link "Agendar":
+  - /url: /agendar
+- paragraph
