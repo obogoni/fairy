@@ -134,9 +134,24 @@
 }
 
 /* A day opened from the month (month-screens 02 and 03). */
-.month__back {
-  min-height: 32px;
-  font-size: 16px;
+/* "‹ Dezembro": smaller than the agenda's other way back (capture 02). */
+.back.month__back {
+  display: inline-flex;
+  gap: 2px;
+  min-height: 28px;
+  margin-left: -4px;
+  font-size: 15px;
+}
+
+.back.month__back svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Lower than Hoje's rows, so a day of seven fits above the assistant bar (capture 02). */
+.row.month__row {
+  min-height: 60px;
+  padding: 10px 16px;
 }
 
 .month__row,

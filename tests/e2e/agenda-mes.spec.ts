@@ -250,6 +250,9 @@ test('a day opens its appointments in order, and a row opens the appointment and
     /^11:00Renata CostaOdonto Centro$/,
   ]);
   await expect(page.getByRole('button', { name: /Peça ao assistente/ })).toBeVisible();
+  // Capture 02's sizes: a 28 px way back and 60 px rows.
+  expect((await page.getByRole('link', { name: 'Dezembro' }).boundingBox())?.height).toBe(28);
+  expect((await rows(page).first().boundingBox())?.height).toBe(60);
 
   await rows(page).filter({ hasText: 'Renata Costa' }).click();
   await expect(page).toHaveURL(/\/consulta\/.+\?dia=2026-12-18$/);

@@ -45,7 +45,7 @@ it('the day list of AD-009 is gone from the source', () => {
     const text = readFileSync(path, 'utf8');
     expect(text, path).not.toMatch(/\bDayPage\b|\bDayView\b|\bdayHref\b/);
     // "Dia anterior" and "Próximo dia" belong to the month's day now (FRY-63, Q8); `/?dia=` does not.
-    expect(text, path).not.toMatch(/['"`]\/\?dia=/);
+    expect(text, path).not.toMatch(/Consultas do dia|['"`]\/\?dia=/);
   }
 });
 

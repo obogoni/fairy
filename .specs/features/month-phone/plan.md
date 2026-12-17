@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-16 - user: "Approved. Go ahead."
 **Settled mid-build:** Q8 the repo test "the day list of AD-009 is gone from the source" bans "Dia anterior" and "Próximo dia", the month's day arrows (captures 02-03): "Narrow the test (Recommended)" - it keeps banning AD-009's names and files, also bans a `/?dia=` address, and no longer bans the two labels
-**Review:** <written when the review is sent>
-**Fix pass:** <written when the fix pass is made>
+**Review:** sent at 72eaed3
+**Fix pass:** done - "‹ Dezembro" and the day's rows take capture 02's sizes (15 px, 18 px chevron, 28 px high; rows 60 px, `10px 16px`), so seven rows fit above the assistant bar; the AD-009 repo test bans "Consultas do dia" again, as Q8 asked
 **Break the plan:** not owed - no third-party write and no `Landing` door: the server is unchanged and nothing is persisted
 
 ## Problem
