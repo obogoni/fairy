@@ -414,6 +414,11 @@ test('a free day shows "Dia livre", and "Agendar consulta" books on it over the 
   await expect(chosen(page).getByText('Nenhuma consulta, em nenhum local.')).toBeVisible();
   await expect(chosen(page)).not.toContainText('Próxima');
   await expect(chosen(page)).not.toContainText('Ana Souza');
+  // css-lint 12: the free day's action keeps Siso lilac.
+  await expect(chosen(page).getByRole('link', { name: 'Agendar consulta' })).toHaveCSS(
+    'background-color',
+    'rgb(124, 92, 255)',
+  );
 
   await chosen(page).getByRole('link', { name: 'Agendar consulta' }).click();
   await expect(page.getByRole('heading', { name: 'Nova consulta' })).toBeVisible();

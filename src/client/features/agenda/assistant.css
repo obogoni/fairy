@@ -1,14 +1,5 @@
 /* The assistant on Hoje and the week (docs/design/assistant-screens, captures 01 to 35). */
 
-.assistant-mark {
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--indigo);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 /* The phone's bar (captures 01 and 02). */
 .assist-bar {
   position: fixed;

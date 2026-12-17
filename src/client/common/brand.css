@@ -1,0 +1,9 @@
+/* The assistant's mark: the star on a round índigo disc (AssistantMark in brand.tsx). */
+.assistant-mark {
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--indigo);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
