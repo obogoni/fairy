@@ -40,6 +40,19 @@ const HELP =
 /** The desktop's help line: there a print also comes by Ctrl+V (capture 21, SHOT-25). */
 const HELP_DESKTOP =
   'Dá para marcar, remarcar ou cancelar. Escreva do seu jeito, ou cole a mensagem do paciente ou um print com Ctrl+V.';
+/** An image the browser could not open or bring under 2 MB (SHOT-29). */
+const UNREADABLE = 'Não consegui abrir essa imagem. Tente outro print.';
+
+/** The line under a box when the last image picked could not be read. */
+function Unreadable() {
+  const { pending } = useAssistant();
+  return pending === 'unreadable' ? (
+    <p className="error" role="alert">
+      {UNREADABLE}
+    </p>
+  ) : null;
+}
+
 const TOO_LONG = 'Mensagem longa demais. Corte um pedaço antes de enviar.';
 const EXAMPLE = 'Ex.: marcar Pedro na quinta às 15h no Odonto Centro';
 
@@ -328,6 +341,7 @@ function Compose() {
               {TOO_LONG}
             </p>
           ) : null}
+          <Unreadable />
           <p id="pedido-dica" className={box.pasted ? 'assist__hint--small' : 'assist__hint'}>
             {box.pasted
               ? 'Dá para acrescentar algo antes de enviar, como “é para a filha dela”.'
@@ -740,6 +754,7 @@ function ReplyBox({
           {TOO_LONG}
         </p>
       ) : null}
+      <Unreadable />
     </form>
   );
 }
@@ -1045,6 +1060,11 @@ export function DesktopAssistantBar() {
       {check.tooLong ? (
         <p className="error desk-assist__line" role="alert">
           {TOO_LONG}
+        </p>
+      ) : null}
+      {pending === 'unreadable' && conversation === null ? (
+        <p className="error desk-assist__line" role="alert">
+          {UNREADABLE}
         </p>
       ) : null}
       {focused && box.text === '' && !holding ? (

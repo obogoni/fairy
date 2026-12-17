@@ -8,7 +8,7 @@ import {
   stubTurns,
 } from './assistant-support.js';
 import { EXIF_MARKER, jpegSize, photoWithExif, pick, sendFileEvent } from './print-support.js';
-import { desktopOnly, expect, phoneOnly, test } from './support.js';
+import { desktopOnly, expect, isDesktop, phoneOnly, test } from './support.js';
 
 const HELP = 'O nome no topo da conversa vira o nome do paciente. Você confere antes de salvar.';
 
@@ -387,4 +387,106 @@ test('SHOT-28 "Ler print" or Enter sends the print and opens the panel showing i
   await expect.poll(() => turns.requests.length).toBe(2);
   expect(Object.keys(turns.requests[1]?.message ?? {})).toEqual(['image']);
   await expect(conversation(page).getByRole('img', { name: 'Print anexado' })).toBeVisible();
+});
+
+const UNREADABLE = 'Não consegui abrir essa imagem. Tente outro print.';
+
+test('SHOT-29 an image the browser cannot open attaches nothing and says so', async ({ page }) => {
+  await assistantMonday(page);
+  const turns = await stubTurns(page, 'nothing');
+  await open(page);
+  const broken = {
+    name: 'quebrado.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from('não é imagem'),
+  };
+  if (isDesktop()) {
+    await sendFileEvent(page, '.desk-assist__bar', 'drop', broken.buffer, broken.name);
+    await expect(page.getByRole('alert').filter({ hasText: UNREADABLE })).toBeVisible();
+    await expect(deskChip(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Enviar', exact: true })).toBeVisible();
+  } else {
+    await bar(page).click();
+    const sheet = conversation(page);
+    await pick(page, sheet.getByRole('button', { name: 'Anexar print' }), broken);
+    await expect(sheet.getByRole('alert').filter({ hasText: UNREADABLE })).toBeVisible();
+    await expect(sheet.getByRole('img', { name: 'Print anexado' })).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: 'Ler print' })).toHaveCount(0);
+    // A readable one afterwards attaches as usual, and the line goes.
+    await pick(page, sheet.getByRole('button', { name: 'Anexar print' }), await chatPrint(page));
+    await expect(sheet.getByRole('img', { name: 'Print anexado' })).toBeVisible();
+    await expect(sheet.getByText(UNREADABLE)).toHaveCount(0);
+  }
+  expect(turns.requests).toEqual([]);
+});
+
+test('SHOT-19 an unavailable or capped turn keeps the print, and "Tentar de novo" sends it again', async ({
+  page,
+}) => {
+  phoneOnly();
+  await assistantMonday(page);
+  const turns = await stubTurns(page, { status: 503 }, { question: 'patientName' });
+  await attachOnPhone(page, (await chatPrint(page)).buffer, 'print-conversa.jpg');
+  const sheet = conversation(page);
+  await sheet.getByLabel('Quer acrescentar algo? (opcional)').fill('é para a filha dela');
+  await sheet.getByRole('button', { name: 'Ler print' }).click();
+
+  await expect(sheet.getByText('O assistente não está disponível agora.')).toBeVisible();
+  await expect(sheet.locator('.thread').getByRole('img', { name: 'Print anexado' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Agendar pelo formulário' })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect.poll(() => turns.requests.length).toBe(2);
+  expect(turns.requests[1]).toEqual(turns.requests[0]);
+  await expect(sheet.getByText('Qual o nome do paciente?')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Fechar' }).click();
+
+  // The daily cap: the print stays in the conversation, with the form at hand.
+  turns.answer({ status: 429 });
+  await attachOnPhone(page, (await chatPrint(page)).buffer, 'print-conversa.jpg');
+  await conversation(page).getByRole('button', { name: 'Ler print' }).click();
+  await expect(
+    conversation(page).getByText('O assistente já leu muitos pedidos hoje.'),
+  ).toBeVisible();
+  await expect(
+    conversation(page).locator('.thread').getByRole('img', { name: 'Print anexado' }),
+  ).toBeVisible();
+  await expect(
+    conversation(page).getByRole('button', { name: 'Agendar pelo formulário' }),
+  ).toBeVisible();
+});
+
+test('SHOT-12 a print is kept in no storage of the tab', async ({ page }) => {
+  phoneOnly();
+  const { pedro } = await assistantMonday(page);
+  const turns = await stubTurns(page, { question: 'patientName' }, { proposal: pedro });
+  await attachOnPhone(page, (await chatPrint(page)).buffer, 'print-conversa.jpg');
+  await conversation(page).getByRole('button', { name: 'Ler print' }).click();
+  await expect(conversation(page).getByText('Qual o nome do paciente?')).toBeVisible();
+  const message = turns.requests[0]?.message;
+  const data = message !== undefined && 'image' in message ? message.image.data : '';
+  expect(data.length).toBeGreaterThan(1_000);
+
+  const kept = () =>
+    page.evaluate(async () => ({
+      stores: [sessionStorage, localStorage]
+        .flatMap((store) => Object.keys(store).map((key) => `${key}=${store.getItem(key) ?? ''}`))
+        .join('\n'),
+      databases: (await indexedDB.databases()).map((each) => each.name ?? ''),
+      caches: await caches.keys(),
+    }));
+  for (const stage of ['asking', 'proposed']) {
+    const now = await kept();
+    expect(now.stores, stage).not.toContain(data.slice(100, 160));
+    expect(now.stores, stage).not.toContain('print-conversa.jpg');
+    expect(now.databases, stage).toEqual([]);
+    expect(now.caches, stage).toEqual([]);
+    if (stage === 'asking') {
+      await replyBox(page).fill('Pedro Martins');
+      await replySend(page).click();
+      await expect(page).toHaveURL(/\/agendar$/);
+      await expect
+        .poll(() => page.evaluate(() => sessionStorage.getItem('fairy.booking-draft')))
+        .not.toBeNull();
+    }
+  }
 });

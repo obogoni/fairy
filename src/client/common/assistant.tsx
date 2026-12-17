@@ -333,9 +333,8 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
           transcript: [],
           message: attachment === undefined ? { text } : { image: attachment.screenshot, ...note },
         };
-        if (attachment !== undefined) {
-          setPending(null, true);
-        }
+        // Sending clears what the box held: the print sent, or a refusal to read one.
+        setPending(null, attachment !== undefined);
         update({
           shown: [
             {
@@ -355,6 +354,9 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
       },
       reply: (text, attachment) => {
         if (attachment === undefined) {
+          if (pendingRef.current === 'unreadable') {
+            setPending(null);
+          }
           send({ kind: 'reply', text }, { text });
           return;
         }
