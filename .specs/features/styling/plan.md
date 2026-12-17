@@ -45,7 +45,7 @@ This reuses `pnpm lint`, CI Gate 2 (lint) and Gate 8 (screenshots), and the ESLi
 1. `src/client/main.tsx` (exists) imports `src/client/siso.css` (door 1) before `styles.css`. The theme holds Siso's values (door 3), and `styles.css`'s `:root` tokens alias them
 2. Vite (exists), with `@tailwindcss/vite` (door 2), generates a utility only for each class the client uses
 3. `features/agenda/toast-view.tsx` (exists) draws its three messages through one `Toast` component (new) with utilities. `toast.css` is deleted
-4. `eslint.config.mjs` (exists) reads `siso.css` and the remaining stylesheets' class names (door 4), and reports each class outside them with file, line and column
+4. `eslint.config.mjs` (exists) takes its Tailwind block from `siso-lint.mjs` (door 4), which reads `siso.css` and the remaining stylesheets' class names, and reports each class outside them with file, line and column. `tests/repo/siso-lint.test.ts` lints samples against the block as the config resolves it
 5. out: CI Gate 2 (exists) fails on a lint error, and Gate 8 (exists) fails on a pixel that moved
 
 ```mermaid

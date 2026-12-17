@@ -98,7 +98,7 @@ export function AgendaBehind() {
       ? backdropOf(originOf(location.state))
       : { view: 'semana', de: search.get('dia') };
   return (
-    <div className="booking">
+    <div>
       {desktop && formShown ? (
         <div className="booking__backdrop" aria-hidden="true" inert>
           <Agenda target={target} />

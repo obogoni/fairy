@@ -18,6 +18,14 @@ import {
 } from './month.js';
 import { MonthLegend, WEEKDAY_HEADS } from './month-view.js';
 import { AgendaWaiting, Consulta, FaltouTag, type Workplaces } from './parts.js';
+
+/** A day of the desktop month, by its shade: whole class names, so lint finds each (AD-046). */
+const dayClass = {
+  free: 'dmonth__day dmonth__day--free',
+  light: 'dmonth__day dmonth__day--light',
+  busy: 'dmonth__day dmonth__day--busy',
+  full: 'dmonth__day dmonth__day--full',
+} as const;
 import { type Ready, useMonthRows } from './use-agenda.js';
 
 /** The month's grid on the desktop (month-screens 04): each day links to itself, chosen. */
@@ -35,16 +43,16 @@ function Grid({ weeks, chosen }: { weeks: MonthWeek[]; chosen: string }) {
             return <span key={`vazio-${String(index)}`} aria-hidden="true" />;
           }
           const isChosen = cell.day === chosen;
-          let mark = '';
+          let markClass = '';
           if (isChosen) {
-            mark = ' dmonth__day--chosen';
+            markClass = ' dmonth__day--chosen';
           } else if (cell.isToday) {
-            mark = ' dmonth__day--today';
+            markClass = ' dmonth__day--today';
           }
           return (
             <Link
               key={cell.day}
-              className={`dmonth__day dmonth__day--${cell.shade}${mark}`}
+              className={`${dayClass[cell.shade]}${markClass}`}
               to={monthDayPath(cell.day)}
               aria-label={cell.label}
               aria-current={isChosen ? 'true' : undefined}

@@ -537,7 +537,11 @@ function Actions({ conversation }: { conversation: Conversation }) {
   const toForm = (look: 'dark' | 'outline') => (
     <button
       type="button"
-      className={`assist__action assist__action--${look}`}
+      className={
+        look === 'dark'
+          ? 'assist__action assist__action--dark'
+          : 'assist__action assist__action--outline'
+      }
       onClick={() => {
         assistant.toForm();
       }}

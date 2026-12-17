@@ -3,6 +3,7 @@ import prettier from 'eslint-config-prettier';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { sisoTailwind } from './siso-lint.mjs';
 
 export default tseslint.config(
   {
@@ -90,5 +91,6 @@ export default tseslint.config(
       ],
     },
   },
+  sisoTailwind(),
   prettier,
 );

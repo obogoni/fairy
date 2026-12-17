@@ -141,10 +141,10 @@ function Failure({ onRetry }: { onRetry: () => void }) {
  * failing fails the whole page) or Cancelados.
  */
 const WAITING = {
-  phone: { loading: 'agenda__loading', failure: null },
-  desk: { loading: 'desk__loading', failure: 'desk__failure' },
-  week: { loading: null, failure: null },
-  cancelados: { loading: 'cancelados__loading', failure: null },
+  phone: { loading: 'agenda__loading', failure: null, column: null },
+  desk: { loading: 'desk__loading', failure: 'desk__failure', column: 'desk__failure-column' },
+  week: { loading: null, failure: null, column: null },
+  cancelados: { loading: 'cancelados__loading', failure: null, column: null },
 } as const;
 
 /**
@@ -173,10 +173,18 @@ export function AgendaWaiting({ reads, at }: { reads: Read[]; at: keyof typeof W
     failure
   ) : (
     <div className={place.failure}>
-      <div className={`${place.failure}-column`}>{failure}</div>
+      <div className={place.column}>{failure}</div>
     </div>
   );
 }
+
+/** Whole class names, so lint and search find each one (AD-046). */
+const actionClass = {
+  'now-card': 'now-card__action',
+  row: 'row__contact',
+  consulta: 'consulta__action',
+} as const;
+const actionsClass = { 'now-card': 'now-card__actions', consulta: 'consulta__actions' } as const;
 
 /** "Ligar" and "WhatsApp" for a stored phone: on the card, on a row, or on the appointment. */
 export function ContactLinks({
@@ -196,7 +204,7 @@ export function ContactLinks({
   const anchors = (
     <>
       <a
-        className={row ? 'row__contact' : `${look}__action`}
+        className={actionClass[look]}
         href={links.tel}
         aria-label={row ? `Ligar para ${name}` : undefined}
       >
@@ -204,7 +212,7 @@ export function ContactLinks({
         {row ? null : 'Ligar'}
       </a>
       <a
-        className={row ? 'row__contact' : `${look}__action`}
+        className={actionClass[look]}
         href={links.whatsapp}
         target="_blank"
         rel="noopener noreferrer"
@@ -215,7 +223,7 @@ export function ContactLinks({
       </a>
     </>
   );
-  return row ? anchors : <div className={`${look}__actions`}>{anchors}</div>;
+  return row ? anchors : <div className={actionsClass[look]}>{anchors}</div>;
 }
 
 /**

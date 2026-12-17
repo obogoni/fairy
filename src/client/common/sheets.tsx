@@ -11,6 +11,14 @@ import './sheets.css';
  * The answers to a save (captures 10 to 13): a bottom sheet over the form on the phone, a centred
  * dialog over the day list on the desktop.
  */
+/** Whole class names, so lint and search find each one (AD-046). */
+const iconClass = {
+  warning: 'sheet__icon sheet__icon--warning',
+  saved: 'sheet__icon sheet__icon--saved',
+  error: 'sheet__icon sheet__icon--error',
+  session: 'sheet__icon sheet__icon--session',
+} as const;
+
 export function Sheet({
   icon,
   tone,
@@ -25,7 +33,7 @@ export function Sheet({
   return (
     <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
       <div className="sheet__handle" />
-      <div className={`sheet__icon sheet__icon--${tone}`}>{icon}</div>
+      <div className={iconClass[tone]}>{icon}</div>
       <h1 id="sheet-title" className="sheet__title">
         {title}
       </h1>
