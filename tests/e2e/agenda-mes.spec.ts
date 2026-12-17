@@ -1,16 +1,7 @@
 import type { Page } from '@playwright/test';
-import { APPOINTMENTS, fail, failure, hold, loader, open, weekLabel } from './agenda-support.js';
+import { APPOINTMENTS, fail, failure, hold, loader, open } from './agenda-support.js';
 import { setStatus } from './changes-support.js';
-import {
-  dentist,
-  type Dentist,
-  desktopOnly,
-  expect,
-  phoneOnly,
-  pinClock,
-  seed,
-  test,
-} from './support.js';
+import { dentist, type Dentist, expect, phoneOnly, pinClock, seed, test } from './support.js';
 
 // FRY-63 S1 - the month on the phone (month-screens 01)
 
@@ -191,25 +182,6 @@ test('while the month loads, or when its read fails, no day is shown free (crite
   await expect(grid(page)).toHaveCount(0);
 });
 
-test('the desktop has no "Mês", and a month address opens the week (criterion 9)', async ({
-  page,
-}) => {
-  desktopOnly();
-  await pinClock(page, '2026-12-16', '10:00');
-  await dentist(page, ['Clínica Bela Vista']);
-  await open(page, '/');
-  await expect(page.getByRole('link', { name: 'Mês' })).toHaveCount(0);
-
-  await page.goto('/mes?de=2026-12');
-  await expect(page).toHaveURL(/\/semana$/);
-  await expect(weekLabel(page)).toHaveText('14 – 19 dez');
-
-  await page.goto('/mes?de=2027-02');
-  await expect(page).toHaveURL(/\/semana\?de=2027-02-01$/);
-  await expect(weekLabel(page)).toHaveText('1 – 6 fev');
-  await expect(page.getByRole('link', { name: 'Mês' })).toHaveCount(0);
-});
-
 // FRY-63 S2 - a day opened from the month (month-screens 02 and 03)
 
 const rows = (page: Page) => page.getByRole('list', { name: 'Consultas' }).getByRole('link');
@@ -364,17 +336,6 @@ test('while the day loads, or when its read fails, it is never "Dia livre"; a ba
   await page.goto('/mes/dia?dia=2026-12-40');
   await expect(page).toHaveURL(/\/mes$/);
   await expect(title(page)).toHaveText('Dezembro');
-});
-
-test('on the desktop a day address opens its week (criterion 17)', async ({ page }) => {
-  desktopOnly();
-  await pinClock(page, '2026-12-16', '10:00');
-  await dentist(page, ['Clínica Bela Vista']);
-  await page.goto('/mes/dia?dia=2027-01-06');
-  await expect(page).toHaveURL(/\/semana\?de=2027-01-06$/);
-  await expect(weekLabel(page)).toHaveText('4 – 9 jan');
-  await page.goto('/mes/dia?dia=nada');
-  await expect(page).toHaveURL(/\/semana$/);
 });
 
 // FRY-63 S3 - book on a free day (criterion 19)

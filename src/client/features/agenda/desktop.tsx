@@ -1,14 +1,11 @@
-import { type ReactNode, useEffect, useRef } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import './desktop.css';
 import { parseDay } from '../../../shared/local-date.js';
 import { workplaceColor } from '../../../shared/workplace.js';
-import { useAssistant } from '../../common/assistant.js';
 import { agendaPath, appointmentPath } from '../../common/paths.js';
 import { Place } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
-import { Topbar, type WeekNav } from '../../common/topbar.js';
-import { DesktopAssistantBar, DesktopAssistantPanel } from './assistant.js';
+import { type PeriodNav, Topbar } from '../../common/topbar.js';
 import { Cancelados } from './cancelados.js';
 import {
   AgendaWaiting,
@@ -29,7 +26,9 @@ import {
   weekOf,
   weekSteps,
 } from './rules.js';
-import { CancelledMessage } from './toast-view.js';
+import { DesktopFrame, Panel } from './desktop-frame.js';
+import { DesktopMonth } from './desktop-month.js';
+import { chosenOnDesktop, monthBackDay, monthNav, monthOfDay } from './month.js';
 import { useHojeRows, useWeekRows, type Base, type Ready, type Target } from './use-agenda.js';
 
 /**
@@ -40,19 +39,36 @@ function mondayOf(target: Target, today: string): string {
   if (target.view === 'semana') {
     return weekOf(target.de, today);
   }
-  return weekOf(target.view === 'hoje' || target.view === 'mes' ? null : target.dia, today);
+  return weekOf(
+    target.view === 'consulta' || target.view === 'cancelados' ? target.dia : null,
+    today,
+  );
 }
 
-function weekNav(monday: string, today: string): WeekNav {
+function weekNav(monday: string, today: string): PeriodNav {
   return { label: weekLabel(monday), ...weekSteps(monday), current: isThisWeek(monday, today) };
 }
 
 /** The desktop before the settings and workplaces are read, or when they could not be. */
 export function DesktopWaiting({ target, base }: { target: Target; base: Base }) {
   const { now } = base;
+  const location = useLocation();
+  // An appointment opened from the month waits under the month's header, as it will show.
+  const backDay = target.view === 'consulta' ? monthBackDay(location.state) : undefined;
+  const month = target.view === 'mes' || target.view === 'dia' || backDay !== undefined;
+  let period;
+  if (now !== undefined) {
+    if (backDay !== undefined) {
+      period = monthNav(monthOfDay(backDay), now.day);
+    } else if (target.view === 'mes' || target.view === 'dia') {
+      period = monthNav(chosenOnDesktop(target, now.day).month, now.day);
+    } else {
+      period = weekNav(mondayOf(target, now.day), now.day);
+    }
+  }
   return (
     <div className="page">
-      <Topbar week={now === undefined ? 'unknown' : weekNav(mondayOf(target, now.day), now.day)} />
+      <Topbar view={month ? 'mes' : 'semana'} period={period} />
       <AgendaWaiting reads={base.reads} at="desk" />
     </div>
   );
@@ -60,15 +76,29 @@ export function DesktopWaiting({ target, base }: { target: Target; base: Base })
 
 /** Today on the left and the week on the right, on one page (capture 20). */
 export function DesktopAgenda({ target, ready }: { target: Target; ready: Ready }) {
+  const location = useLocation();
+  // An appointment opened from the month's left column opens over the month (Q3).
+  const backDay = target.view === 'consulta' ? monthBackDay(location.state) : undefined;
+  if (target.view === 'consulta' && backDay !== undefined) {
+    return (
+      <DesktopMonth
+        chosen={{ month: monthOfDay(backDay), day: backDay }}
+        consulta={{ id: target.id, dia: parseDay(target.dia) }}
+        ready={ready}
+      />
+    );
+  }
   if (target.view === 'cancelados' && parseDay(target.dia) === undefined) {
     return <Navigate to={canceladosPath(ready.now.day)} replace />;
+  }
+  if (target.view === 'mes' || target.view === 'dia') {
+    return <DesktopMonth chosen={chosenOnDesktop(target, ready.now.day)} ready={ready} />;
   }
   return <DesktopPage target={target} ready={ready} />;
 }
 
 function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
   const { now, workplaces, timeZone, base } = ready;
-  const assistant = useAssistant();
   const monday = mondayOf(target, now.day);
   const hoje = useHojeRows(now.day);
   const week = useWeekRows(monday);
@@ -201,74 +231,13 @@ function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
     );
   }
 
-  // The assistant's conversation is a side panel too, on the agenda (captures 23 to 25).
-  const { conversation } = assistant;
-  if (panel === null && assistant.open && conversation !== null) {
-    panel = (
-      <DesktopAssistantPanel conversation={conversation} today={now.day} workplaces={workplaces} />
-    );
-  }
-
   return (
-    <>
-      <div className="page" inert={panel !== null}>
-        <Topbar week={weekNav(monday, now.day)} />
-        <DesktopAssistantBar />
-        {body}
-      </div>
-      {panel}
-      <CancelledMessage workplaces={workplaces} />
-    </>
-  );
-}
-
-/**
- * An appointment or Cancelados as a side panel over the dimmed page, the week still in view
- * (captures 26 and 34).
- */
-function Panel({
-  label,
-  closeTo,
-  content,
-}: {
-  label: string;
-  closeTo: string;
-  content: ReactNode;
-}) {
-  const navigate = useNavigate();
-  const dialog = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    dialog.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        void navigate(closeTo);
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [navigate, closeTo]);
-  return (
-    <div
-      className="panel"
-      data-testid="panel-dim"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          void navigate(closeTo);
-        }
-      }}
-    >
-      <div
-        ref={dialog}
-        className="panel__dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        tabIndex={-1}
-      >
-        {content}
-      </div>
-    </div>
+    <DesktopFrame
+      view="semana"
+      period={weekNav(monday, now.day)}
+      body={body}
+      panel={panel}
+      ready={ready}
+    />
   );
 }
