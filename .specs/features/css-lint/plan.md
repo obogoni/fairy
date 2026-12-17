@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-17 - user: "Yeah go ahead"
 **Settled mid-build:** none
-**Review:** <written when the review is sent>
-**Fix pass:** <written when the fix pass is made>
+**Review:** sent at e77ab16
+**Fix pass:** done - no changes needed: no probe confirmed a problem, and every `differs` row was already on fa31fe0 (outside this ticket)
 **Break the plan:** round 1 - critical: 0, high: 0 - re-ran the dependencies with pnpm 12.23.0 on Node 26.13.1 and the config from the repo root (same 4 errors); added to criterion 7 the hidden date input that "Outro dia…" opens, and to Out of scope `var(--x, fallback)`, which the plugin skips
 
 ## Problem
