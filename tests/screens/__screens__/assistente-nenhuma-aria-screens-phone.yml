@@ -57,7 +57,8 @@
 - dialog "Assistente":
   - heading "Assistente" [level=2]
   - button "Fechar"
-  - paragraph: "Você: Oi, aqui é a Teresa. Vou precisar desmarcar a de amanhã, desculpa"
+  - paragraph: Mensagem colada
+  - paragraph: Oi, aqui é a Teresa. Vou precisar desmarcar a de amanhã, desculpa
   - paragraph: Qual consulta?
   - paragraph: Não encontrei consulta marcada com esse nome nas próximas 6 semanas. Escreva o nome como está na agenda.
   - button "Procurar na agenda"

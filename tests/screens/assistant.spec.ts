@@ -154,7 +154,8 @@ test('Várias', async ({ page }) => {
 test('Nenhuma', async ({ page }) => {
   await assistantMonday(page);
   await stubTurns(page, { question: 'appointmentId', choices: [] });
-  await write(page, TERESA);
+  await paste(page, TERESA);
+  await send(page);
   await expect(
     conversation(page).getByRole('button', { name: 'Procurar na agenda' }),
   ).toBeVisible();

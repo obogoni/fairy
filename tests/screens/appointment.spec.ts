@@ -60,14 +60,14 @@ test('Já salvo', async ({ page }) => {
   await open(page);
   await openForm(page);
   await fill(page, 'Fernanda Dias', '17:00');
-  // The first send landed, on Tuesday at 09:00 at Odonto Centro; its answer never came back.
+  // The first send landed as typed; its answer never came back.
   const submissionId = await submissionOf(page);
   await asOwner((client) =>
     client.query(
       `insert into appointments (id, tenant_id, submission_id, workplace_id, patient_name,
          local_date, local_start, duration_minutes)
-       values ($1, $2, $3, $4, 'Fernanda Dias', '2026-12-01', '09:00', 60)`,
-      [randomUUID(), who.tenantId, submissionId, who.workplaces[1]?.id],
+       values ($1, $2, $3, $4, 'Fernanda Dias', $5, '17:00', 60)`,
+      [randomUUID(), who.tenantId, submissionId, who.workplaces[0]?.id, MONDAY],
     ),
   );
   await page.getByRole('button', { name: 'Salvar' }).click();

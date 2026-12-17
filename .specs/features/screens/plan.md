@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-17 - user: "Approved"
 **Settled mid-build:** none
-**Review:** <pending>
-**Fix pass:** <pending>
+**Review:** sent at 2c6e34a
+**Fix pass:** done - finding 2: Já salvo's stored booking now matches the form (Hoje, 17:00, Clínica Bela Vista); finding 3: Nenhuma pastes Teresa's message. Finding 1 (time fields pictured as 03:00 PM) not fixed: neither the context's `locale`, Chromium's `--lang` nor `LANG`/`LANGUAGE` in the run-server's launch options changes the Docker browser's time field (probe 2026-12-17), so it needs its own look at ADR 0024's browser; the baselines picture main as it is
 **Break the plan:** not owed - no third-party write, and no new one-way door: it copies ADR 0024's layout, browser and projects as they are
 
 ## Problem
