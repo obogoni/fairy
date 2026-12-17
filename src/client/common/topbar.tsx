@@ -2,58 +2,84 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ChevronMark, PlusMark, SettingsMark, ToothMark } from './brand.js';
 
-/** The week the agenda shows: its label, where the arrows lead, and whether it holds today. */
-export interface WeekNav {
+/** The week or month the agenda shows: its label, where the arrows lead, and whether it holds today. */
+export interface PeriodNav {
   label: string;
   previous: string;
   next: string;
   current: boolean;
 }
 
+/** The desktop agenda's views (AD-043, AD-044); Hoje is the left column of the week. */
+export type DeskView = 'semana' | 'mes';
+
+const STEPS = {
+  semana: { previous: 'Semana anterior', next: 'Próxima semana', home: '/' },
+  mes: { previous: 'Mês anterior', next: 'Próximo mês', home: '/mes' },
+} as const;
+
 /**
- * The desktop header (captures 20, 33 and 36): the logo, "Cancelados", "+ Agendar" and Ajustes.
- * Cancelados opens on today. The agenda adds the view switch, "Semana" alone (AD-043), and the
- * week navigation once the week is known, with "Hoje" beside it on any week but this one. The
- * phone's screens draw their own top row.
+ * The desktop header (captures 20, 33 and 36; month-screens 04): the logo, "Cancelados",
+ * "+ Agendar" and Ajustes. Cancelados opens on today. The agenda adds the "Semana | Mês" switch
+ * (AD-043, AD-044) and, once its week or month is known, its arrows, with "Hoje" beside them on
+ * any week or month but this one. The phone's screens draw their own top row.
  */
-export function Topbar({ week }: { week?: WeekNav | 'unknown' }) {
+export function Topbar({
+  view,
+  period,
+}: {
+  view?: DeskView | undefined;
+  period?: PeriodNav | undefined;
+}) {
   const location = useLocation();
   const here = `${location.pathname}${location.search}`;
   const label = useRef<HTMLHeadingElement>(null);
-  // "Hoje" removes itself once this week is shown: its focus moves to the week's label.
+  // "Hoje" removes itself once this week or month is shown: its focus moves to the label.
   const focusLabel = (location.state as { focus?: unknown } | null)?.focus === 'week-label';
-  const hasLabel = week !== undefined && week !== 'unknown';
+  const hasLabel = period !== undefined;
   useEffect(() => {
     if (focusLabel && hasLabel) {
       label.current?.focus();
     }
   }, [focusLabel, hasLabel, location.key]);
+  const option = (option: DeskView, to: string, name: string) => (
+    <Link
+      className="switch__option"
+      to={view === option ? here : to}
+      aria-current={view === option ? 'page' : undefined}
+    >
+      {name}
+    </Link>
+  );
   return (
     <header className="topbar">
       <Link className="topbar__logo" to="/" aria-label="Siso, ir para a agenda">
         <ToothMark size={32} />
         <span>siso</span>
       </Link>
-      {week === undefined ? null : (
+      {view === undefined ? null : (
         <>
           <nav className="switch topbar__switch" aria-label="Visão">
-            <Link className="switch__option" to={here} aria-current="page">
-              Semana
-            </Link>
+            {option('semana', '/semana', 'Semana')}
+            {option('mes', '/mes', 'Mês')}
           </nav>
-          {week === 'unknown' ? null : (
+          {period === undefined ? null : (
             <div className="topbar__week">
-              <Link className="steps__step" to={week.previous} aria-label="Semana anterior">
+              <Link className="steps__step" to={period.previous} aria-label={STEPS[view].previous}>
                 <ChevronMark direction="left" />
               </Link>
               <h1 ref={label} className="topbar__label" tabIndex={-1}>
-                {week.label}
+                {period.label}
               </h1>
-              <Link className="steps__step" to={week.next} aria-label="Próxima semana">
+              <Link className="steps__step" to={period.next} aria-label={STEPS[view].next}>
                 <ChevronMark direction="right" />
               </Link>
-              {week.current ? null : (
-                <Link className="topbar__hoje" to="/" state={{ focus: 'week-label' }}>
+              {period.current ? null : (
+                <Link
+                  className="topbar__hoje"
+                  to={STEPS[view].home}
+                  state={{ focus: 'week-label' }}
+                >
                   Hoje
                 </Link>
               )}

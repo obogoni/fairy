@@ -75,7 +75,8 @@ export interface MonthDay {
 /** A week of the grid, Monday to Sunday; `null` where the day belongs to another month. */
 export type MonthWeek = (MonthDay | null)[];
 
-function countLabel(count: number): string {
+/** "livre", "1 consulta", "7 consultas": a day's count, in its name and on the desktop's cell. */
+export function countLabel(count: number): string {
   if (count === 0) {
     return 'livre';
   }
@@ -121,11 +122,47 @@ export function monthWeeks(appointments: Appointment[], month: string, today: st
 }
 
 /**
- * Where a month address goes on the desktop until FRY-69 (Q3): this week for the current month,
- * else the week that holds the month's 1st.
+ * The desktop month's chosen day (FRY-69 Q2): the address's day; else today on the current
+ * month and the 1st on any other. A `dia` that is no day falls to today.
  */
-export function monthOnDesktop(month: string, today: string): string {
-  return month === monthOfDay(today) ? '/semana' : `/semana?de=${month}-01`;
+export function chosenOnDesktop(
+  target: { view: 'mes'; de: string | null } | { view: 'dia'; dia: string | null },
+  today: string,
+): { month: string; day: string } {
+  if (target.view === 'dia') {
+    const day = parseDay(target.dia) ?? today;
+    return { month: monthOfDay(day), day };
+  }
+  const month = monthAsked(target.de, today);
+  return { month, day: month === monthOfDay(today) ? today : `${month}-01` };
+}
+
+/** The desktop header over the month: "Dezembro 2026", its arrows, and "Hoje" off this month. */
+export function monthNav(
+  month: string,
+  today: string,
+): { label: string; previous: string; next: string; current: boolean } {
+  const title = monthTitle(month);
+  return {
+    label: `${title.name} ${title.year}`,
+    ...monthSteps(month),
+    current: month === monthOfDay(today),
+  };
+}
+
+/** The left column's kicker: "Hoje" for today, else "Dia escolhido". */
+export function chosenKicker(day: string, today: string): string {
+  return day === today ? 'Hoje' : 'Dia escolhido';
+}
+
+/** "Sexta, 18 de dezembro". */
+export function chosenTitle(day: string): string {
+  return `${dayTitle(day)} de ${MONTHS[Number(day.slice(5, 7)) - 1] ?? ''}`;
+}
+
+/** "7 consultas", "1 consulta", "Sem consultas". */
+export function chosenCount(count: number): string {
+  return count === 0 ? 'Sem consultas' : dayCount(count);
 }
 
 /** "/mes/dia?dia=2026-12-18": a day opened from the month, a date and no patient data (D4). */

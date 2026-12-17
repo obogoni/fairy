@@ -32,9 +32,10 @@ test('the desktop shows the header, today on the left and the week on the right'
     // The header.
     const header = page.getByRole('banner');
     await expect(header.getByRole('link', { name: 'Siso, ir para a agenda' })).toBeVisible();
-    // "Semana" alone in the switch, and no "Hoje" on this week (FRY-67, AD-043).
+    // "Semana | Mês" in the switch, and no "Hoje" on this week (AD-043, AD-044).
     await expect(header.getByRole('navigation', { name: 'Visão' }).getByRole('link')).toHaveText([
       'Semana',
+      'Mês',
     ]);
     await expect(header.getByRole('link', { name: 'Hoje', exact: true })).toHaveCount(0);
     await expect(header.getByRole('link', { name: 'Semana anterior' })).toBeVisible();
@@ -213,7 +214,7 @@ test('Semana stays selected, and Hoje shows only off this week and returns to it
   const tabs = header.getByRole('navigation', { name: 'Visão' });
   const hoje = header.getByRole('link', { name: 'Hoje', exact: true });
   const selected = async () => {
-    await expect(tabs.getByRole('link')).toHaveText(['Semana']);
+    await expect(tabs.getByRole('link')).toHaveText(['Semana', 'Mês']);
     await expect(tabs.getByRole('link', { name: 'Semana' })).toHaveAttribute(
       'aria-current',
       'page',

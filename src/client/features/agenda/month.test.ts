@@ -2,6 +2,11 @@ import { expect, it } from 'vitest';
 import type { Appointment } from '../../../shared/appointment.js';
 import {
   addMonths,
+  chosenCount,
+  chosenKicker,
+  chosenOnDesktop,
+  chosenTitle,
+  countLabel,
   consultaBack,
   dayBack,
   dayCount,
@@ -12,7 +17,7 @@ import {
   dayView,
   freeDayText,
   monthAsked,
-  monthOnDesktop,
+  monthNav,
   monthRange,
   monthSteps,
   monthTitle,
@@ -162,10 +167,70 @@ it('monthWeeks names each day with its count, never a patient (criteria 3, 5)', 
   expect(text).not.toContain('09:00');
 });
 
-it('monthOnDesktop opens this week for the current month, else the week of the 1st (criterion 9)', () => {
-  expect(monthOnDesktop('2026-12', '2026-12-16')).toBe('/semana');
-  expect(monthOnDesktop('2027-02', '2026-12-16')).toBe('/semana?de=2027-02-01');
-  expect(monthOnDesktop('2026-11', '2026-12-16')).toBe('/semana?de=2026-11-01');
+it("chosenOnDesktop picks the address's day, else today on this month and the 1st on another (FRY-69 criterion 7)", () => {
+  const today = '2026-12-14';
+  expect(chosenOnDesktop({ view: 'mes', de: null }, today)).toEqual({
+    month: '2026-12',
+    day: '2026-12-14',
+  });
+  expect(chosenOnDesktop({ view: 'mes', de: '2026-12' }, today)).toEqual({
+    month: '2026-12',
+    day: '2026-12-14',
+  });
+  expect(chosenOnDesktop({ view: 'mes', de: '2027-02' }, today)).toEqual({
+    month: '2027-02',
+    day: '2027-02-01',
+  });
+  expect(chosenOnDesktop({ view: 'mes', de: '2026-11' }, today)).toEqual({
+    month: '2026-11',
+    day: '2026-11-01',
+  });
+  expect(chosenOnDesktop({ view: 'mes', de: '2026-13' }, today)).toEqual({
+    month: '2026-12',
+    day: '2026-12-14',
+  });
+  expect(chosenOnDesktop({ view: 'dia', dia: '2027-01-06' }, today)).toEqual({
+    month: '2027-01',
+    day: '2027-01-06',
+  });
+  expect(chosenOnDesktop({ view: 'dia', dia: '2026-12-40' }, today)).toEqual({
+    month: '2026-12',
+    day: '2026-12-14',
+  });
+  expect(chosenOnDesktop({ view: 'dia', dia: null }, today)).toEqual({
+    month: '2026-12',
+    day: '2026-12-14',
+  });
+});
+
+it('monthNav names the month with its year, steps a month, and knows the current one (FRY-69 criteria 5, 6)', () => {
+  expect(monthNav('2026-12', '2026-12-14')).toEqual({
+    label: 'Dezembro 2026',
+    previous: '/mes?de=2026-11',
+    next: '/mes?de=2027-01',
+    current: true,
+  });
+  expect(monthNav('2027-01', '2026-12-31')).toEqual({
+    label: 'Janeiro 2027',
+    previous: '/mes?de=2026-12',
+    next: '/mes?de=2027-02',
+    current: false,
+  });
+  expect(monthNav('2026-12', '2027-12-14').current).toBe(false);
+});
+
+it('the left column reads its kicker, title and count (FRY-69 criteria 11, 14)', () => {
+  expect(chosenKicker('2026-12-18', '2026-12-14')).toBe('Dia escolhido');
+  expect(chosenKicker('2026-12-14', '2026-12-14')).toBe('Hoje');
+  expect(chosenTitle('2026-12-18')).toBe('Sexta, 18 de dezembro');
+  expect(chosenTitle('2026-12-23')).toBe('Quarta, 23 de dezembro');
+  expect(chosenTitle('2027-03-01')).toBe('Segunda, 1 de março');
+  expect(chosenCount(0)).toBe('Sem consultas');
+  expect(chosenCount(1)).toBe('1 consulta');
+  expect(chosenCount(7)).toBe('7 consultas');
+  expect(countLabel(0)).toBe('livre');
+  expect(countLabel(1)).toBe('1 consulta');
+  expect(countLabel(5)).toBe('5 consultas');
 });
 
 const at = (day: string, time = '10:00') => {
