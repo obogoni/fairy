@@ -51,7 +51,7 @@ Proof: browser captures/21-desktop-aberto.running.png
 Proof: browser captures/32-desktop-print.running.png
 
 **C8** - The thread's "PRINT ANEXADO" with the thumbnail and the note, which no capture draws, on both widths (SHOT-07)
-Proof: visit - the walk after S6, at 390 × 844 and 1440 × 900
+Proof: walk - after S6, at 390 × 844 and 1440 × 900
 
 **C9** - The 8 screenshot cases pass at 90% with no wrong date where a question was expected against the real model (SHOT-23); the offline run proves the set and its scoring
 Proof: run unit | SHOT-23

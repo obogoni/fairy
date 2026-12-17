@@ -1,3 +1,4 @@
+/* global document, DataTransfer, DragEvent -- they run in the page, through tab.evaluate */
 // Takes the `<capture>.running.png` pictures of Screenshots (FRY-44) against the built app, so a
 // retake after review uses the same data, clock and window. Not a test: the e2e specs prove
 // behaviour. Usage: E2E_DATABASE=<db> node scripts/e2e-server.mjs <port> &   then
@@ -147,7 +148,6 @@ async function stub(tab, ...answers) {
   });
 }
 
-const desktop = (context) => context === contexts.desk;
 
 async function hoje(tab, path = '/') {
   await tab.goto(path);
