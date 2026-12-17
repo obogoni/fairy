@@ -1,0 +1,47 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - link "Cancelados":
+    - /url: /cancelados
+  - link "Agendar":
+    - /url: /agendar
+  - link "Ajustes":
+    - /url: /ajustes
+- main:
+  - link "Agenda":
+    - /url: /
+  - heading "Ajustes" [level=1]
+  - heading "Locais" [level=2]
+  - list:
+    - listitem:
+      - text: Clínica Bela Vista
+      - button "Arquivar Clínica Bela Vista": Arquivar
+    - listitem:
+      - text: Odonto Centro
+      - button "Arquivar Odonto Centro": Arquivar
+    - listitem:
+      - text: Consultório Jardins
+      - button "Arquivar Consultório Jardins": Arquivar
+  - text: Nome do novo local
+  - textbox "Nome do novo local"
+  - button "Adicionar"
+  - heading "Agenda" [level=2]
+  - text: Duração padrão
+  - combobox "Duração padrão":
+    - option "30 min"
+    - option "45 min"
+    - option "60 min" [selected]
+    - option "90 min"
+  - paragraph: Vale para as próximas consultas.
+  - text: Fuso horário
+  - combobox "Fuso horário":
+    - option "Brasília (GMT-3)" [selected]
+    - option "Manaus (GMT-4)"
+    - option "Rio Branco (GMT-5)"
+    - option "Fernando de Noronha (GMT-2)"
+  - paragraph: Só muda o que é "hoje" e "agora". Horários marcados não mudam.
+  - heading "Conta" [level=2]
+  - paragraph: Você entra com sua conta Google.
+  - button "Sair de todos os aparelhos"
+- paragraph
