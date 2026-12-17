@@ -47,7 +47,7 @@ flowchart LR
 | domain | none |
 | stored data | nothing to migrate |
 | readers | none - nothing reads a `cancelados__` class but the files named here |
-| shared code | `LineIcon` and `InfoMark` gain an optional `className` - callers (`grep -rn "InfoMark\|<LineIcon" src/client`): `cancelados.tsx`, `brand.tsx`; without it they render as today. `waitingClass.cancelados.loading` in `parts.tsx` - its only reader is `AgendaWaiting`. `siso.css` gains `--border-width-1\.5` - no existing class changes. `agenda.css` drops `.cancelados__note svg` from a shared selector; `.consulta__marker svg` stays |
+| shared code | `LineIcon` and `InfoMark` gain an optional `className` - callers (`grep -rn "InfoMark\|<LineIcon" src/client`): `cancelados.tsx`, `parts.tsx:536` (the appointment hint), `brand.tsx`; without it they render as today. `waitingClass.cancelados.loading` in `parts.tsx` - its only reader is `AgendaWaiting`. `siso.css` gains `--border-width-1\.5` - no existing class changes. `agenda.css` drops `.cancelados__note svg` from a shared selector; `.consulta__marker svg` stays |
 
 Data: none - styling only.
 

@@ -806,8 +806,7 @@
   line-height: 1.5;
 }
 
-.consulta__marker svg,
-.cancelados__note svg {
+.consulta__marker svg {
   flex-shrink: 0;
 }
 

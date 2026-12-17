@@ -144,7 +144,7 @@ const waitingClass = {
   phone: { loading: 'agenda__loading', failure: null, column: null },
   desk: { loading: 'desk__loading', failure: 'desk__failure', column: 'desk__failure-column' },
   week: { loading: null, failure: null, column: null },
-  cancelados: { loading: 'cancelados__loading', failure: null, column: null },
+  cancelados: { loading: 'flex justify-center py-12', failure: null, column: null },
 } as const;
 
 /**
