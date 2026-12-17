@@ -54,3 +54,4 @@ Product and architecture decisions D1 to D10 live in [the first version's design
 | [0022](0022-tlc-spec-driven-behind-dev-and-discover.md) | tlc-spec-driven, behind /dev and /discover | Accepted; amended by 0023 |
 | [0023](0023-tlc-spec-lean-replaces-tlc-spec-driven.md) | tlc-spec-lean replaces tlc-spec-driven behind /dev | Accepted, as a trial |
 | [0024](0024-screenshot-tests-in-the-playwright-docker-browser.md) | Screenshot tests in the Playwright Docker browser | Accepted |
+| [0025](0025-tailwind-with-a-siso-only-theme.md) | Tailwind with a Siso-only theme, enforced by lint | Accepted |

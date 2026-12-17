@@ -1,6 +1,6 @@
 # Repo layout and code style
 
-Why: [ADR 0001](../adr/0001-react-spa-with-json-api.md), [ADR 0002](../adr/0002-nestjs-for-the-api.md).
+Why: [ADR 0001](../adr/0001-react-spa-with-json-api.md), [ADR 0002](../adr/0002-nestjs-for-the-api.md), [ADR 0025](../adr/0025-tailwind-with-a-siso-only-theme.md).
 
 ## Stack
 
@@ -43,3 +43,14 @@ tests/e2e/              Playwright
 - Only the server's `tsconfig` enables `experimentalDecorators` and `emitDecoratorMetadata`.
 - Code, comments and commits are in English. User-facing text is in PT-BR and lives only in the client.
 - Commits use Conventional Commits. Branches are named `<type>/<issue>-<slug>`.
+
+## Styling
+
+Why: [ADR 0025](../adr/0025-tailwind-with-a-siso-only-theme.md). `pnpm lint` enforces what a rule can check; the rest is review.
+
+- Style with Tailwind utilities on the element. New UI adds no stylesheet. The legacy stylesheets under `src/client/` are converted one per ticket, with zero screenshot diffs.
+- Siso's values live only in the theme, `src/client/siso.css`: colours by name (`bg-indigo`, `text-sun`), sizes, radii and line heights by their value (`text-15`, `rounded-22`, `leading-135`). A value outside it, an arbitrary value (`p-[13px]`), `!important` or an opacity modifier (`bg-indigo/40`) fails lint. A value Siso lacks is added to the theme, not worked around.
+- Phone first: the phone's class, then `md:` beside it for 768 px and up (`gap-3 md:gap-4`). There is one breakpoint.
+- A class name is written whole. Never build one from pieces (`` `month__day--${shade}` ``): map each case to its full string, so lint and search find every use.
+- Class strings live where lint reads them: `className`, `cx()`, or a variable named `className`, `classes` or ending in `Class` (`const dayClass = { busy: '…' }`).
+- A class string written a third time becomes a component with its variants as props, as `Toast` in `features/agenda/toast-view.tsx` did.
