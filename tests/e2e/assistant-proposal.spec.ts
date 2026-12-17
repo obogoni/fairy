@@ -81,6 +81,12 @@ test('a proposal opens Nova consulta filled, with the banner', async ({ page }) 
   await expect(banner(page)).toContainText(BANNER);
   await expect(banner(page).locator('.assistant-mark')).toBeVisible();
   await expect(banner(page).getByRole('button', { name: 'Ver conversa' })).toBeVisible();
+  // css-lint 11: the mark keeps its round índigo disc on the booking form.
+  await expect(banner(page).locator('.assistant-mark')).toHaveCSS(
+    'background-color',
+    'rgb(42, 30, 92)',
+  );
+  await expect(banner(page).locator('.assistant-mark')).toHaveCSS('border-radius', '50%');
   await expect(page.locator('.booking__summary')).toHaveText(
     'Quinta, 3 dez · 15:00 – 16:00 · Odonto Centro',
   );

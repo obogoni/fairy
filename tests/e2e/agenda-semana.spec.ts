@@ -155,6 +155,11 @@ test("Semana lists every workplace's appointments under their days", async ({ pa
     await expect(page.getByRole('region', { name: day })).toHaveText(`${day}Livre`);
   }
   await expect(free(page)).toHaveCount(3);
+  // css-lint 8: a day heading in a section keeps its size, weight and 4 px gap below.
+  const busyDay = page.getByRole('region', { name: 'Ter 1' }).locator('.week__day');
+  await expect(busyDay).toHaveCSS('font-size', '14px');
+  await expect(busyDay).toHaveCSS('font-weight', '700');
+  await expect(busyDay).toHaveCSS('margin-bottom', '4px');
 });
 
 test('the week label gives its Monday and Saturday', async ({ page }) => {

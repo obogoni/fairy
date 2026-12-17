@@ -75,6 +75,11 @@ test('a question shows its choices and the reply box', async ({ page }) => {
       COLOURS[index] ?? '',
     );
   }
+  // css-lint 8 and 11: outside a card the dot keeps its 10 px; the mark is a round índigo disc.
+  await expect(choice(page, 'Odonto Centro').locator('.thread__dot')).toHaveCSS('width', '10px');
+  await expect(asked.locator('.assistant-mark')).toHaveCSS('background-color', 'rgb(42, 30, 92)');
+  await expect(asked.locator('.assistant-mark')).toHaveCSS('border-radius', '50%');
+  await expect(asked.locator('.assistant-mark')).toHaveCSS('width', '32px');
   await expect(replyBox(page)).toHaveAttribute('placeholder', 'Ou escreva a resposta');
   // The arrow is active under a question (captures 06 and 24); an empty answer sends nothing.
   await expect(replySend(page)).toBeEnabled();
