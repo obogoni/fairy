@@ -75,3 +75,19 @@ it('docs: ADR 0020, the design, the environments rows and provision name the Ant
   expect(example).toMatch(/^# ANTHROPIC_API_KEY=$/m);
   expect(example).not.toMatch(/^ANTHROPIC_API_KEY=/m);
 });
+
+it("SHOT-22 ADR 0020's What goes to Anthropic names a conversation's screenshots", () => {
+  const adr = read('docs/adr/0020-anthropic-as-the-assistants-provider.md');
+  const goes = adr.slice(
+    adr.indexOf('**What goes to Anthropic, each turn:**'),
+    adr.indexOf('**The third exception to D4.**'),
+  );
+  expect(goes).toContain(
+    '- from Screenshots (FRY-44), the screenshots the conversation holds, at most 2',
+  );
+  expect(goes).toContain('no more than 2,048 px on its long edge and under 2 MB');
+  expect(goes).toContain('never by URL or the Files API');
+  expect(adr).toContain(
+    'never hold message text, a screenshot or the text the model read from one',
+  );
+});

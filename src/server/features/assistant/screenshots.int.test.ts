@@ -1,10 +1,12 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import { MeterProvider, MetricReader } from '@opentelemetry/sdk-metrics';
+import type pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { AssistantTurnResponse } from '../../../shared/assistant.js';
 import type { Clock } from '../../common/clock.js';
 import { FakeProvider, toolReply } from '../../test-support/fake-assistant-provider.js';
-import { invite, newIdentity, signIn } from '../../test-support/sign-in.js';
+import { asOwner, invite, newIdentity, signIn } from '../../test-support/sign-in.js';
 import { createTestApp, type TestApp } from '../../test-support/test-app.js';
 
 const db = inject('db');
@@ -19,14 +21,48 @@ function jpeg(bytes = 6): string {
 
 const screenshot = (bytes?: number) => ({ mediaType: 'image/jpeg', data: jpeg(bytes) });
 
+/** Reads metrics on demand instead of pushing them anywhere. */
+class TestReader extends MetricReader {
+  protected onShutdown(): Promise<void> {
+    return Promise.resolve();
+  }
+  protected onForceFlush(): Promise<void> {
+    return Promise.resolve();
+  }
+}
+
+/** Every row of every table, for before/after comparisons. */
+function everyRow(): Promise<Record<string, unknown[]>> {
+  return asOwner(db.ownerUrl, async (client: pg.Client) => {
+    const tables = await client.query<{ name: string }>(
+      `select table_name as name from information_schema.tables
+       where table_schema = 'public' and table_type = 'BASE TABLE' order by 1`,
+    );
+    const rows: Record<string, unknown[]> = {};
+    for (const { name } of tables.rows) {
+      rows[name] = (
+        await client.query(`select * from ${client.escapeIdentifier(name)} order by 1`)
+      ).rows;
+    }
+    return rows;
+  });
+}
+
 describe('assistant turns with a screenshot', () => {
   const clock: Clock = { now: () => WEDNESDAY };
   const fake = new FakeProvider(toolReply({ type: 'nothing' }));
+  const reader = new TestReader();
   let testApp: TestApp;
   let server: ReturnType<TestApp['app']['getHttpServer']>;
 
   beforeAll(async () => {
-    testApp = await createTestApp({ DATABASE_URL: db.appUrl }, [], undefined, clock, fake);
+    testApp = await createTestApp(
+      { DATABASE_URL: db.appUrl },
+      [],
+      new MeterProvider({ readers: [reader] }),
+      clock,
+      fake,
+    );
     server = testApp.app.getHttpServer();
   });
 
@@ -188,5 +224,74 @@ describe('assistant turns with a screenshot', () => {
       .send(JSON.stringify({ patientName: 'x'.repeat(3_000_000) }));
     expect(elsewhere.status).toBe(413);
     expect(elsewhere.body).toEqual({ type: 'bad_request', title: 'Bad request', status: 413 });
+  });
+
+  it('SHOT-20 a turn with a screenshot writes nothing', async () => {
+    const who = await dentist();
+    const before = await everyRow();
+    fake.answer(juliana(who.place));
+    const proposed = await turn(who.cookies, {
+      transcript: [],
+      message: { image: screenshot(), text: 'é para a filha dela' },
+    });
+    expect((proposed.body as AssistantTurnResponse).outcome.type).toBe('proposal');
+    fake.answer(toolReply({ type: 'question', field: 'patientName', choices: [] }));
+    expect(
+      (await turn(who.cookies, { transcript: [], message: { image: screenshot() } })).status,
+    ).toBe(200);
+    expect(await everyRow()).toEqual(before);
+  });
+
+  it('SHOT-21 the turn line counts screenshots and the turns counter says image; neither holds image data or its text', async () => {
+    const who = await dentist();
+    const marker = 'TRANSCRITO-SHOT21';
+    const shot = { mediaType: 'image/jpeg', data: `/9j/4AAQ${'Q0FUUw=='.slice(0, 4).repeat(30)}` };
+    fake.answer(
+      toolReply({
+        type: 'proposal',
+        patientName: 'Juliana Rocha',
+        patientPhone: null,
+        workplaceId: who.place,
+        localDate: '2026-12-10',
+        localStart: '15:00',
+        durationMinutes: null,
+        dateFrom: 'weekday',
+        screenshotText: `Consegue quinta às 15h? ${marker}`,
+      }),
+    );
+    const start = testApp.logs().length;
+    const first = await turn(who.cookies, {
+      transcript: [],
+      message: { image: shot, text: 'nota da dentista' },
+    });
+    expect(first.status).toBe(200);
+    expect(first.text).not.toContain(marker);
+
+    fake.answer(toolReply({ type: 'nothing' }));
+    const asked = { role: 'assistant', question: { field: 'patientName', choices: [] } };
+    await turn(who.cookies, {
+      transcript: [{ role: 'dentist', image: shot }, asked],
+      message: { image: shot },
+    });
+    await turn(who.cookies, { transcript: [], message: { text: 'obrigado!' } });
+
+    const lines = testApp
+      .logs()
+      .slice(start)
+      .filter((line) => line.msg === 'assistant.turn');
+    expect(lines.map((line) => line.images)).toEqual([1, 2, 0]);
+
+    const { resourceMetrics } = await reader.collect();
+    const turns = resourceMetrics.scopeMetrics
+      .flatMap((scope) => scope.metrics)
+      .find((metric) => metric.descriptor.name === 'fairy.assistant.turns');
+    const inputs = new Set(turns?.dataPoints.map((point) => point.attributes.input));
+    expect(inputs).toEqual(new Set(['image', 'text']));
+
+    const recorded = JSON.stringify([testApp.logs().slice(start), resourceMetrics]);
+    for (const needle of [shot.data.slice(8, 40), marker, 'nota da dentista', 'Consegue quinta']) {
+      expect(recorded, needle).not.toContain(needle);
+    }
+    expect(JSON.stringify(await everyRow())).not.toContain(marker);
   });
 });

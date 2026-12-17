@@ -20,10 +20,11 @@ The first version's D4 keeps patient names and phones in the database, with two 
 - the transcript the dentist's tab holds: the messages typed or pasted, the questions asked, and the choices tapped;
 - today's date in the tenant's time zone, the zone, the next 14 days, the default length, and the tenant's active workplaces, by id and name;
 - from Move and cancel (FRY-43), for each scheduled appointment a search finds by patient name from today to 41 days ahead: its id, patient name, date with weekday, start and workplace name, for at most the 6 soonest and a count of the rest. D3 of the design already allowed these agenda facts.
+- from Screenshots (FRY-44), the screenshots the conversation holds, at most 2: each a JPEG the browser redrew at no more than 2,048 px on its long edge and under 2 MB, so no photo metadata goes, sent inline as base64 in `messages.create` on every turn that carries it, never by URL or the Files API. D3 of the design already allowed a message's screenshot.
 
 Nothing else of the tenant goes: no appointment a search did not find, no appointment's length, no patient phone Fairy holds, nothing about sign-in. A phone already in the message goes as part of it.
 
-**The third exception to D4.** The conversation lives in the memory of the tab that started it, is sent with each turn, and goes to Anthropic's API. Fairy's database, logs and metrics never hold message text. The server keeps no conversation between turns (D2). The loop runs inside Fairy, and no database transaction stays open while Anthropic is called (D4 of the design).
+**The third exception to D4.** The conversation lives in the memory of the tab that started it, is sent with each turn, and goes to Anthropic's API. Fairy's database, logs and metrics never hold message text, a screenshot or the text the model read from one (AD-043). The server keeps no conversation between turns (D2). The loop runs inside Fairy, and no database transaction stays open while Anthropic is called (D4 of the design).
 
 **Real patient messages wait on go-live (#11).** Until Anthropic is listed among the subprocessors in the dentist's terms, the international transfer is covered, and zero retention is settled with Anthropic, the assistant runs in production with fake data only.
 

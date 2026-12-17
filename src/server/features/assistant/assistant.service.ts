@@ -1,6 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import type { AssistantTurnRequest, AssistantTurnResponse } from '../../../shared/assistant.js';
+import {
+  type AssistantTurnRequest,
+  type AssistantTurnResponse,
+  screenshotsIn,
+} from '../../../shared/assistant.js';
 import { todayIn } from '../../../shared/local-date.js';
 import { settingsSchema } from '../../../shared/settings.js';
 import { type Clock, CLOCK } from '../../common/clock.js';
@@ -94,6 +98,8 @@ export class AssistantService {
     started: number,
     outcome: TurnOutcome,
     usage: TurnUsage,
+    /** The screenshots the request held: a count, never their bytes or text (SHOT-21). */
+    images: number,
     reason?: UnavailableReason,
     proposalKind?: ProposalKind,
   ): void {
@@ -105,19 +111,21 @@ export class AssistantService {
         ms,
         providerCalls: usage.providerCalls,
         searches: usage.searches,
+        images,
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,
         tenantId,
       },
       'assistant.turn',
     );
-    this.metrics.record(outcome, ms / 1000, proposalKind);
+    this.metrics.record(outcome, ms / 1000, images > 0 ? 'image' : 'text', proposalKind);
   }
 
   async turn(tenantId: string, request: AssistantTurnRequest): Promise<AssistantTurnResponse> {
     const started = performance.now();
+    const images = screenshotsIn(request.transcript, request.message);
     const unavailable = (reason: UnavailableReason, usage: TurnUsage) => {
-      this.end(tenantId, started, 'unavailable', usage, reason);
+      this.end(tenantId, started, 'unavailable', usage, images, reason);
       return new ProblemException(503, 'service_unavailable', 'Assistant unavailable');
     };
     if (this.provider === null) {
@@ -125,7 +133,7 @@ export class AssistantService {
     }
     const context = await this.context(tenantId);
     if (!this.cap.take(tenantId, context.today)) {
-      this.end(tenantId, started, 'capped', NO_USAGE);
+      this.end(tenantId, started, 'capped', NO_USAGE, images);
       throw new ProblemException(429, 'too_many_requests', 'Daily assistant limit reached');
     }
     let result;
@@ -149,6 +157,7 @@ export class AssistantService {
       started,
       outcome.type,
       usage,
+      images,
       undefined,
       outcome.type === 'proposal' ? outcome.proposal.kind : undefined,
     );

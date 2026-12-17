@@ -748,11 +748,13 @@ describe('assistant turns', () => {
           'outputTokens',
           'providerCalls',
           'searches',
+          'images',
           'tenantId',
           ...(outcome === 'unavailable' ? ['reason'] : []),
         ].sort(),
       );
       expect(line.searches, outcome).toBe(0);
+      expect(line.images, outcome).toBe(0);
       if (outcome === 'unavailable') {
         expect(line.reason).toBe('provider_error');
       }
@@ -785,10 +787,13 @@ describe('assistant turns', () => {
     }
     const count = (value: unknown) =>
       typeof value === 'number' ? value : ((value as { count?: number }).count ?? 0);
+    /** The turns counter also carries `input` (FRY-44, SHOT-21); the others only `attribute`. */
     async function totals(name: string, attribute: string): Promise<Record<string, number>> {
       const result: Record<string, number> = {};
       for (const point of await points(name)) {
-        expect(Object.keys(point.attributes), name).toEqual([attribute]);
+        expect(Object.keys(point.attributes).sort(), name).toEqual(
+          name === 'fairy.assistant.turns' ? [attribute, 'input'].sort() : [attribute],
+        );
         const key = String(point.attributes[attribute]);
         result[key] = (result[key] ?? 0) + count(point.value);
       }
