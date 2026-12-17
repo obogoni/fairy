@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { PlaywrightTestConfig } from '@playwright/test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ariaTree } from '../screens/aria.ts';
-import { installedPlaywright, screensBrowser } from '../screens/browser.ts';
+import { installedPlaywright, isStale, screensBrowser } from '../screens/browser.ts';
 
 /** A repo root whose package.json asks for one range while node_modules holds another version. */
 function rootWith(range: string, installed: string): string {
@@ -46,6 +46,19 @@ describe('the screenshot browser', () => {
     expect(screensBrowser('1.65.1').wsEndpoint).toBe(
       `ws://127.0.0.1:${String(screensBrowser('1.65.1').port)}/`,
     );
+  });
+
+  it('runs in pt-BR, so a time field reads 15:00 and not 03:00 PM', () => {
+    expect(screensBrowser('1.65.1').env).toEqual(['LANG=pt_BR.UTF-8', 'LANGUAGE=pt_BR:pt']);
+  });
+
+  it('replaces a container started without that environment, and reuses one with it', () => {
+    const browser = screensBrowser('1.65.1');
+    const image = ['PATH=/usr/bin', 'LC_ALL=C.UTF-8'];
+    expect(isStale(browser, image)).toBe(true);
+    expect(isStale(browser, [...image, 'LANG=pt_BR.UTF-8'])).toBe(true);
+    expect(isStale(browser, [...image, 'LANG=pt_BR.UTF-8', 'LANGUAGE=pt_BR:pt'])).toBe(false);
+    expect(isStale(browser, [...image, 'LANG=en_US.UTF-8', 'LANGUAGE=en_US'])).toBe(true);
   });
 
   it('refuses a version that is not a release', () => {

@@ -9,6 +9,8 @@ export interface ScreensBrowser {
   container: string;
   port: number;
   wsEndpoint: string;
+  /** The container's environment: Chromium on Linux draws time fields in its language. */
+  env: string[];
 }
 
 /**
@@ -39,5 +41,16 @@ export function screensBrowser(version: string): ScreensBrowser {
     container: `fairy-screens-${version}`,
     port,
     wsEndpoint: `ws://127.0.0.1:${String(port)}/`,
+    // In pt-BR, as the dentist's browser is: a time field reads 15:00, not 03:00 PM (FRY-77).
+    // A page's `locale` and Chromium's `--lang` do not reach it; only the process's environment does.
+    env: ['LANG=pt_BR.UTF-8', 'LANGUAGE=pt_BR:pt'],
   };
+}
+
+/**
+ * A container of the right version started without the browser's environment pictures another
+ * language, so it is replaced rather than reused. `running` is the container's `Config.Env`.
+ */
+export function isStale(browser: ScreensBrowser, running: string[]): boolean {
+  return !browser.env.every((entry) => running.includes(entry));
 }
