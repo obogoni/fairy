@@ -1,0 +1,50 @@
+- banner:
+  - link "Siso, ir para a agenda":
+    - /url: /
+    - text: siso
+  - link "Ajustes":
+    - /url: /ajustes
+- main:
+  - paragraph: Segunda, 30 de novembro
+  - heading "Hoje" [level=1]
+  - link "Cancelados (1)":
+    - /url: /cancelados?dia=2026-11-30
+  - navigation "Visão":
+    - link "Hoje":
+      - /url: /
+    - link "Semana":
+      - /url: /semana
+    - link "Mês":
+      - /url: /mes
+  - article:
+    - text: Agora 10:00 – 11:00
+    - link "Carlos Lima":
+      - /url: /consulta/<id>?dia=2026-11-30
+    - paragraph: Clínica Bela Vista
+    - link "Ligar":
+      - /url: tel:+5511900000001
+    - link "WhatsApp":
+      - /url: https://wa.me/5511900000001
+  - paragraph: Depois
+  - list "Depois":
+    - listitem:
+      - text: 14:00
+      - link "Marcos Pereira":
+        - /url: /consulta/<id>?dia=2026-11-30
+      - text: Consultório Jardins
+      - link "Ligar para Marcos Pereira":
+        - /url: tel:+5511900000003
+      - link "Abrir WhatsApp de Marcos Pereira":
+        - /url: https://wa.me/5511900000003
+    - listitem:
+      - text: 15:30
+      - link "Beatriz Alves":
+        - /url: /consulta/<id>?dia=2026-11-30
+      - text: Consultório Jardins · sem telefone
+  - 'button "Mais cedo: 08:30 Ana Souza Ver"'
+- button "Peça ao assistente Escreva ou cole do WhatsApp"
+- link "Agendar":
+  - /url: /agendar
+- alert:
+  - paragraph: Esta consulta já tinha mudado. Confira como ela está agora.
+- paragraph

@@ -119,6 +119,42 @@ test('Cancelada', async ({ page }) => {
   await shoot(page, 'cancelada');
 });
 
+/** Cancels Juliana Rocha from her screen, then answers the undo's PATCH with `status`. */
+async function undoAnswered(page: Page, status: number): Promise<void> {
+  const { ids } = await monday(page);
+  const id = ids['Juliana Rocha'] ?? '';
+  await open(page, `/consulta/${id}?dia=${MONDAY}`);
+  await consulta(page).getByRole('button', { name: 'Cancelar consulta' }).click();
+  await expect(cancelledMessage(page)).toBeVisible();
+  await page.route(`**/appointments/${id}`, async (route) => {
+    await route.fulfill({
+      status,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ type: 'error', title: 'Error', status }),
+    });
+  });
+  await cancelledMessage(page).getByRole('button', { name: 'Desfazer' }).click();
+}
+
+// The toast's two other messages (FRY-71 criterion 4), so its conversion is proven on all three.
+test('Desfazer não confirmado', async ({ page }) => {
+  await undoAnswered(page, 500);
+  await expect(
+    page.getByRole('alert').getByRole('button', { name: 'Tentar de novo' }),
+  ).toBeVisible();
+
+  await shoot(page, 'desfazer-nao-confirmado');
+});
+
+test('Desfazer recusado', async ({ page }) => {
+  await undoAnswered(page, 404);
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Esta consulta já tinha mudado.' }),
+  ).toBeVisible();
+
+  await shoot(page, 'desfazer-recusado');
+});
+
 test('Cancelados', async ({ page }) => {
   const { ids } = await monday(page);
   await setStatus(page, ids['Juliana Rocha'] ?? '', 'cancelled');
