@@ -52,12 +52,19 @@ function weekNav(monday: string, today: string): PeriodNav {
 /** The desktop before the settings and workplaces are read, or when they could not be. */
 export function DesktopWaiting({ target, base }: { target: Target; base: Base }) {
   const { now } = base;
-  const month = target.view === 'mes' || target.view === 'dia';
+  const location = useLocation();
+  // An appointment opened from the month waits under the month's header, as it will show.
+  const backDay = target.view === 'consulta' ? monthBackDay(location.state) : undefined;
+  const month = target.view === 'mes' || target.view === 'dia' || backDay !== undefined;
   let period;
   if (now !== undefined) {
-    period = month
-      ? monthNav(chosenOnDesktop(target, now.day).month, now.day)
-      : weekNav(mondayOf(target, now.day), now.day);
+    if (backDay !== undefined) {
+      period = monthNav(monthOfDay(backDay), now.day);
+    } else if (target.view === 'mes' || target.view === 'dia') {
+      period = monthNav(chosenOnDesktop(target, now.day).month, now.day);
+    } else {
+      period = weekNav(mondayOf(target, now.day), now.day);
+    }
   }
   return (
     <div className="page">

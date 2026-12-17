@@ -1,5 +1,6 @@
 import type { Appointment } from '../../../shared/appointment.js';
 import { addDays, parseDay, weekday } from '../../../shared/local-date.js';
+import type { PeriodNav } from '../../common/topbar.js';
 import { MONTHS, WEEKDAYS, WEEKDAYS_SHORT, weekdayDay } from '../../common/format.js';
 import { backLink, NEXT_WITHIN_DAYS, nextAfter, type Now, type Status, statusOf } from './rules.js';
 
@@ -138,10 +139,7 @@ export function chosenOnDesktop(
 }
 
 /** The desktop header over the month: "Dezembro 2026", its arrows, and "Hoje" off this month. */
-export function monthNav(
-  month: string,
-  today: string,
-): { label: string; previous: string; next: string; current: boolean } {
+export function monthNav(month: string, today: string): PeriodNav {
   const title = monthTitle(month);
   return {
     label: `${title.name} ${title.year}`,

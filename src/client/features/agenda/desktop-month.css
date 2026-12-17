@@ -81,13 +81,21 @@
   justify-content: space-between;
   font-family: Nunito, sans-serif;
   text-align: left;
+  text-decoration: none;
   color: var(--indigo);
-  cursor: pointer;
+}
+
+.dmonth__day:hover {
+  color: var(--indigo);
 }
 
 .dmonth__day--free {
   background: transparent;
   border: 1.5px dashed var(--border);
+  color: var(--muted);
+}
+
+.dmonth__day--free:hover {
   color: var(--muted);
 }
 
@@ -104,6 +112,10 @@
 .dmonth__day--full {
   background: var(--link);
   border-color: var(--link);
+  color: #ffffff;
+}
+
+.dmonth__day--full:hover {
   color: #ffffff;
 }
 

@@ -83,7 +83,8 @@ function backdropOf(origin: string): Target {
  * The layout of Nova consulta and Editar consulta: on the desktop the agenda sits behind the
  * dialog, inert and hidden from assistive technology (captures 27 and 28). It is a route of its
  * own, so the form's state never reaches it: typing in the form does not draw the agenda again.
- * Behind Nova consulta, the week it was opened from; behind Editar consulta, the week of `dia`.
+ * Behind Nova consulta, the week or the month (with its chosen day) it was opened from; behind
+ * Editar consulta, the week of `dia`.
  * The agenda is drawn only while the form is on screen: a form still loading, or failing to,
  * shows its own screen alone, in view.
  */

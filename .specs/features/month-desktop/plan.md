@@ -1,7 +1,7 @@
 # Month view of the agenda on desktop
 
 **Approved**: 2026-12-17 - user: "Plan approved."
-**Settled mid-build:** none
+**Settled mid-build:** the PR #71 judge's F1-F5, including F2 (the desktop month's days are links marked `aria-current`, where capture 04's source draws toggle buttons with `aria-pressed`): "Fix them all and resolve the comments."
 **Review:** sent at 9cedacd
 **Fix pass:** done - the legend under the desktop month takes the source's 16 px between items and before the help line (review: legend spacing, captures 04 and 05); the plan's `FreeDay` row now says it is unchanged
 **Break the plan:** not owed - no third-party write and no `Landing` door: the server is unchanged and nothing is persisted

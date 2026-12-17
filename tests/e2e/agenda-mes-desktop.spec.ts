@@ -13,7 +13,7 @@ const tabs = (page: Page) => header(page).getByRole('navigation', { name: 'Visã
 const label = (page: Page) => header(page).getByRole('heading', { level: 1 });
 const hoje = (page: Page) => header(page).getByRole('link', { name: 'Hoje', exact: true });
 const grid = (page: Page) => page.getByRole('region', { name: 'Dias do mês' });
-const cell = (page: Page, name: string) => grid(page).getByRole('button', { name, exact: true });
+const cell = (page: Page, name: string) => grid(page).getByRole('link', { name, exact: true });
 const cells = (page: Page) => grid(page).locator('.dmonth__days > *');
 const chosen = (page: Page) => page.getByRole('complementary', { name: 'Dia escolhido' });
 
@@ -176,7 +176,7 @@ test('the arrows step a month and "Hoje" shows only off the current month (crite
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/mes$/);
   await expect(label(page)).toHaveText('Dezembro 2026');
-  await expect(cell(page, 'Seg 14, livre, hoje')).toHaveAttribute('aria-pressed', 'true');
+  await expect(cell(page, 'Seg 14, livre, hoje')).toHaveAttribute('aria-current', 'true');
   await expect(hoje(page)).toHaveCount(0);
   await expect(label(page)).toBeFocused();
 });
@@ -187,7 +187,7 @@ test('a day is always chosen: the address, else today or the 1st (criterion 7)',
   desktopOnly();
   await pinClock(page, TODAY, '10:00');
   await dentist(page, ['Clínica Bela Vista']);
-  const pressed = grid(page).locator('[aria-pressed="true"]');
+  const pressed = grid(page).locator('[aria-current="true"]');
 
   await open(page, '/mes');
   await expect(pressed).toHaveAttribute('aria-label', 'Seg 14, livre, hoje');
@@ -343,7 +343,7 @@ test('a row opens the appointment over the month, and closing it keeps the day c
     localStart: '11:00',
   });
   const behind = page.locator('.page');
-  const pressed = grid(page).locator('[aria-pressed="true"]');
+  const pressed = grid(page).locator('[aria-current="true"]');
 
   await open(page, '/mes/dia?dia=2026-12-18');
   await rows(page).first().click();
@@ -370,6 +370,21 @@ test('a row opens the appointment over the month, and closing it keeps the day c
   await expect(panel(page)).toHaveCount(0);
   await expect(page).toHaveURL(/\/mes\/dia\?dia=2026-12-18$/);
   await expect(pressed).toHaveAttribute('aria-label', 'Sex 18, 1 consulta');
+
+  // Reloaded, it waits under the month's header, not the week's (judge F3).
+  await rows(page).first().click();
+  const release = await hold(page, '**/settings');
+  await page.reload();
+  await expect(loader(page)).toBeVisible();
+  await expect(tabs(page).getByRole('link', { name: 'Mês' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await release();
+  await expect(panel(page).getByRole('heading', { level: 1 })).toHaveText('Renata Costa');
+  await page.unrouteAll();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/mes\/dia\?dia=2026-12-18$/);
 
   // By its address alone, the week stays behind it.
   await rows(page).first().click();
@@ -407,13 +422,13 @@ test('a free day shows "Dia livre", and "Agendar consulta" books on it over the 
   // The month is behind the form, with that day chosen.
   const behind = page.locator('.booking__backdrop');
   await expect(behind.locator('.topbar__label')).toHaveText('Dezembro 2026');
-  await expect(behind.locator('[aria-pressed="true"]')).toHaveAttribute(
+  await expect(behind.locator('[aria-current="true"]')).toHaveAttribute(
     'aria-label',
     'Qua 23, livre',
   );
   await page.getByRole('button', { name: 'Fechar' }).click();
   await expect(page).toHaveURL(/\/mes\/dia\?dia=2026-12-23$/);
-  await expect(grid(page).locator('[aria-pressed="true"]')).toHaveAttribute(
+  await expect(grid(page).locator('[aria-current="true"]')).toHaveAttribute(
     'aria-label',
     'Qua 23, livre',
   );
@@ -450,7 +465,7 @@ test('"+ Agendar" on the month starts on today and comes back to the month (crit
   await expect(page.locator('.booking__backdrop .topbar__label')).toHaveText('Janeiro 2027');
   await page.getByRole('button', { name: 'Fechar' }).click();
   await expect(page).toHaveURL(/\/mes\/dia\?dia=2027-01-06$/);
-  await expect(grid(page).locator('[aria-pressed="true"]')).toHaveAttribute(
+  await expect(grid(page).locator('[aria-current="true"]')).toHaveAttribute(
     'aria-label',
     'Qua 6, livre',
   );

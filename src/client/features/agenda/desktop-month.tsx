@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import './month.css';
 import './desktop-month.css';
 import { appointmentPath } from '../../common/paths.js';
@@ -16,21 +16,12 @@ import {
   monthWeeks,
   type MonthWeek,
 } from './month.js';
+import { MonthLegend, WEEKDAY_HEADS } from './month-view.js';
 import { AgendaWaiting, Consulta, FaltouTag, type Workplaces } from './parts.js';
 import { type Ready, useMonthRows } from './use-agenda.js';
 
-const WEEKDAY_HEADS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-
-const LEGEND = [
-  { shade: 'free', text: 'Livre' },
-  { shade: 'light', text: '1–2' },
-  { shade: 'busy', text: '3–4' },
-  { shade: 'full', text: '5 ou mais' },
-] as const;
-
-/** The month's grid on the desktop (month-screens 04): a click chooses a day, by its address. */
+/** The month's grid on the desktop (month-screens 04): each day links to itself, chosen. */
 function Grid({ weeks, chosen }: { weeks: MonthWeek[]; chosen: string }) {
-  const navigate = useNavigate();
   return (
     <section className="dmonth__grid" aria-label="Dias do mês">
       <div className="dmonth__heads" aria-hidden="true">
@@ -51,19 +42,16 @@ function Grid({ weeks, chosen }: { weeks: MonthWeek[]; chosen: string }) {
             mark = ' dmonth__day--today';
           }
           return (
-            <button
+            <Link
               key={cell.day}
-              type="button"
               className={`dmonth__day dmonth__day--${cell.shade}${mark}`}
+              to={monthDayPath(cell.day)}
               aria-label={cell.label}
-              aria-pressed={isChosen}
-              onClick={() => {
-                void navigate(monthDayPath(cell.day));
-              }}
+              aria-current={isChosen ? 'true' : undefined}
             >
               <span className="dmonth__date">{cell.date}</span>
               <span className="dmonth__count">{countLabel(cell.count)}</span>
-            </button>
+            </Link>
           );
         })}
       </div>
@@ -168,17 +156,7 @@ export function DesktopMonth({
         <main className="dmonth__month">
           <Grid weeks={monthWeeks(rows.data, chosen.month, now.day)} chosen={chosen.day} />
           <div className="dmonth__foot">
-            <ul className="legend" aria-label="Legenda">
-              {LEGEND.map((item) => (
-                <li key={item.shade} className="legend__item">
-                  <span
-                    className={`legend__swatch legend__swatch--${item.shade}`}
-                    aria-hidden="true"
-                  />
-                  {item.text}
-                </li>
-              ))}
-            </ul>
+            <MonthLegend />
             <p className="dmonth__help">Clique num dia para ver as consultas ao lado.</p>
           </div>
         </main>

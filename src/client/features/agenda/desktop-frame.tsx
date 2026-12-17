@@ -49,8 +49,8 @@ export function DesktopFrame({
 }
 
 /**
- * An appointment or Cancelados as a side panel over the dimmed page, the week still in view
- * (captures 26 and 34).
+ * An appointment or Cancelados as a side panel over the dimmed page, the week or the month still
+ * in view (captures 26 and 34; FRY-69 Q3).
  */
 export function Panel({
   label,

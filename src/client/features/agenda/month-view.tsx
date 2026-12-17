@@ -25,7 +25,8 @@ import { AgendaWaiting, FaltouTag, FreeDay, NextLineOf, type Workplaces } from '
 import { Shell } from './phone-shell.js';
 import { type Base, type Ready, type Target, useDayAheadRows, useMonthRows } from './use-agenda.js';
 
-const WEEKDAY_HEADS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+/** The grid's weekday heads, Monday first: the phone's and the desktop's month. */
+export const WEEKDAY_HEADS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
 const LEGEND = [
   { shade: 'free', text: 'Livre' },
@@ -33,6 +34,20 @@ const LEGEND = [
   { shade: 'busy', text: '3–4' },
   { shade: 'full', text: '5 ou mais' },
 ] as const;
+
+/** What each shade means (`shadeOf`), under the phone's and the desktop's month. */
+export function MonthLegend() {
+  return (
+    <ul className="legend" aria-label="Legenda">
+      {LEGEND.map((item) => (
+        <li key={item.shade} className="legend__item">
+          <span className={`legend__swatch legend__swatch--${item.shade}`} aria-hidden="true" />
+          {item.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** "Mês anterior" and "Próximo mês". */
 function MonthSteps({ month }: { month: string }) {
@@ -124,14 +139,7 @@ export function Mes({ ready, de }: { ready: Ready; de: string | null }) {
   return (
     <MonthShell month={month}>
       <Grid weeks={monthWeeks(rows.data, month, now.day)} />
-      <ul className="legend" aria-label="Legenda">
-        {LEGEND.map((item) => (
-          <li key={item.shade} className="legend__item">
-            <span className={`legend__swatch legend__swatch--${item.shade}`} aria-hidden="true" />
-            {item.text}
-          </li>
-        ))}
-      </ul>
+      <MonthLegend />
       <p className="month__help">
         Quanto mais escuro, mais cheio o dia. Toque num dia para abrir a agenda dele.
       </p>
