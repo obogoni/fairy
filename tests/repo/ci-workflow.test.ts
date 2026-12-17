@@ -205,3 +205,18 @@ it('tests-and-ci names the gates a docs-only pull request runs', () => {
   expect(section).toMatch(/runs gates 1 to 4 and the unit tests/);
   expect(section).toMatch(/skips the integration tests, gate 6, gate 7 and gate 8/);
 });
+
+it('gate 8 pulls the screenshot browser of the installed version and keeps the diffs of a failure', () => {
+  const job = workflow.jobs[jobRunning('playwright test')];
+  const steps = job?.steps ?? [];
+  const pull = steps.findIndex((s) => s.run?.includes('docker pull'));
+  const gate = steps.findIndex((s) => s.run?.includes('playwright test'));
+  expect(steps[pull]?.run).toContain(
+    `mcr.microsoft.com/playwright:v$(node -p "require('@playwright/test/package.json').version")-noble`,
+  );
+  expect(pull).toBeGreaterThan(-1);
+  expect(pull).toBeLessThan(gate);
+  const upload = steps.slice(gate + 1).find((s) => s.uses?.startsWith('actions/upload-artifact'));
+  expect(upload?.if).toBe('failure()');
+  expect(upload?.with?.path).toBe('test-results/');
+});

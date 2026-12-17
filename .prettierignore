@@ -11,3 +11,6 @@ dist/
 coverage/
 test-results/
 playwright-report/
+
+# Screenshot baselines are written by Playwright, byte for byte (ADR 0024)
+tests/screens/__screens__/
