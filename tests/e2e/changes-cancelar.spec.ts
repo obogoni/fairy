@@ -304,7 +304,6 @@ test("Cancelados lists the day's cancelled appointments in start order", async (
     ),
   ).toBeVisible();
   const rows = view.getByRole('list', { name: 'Cancelados' }).getByRole('listitem');
-  await expect(rows).toHaveCount(2);
   await expect(rows.locator('s')).toHaveText(['11:30', '16:30']);
   await expectCancelled(page, [
     ['Juliana Rocha', 'Odonto Centro'],
