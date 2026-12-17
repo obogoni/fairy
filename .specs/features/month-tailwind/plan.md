@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-17 - user: "pre-approved in /goal"
 **Settled mid-build:** none
-**Review:** <written when the review is sent>
+**Review:** sent at 67ec3d7
 **Fix pass:** <written when the fix pass is made>
 **Break the plan:** round 1 - critical: 1, high: 1 - C1 the ticket's 11 e2e locators are exactly the 10 `dmonth__` ones and `.month__empty`, and the plan converted none: all 11 now find their elements by role and text (S3, criteria 14-18), and `month__empty` leaves the code and `TEST_HOOKS`. H1 `desktop-month.css` respaces the shared legend (`.dmonth__foot .legend`), which a utility on the legend would now beat: `MonthLegend` takes a desktop variant and that one rule leaves `desktop-month.css` (criteria 6, 10)
 
