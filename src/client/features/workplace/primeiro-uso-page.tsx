@@ -41,7 +41,7 @@ export function PrimeiroUsoPage() {
   }
 
   return (
-    <form className="screen screen--split primeiro-uso" onSubmit={submit} noValidate>
+    <form className="screen screen--split" onSubmit={submit} noValidate>
       <div className="primeiro-uso__body">
         <ToothMark size={48} />
         <h1 className="title">Onde você atende?</h1>

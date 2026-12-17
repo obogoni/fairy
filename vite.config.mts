@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { devPorts } from './scripts/worktree-env.ts';
@@ -9,7 +10,7 @@ export default defineConfig(({ mode }) => {
   const api = `http://localhost:${String(ports.port)}`;
   return {
     root: 'src/client',
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
     build: {
       outDir: '../../dist/client',
       emptyOutDir: true,

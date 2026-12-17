@@ -1,0 +1,182 @@
+import betterTailwind from 'eslint-plugin-better-tailwindcss';
+import { ESLint, type Linter } from 'eslint';
+import tseslint from 'typescript-eslint';
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  ARBITRARY,
+  LEADING,
+  LEGACY_VARIANT,
+  legacyClasses,
+  MODIFIER,
+  TEST_HOOKS,
+} from '../../siso-lint.mjs';
+
+// Tailwind classes in the client hold only Siso's values (styling plan, criteria 9-14, AD-046).
+// The rules and settings come from eslint.config.mjs as it resolves for a client file, so
+// switching one off there fails here. Type-aware rules are left out: the sample is no real file.
+
+const SAMPLE = 'src/client/features/sample/sample.tsx';
+let eslint: ESLint;
+
+beforeAll(async () => {
+  const resolved = (await new ESLint().calculateConfigForFile(SAMPLE)) as {
+    rules?: Record<string, Linter.RuleEntry>;
+    settings?: Record<string, unknown>;
+  };
+  const rules = Object.fromEntries(
+    Object.entries(resolved.rules ?? {}).filter(([name]) => name.startsWith('better-tailwindcss/')),
+  );
+  eslint = new ESLint({
+    overrideConfigFile: true,
+    overrideConfig: {
+      files: ['**/*.tsx'],
+      plugins: { 'better-tailwindcss': betterTailwind },
+      languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },
+      settings: resolved.settings ?? {},
+      rules,
+    },
+  });
+}, 60_000);
+
+/** What lint says about `code`, as `rule: message` lines. */
+async function findings(code: string): Promise<string[]> {
+  const [result] = await eslint.lintText(code, { filePath: SAMPLE });
+  return (result?.messages ?? []).map((message) => `${message.ruleId ?? ''}: ${message.message}`);
+}
+
+const inClassName = (classes: string) => `export const A = () => <p className="${classes}" />;\n`;
+
+describe('a value outside Siso fails at its class (criterion 9)', () => {
+  it.each(['bg-red-500', 'text-19', 'rounded-lg', 'shadow-md', 'font-sans', 'lg:p-4'])(
+    '%s',
+    async (name) => {
+      expect(await findings(inClassName(name))).toEqual([
+        `better-tailwindcss/no-unknown-classes: Unknown class detected: ${name}`,
+      ]);
+    },
+  );
+
+  it.each(['leading-7', 'md:leading-6'])(
+    '%s, a line height the theme does not name',
+    async (name) => {
+      expect(await findings(inClassName(name))).toEqual([
+        `better-tailwindcss/no-restricted-classes: ${LEADING}`,
+      ]);
+    },
+  );
+
+  it.each(['bg-indigo/37', 'text-white/80', 'text-15/7'])('%s, a modifier', async (name) => {
+    expect(await findings(inClassName(name))).toEqual([
+      `better-tailwindcss/no-restricted-classes: ${MODIFIER}`,
+    ]);
+  });
+
+  it('passes for Siso values and fractions', async () => {
+    const classes = [
+      'text-15',
+      'leading-135',
+      'rounded-22',
+      'bg-sun',
+      'text-indigo',
+      'shadow-toast',
+      'font-body',
+      'font-bold',
+      'md:p-4',
+      'p-4.5',
+      'left-1/2',
+      'md:-translate-x-1/2',
+      'w-1/3',
+    ];
+    expect(await findings(inClassName(classes.join(' ')))).toEqual([]);
+  });
+});
+
+describe('an arbitrary value fails (criterion 10)', () => {
+  it.each([
+    'bg-[#123456]',
+    'p-[13px]',
+    'md:text-[15px]',
+    '[color:#d33]',
+    'bg-(--x)',
+    'min-[900px]:p-4',
+    '[&>p]:p-4',
+    'bg-indigo!',
+    '!bg-indigo',
+  ])('%s', async (name) => {
+    expect(await findings(inClassName(name))).toContain(
+      `better-tailwindcss/no-restricted-classes: ${ARBITRARY}`,
+    );
+  });
+});
+
+describe('a class that exists nowhere fails (criterion 11)', () => {
+  it('fails for a typo of a legacy class, and for a legacy name inside a Tailwind class', async () => {
+    expect(await findings(inClassName('toast__txet text-error'))).toEqual([
+      'better-tailwindcss/no-unknown-classes: Unknown class detected: toast__txet',
+      'better-tailwindcss/no-unknown-classes: Unknown class detected: text-error',
+    ]);
+  });
+
+  it('passes for a class a remaining stylesheet defines, and for a test hook', async () => {
+    expect(await findings(inClassName('agenda__head error month__empty'))).toEqual([]);
+  });
+
+  it.each(['md:agenda__head', 'max-md:error', 'hover:month__empty'])(
+    '%s, a legacy class under a variant, which nothing styles (review F1)',
+    async (name) => {
+      expect(await findings(inClassName(name))).toEqual([
+        `better-tailwindcss/no-restricted-classes: ${LEGACY_VARIANT}`,
+      ]);
+    },
+  );
+
+  it('fails for the toast classes, whose stylesheet is gone', async () => {
+    expect(await findings(inClassName('toast'))).toEqual([
+      'better-tailwindcss/no-unknown-classes: Unknown class detected: toast',
+    ]);
+  });
+
+  it('reads a class kept in a variable ending in Class, and in cx()', async () => {
+    const code = [
+      "export const rowClass = 'rounded-lg';",
+      "export const dayClass = { busy: 'bg-red-500' };",
+      "export const waitingClass = { desk: { column: 'shadow-md' } };",
+      'declare function cx(...names: string[]): string;',
+      "export const A = () => <p className={cx('text-19')} />;",
+    ].join('\n');
+    expect(await findings(code)).toEqual([
+      'better-tailwindcss/no-unknown-classes: Unknown class detected: rounded-lg',
+      'better-tailwindcss/no-unknown-classes: Unknown class detected: bg-red-500',
+      'better-tailwindcss/no-unknown-classes: Unknown class detected: shadow-md',
+      'better-tailwindcss/no-unknown-classes: Unknown class detected: text-19',
+    ]);
+  });
+});
+
+describe('a class name built from pieces fails (criterion 12)', () => {
+  it.each([
+    'export const A = ({ r }: { r: string }) => <p className={`rounded-${r}`} />;',
+    'export const A = ({ s }: { s: string }) => <p className={`month__day--${s}`} />;',
+  ])('%s', async (code) => {
+    expect(await findings(code)).toContain(
+      'better-tailwindcss/no-concatenated-classes: Concatenated classes may be purged by Tailwind CSS. Avoid dynamic class construction.',
+    );
+  });
+});
+
+describe('the legacy allow-list', () => {
+  it('holds whole class names from selectors, never words from comments or values', () => {
+    const names = legacyClasses();
+    expect(names).toContain('agenda__head');
+    expect(names).toContain('error');
+    for (const word of ['md', 'css', 'tsx', 'toast', 'booking', 'primeiro-uso']) {
+      expect(names).not.toContain(word);
+    }
+  });
+
+  it('names only test hooks no stylesheet defines', () => {
+    for (const hook of TEST_HOOKS) {
+      expect(legacyClasses()).not.toContain(hook);
+    }
+  });
+});

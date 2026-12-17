@@ -35,13 +35,29 @@ const LEGEND = [
   { shade: 'full', text: '5 ou mais' },
 ] as const;
 
+/** A legend swatch, by its shade: whole class names, so lint finds each (AD-046). */
+const swatchClass = {
+  free: 'legend__swatch legend__swatch--free',
+  light: 'legend__swatch legend__swatch--light',
+  busy: 'legend__swatch legend__swatch--busy',
+  full: 'legend__swatch legend__swatch--full',
+} as const;
+
+/** A day of the phone's month, by its shade: whole class names, so lint finds each (AD-046). */
+const dayClass = {
+  free: 'month__day month__day--free',
+  light: 'month__day month__day--light',
+  busy: 'month__day month__day--busy',
+  full: 'month__day month__day--full',
+} as const;
+
 /** What each shade means (`shadeOf`), under the phone's and the desktop's month. */
 export function MonthLegend() {
   return (
     <ul className="legend" aria-label="Legenda">
       {LEGEND.map((item) => (
         <li key={item.shade} className="legend__item">
-          <span className={`legend__swatch legend__swatch--${item.shade}`} aria-hidden="true" />
+          <span className={swatchClass[item.shade]} aria-hidden="true" />
           {item.text}
         </li>
       ))}
@@ -108,7 +124,9 @@ function Grid({ weeks }: { weeks: MonthWeek[] }) {
           ) : (
             <Link
               key={cell.day}
-              className={`month__day month__day--${cell.shade}${cell.isToday ? ' month__day--today' : ''}`}
+              className={
+                cell.isToday ? `${dayClass[cell.shade]} month__day--today` : dayClass[cell.shade]
+              }
               to={monthDayPath(cell.day)}
               aria-label={cell.label}
             >

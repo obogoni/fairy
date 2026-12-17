@@ -195,15 +195,16 @@ export function FormShell({
   }
 
   const covered = sheet === null && cover !== undefined;
-  let layer = 'booking__layer';
-  if (sheet !== null) {
-    layer = 'booking__layer booking__layer--sheet';
-  } else if (covered) {
-    layer = 'booking__layer booking__layer--cover';
-  }
+  // One declaration, so lint reads every class it can hold (AD-046).
+  const layerClass =
+    sheet !== null
+      ? 'booking__layer booking__layer--sheet'
+      : covered
+        ? 'booking__layer booking__layer--cover'
+        : 'booking__layer';
 
   return (
-    <div className={layer}>
+    <div className={layerClass}>
       {sheet === null ? (
         <form
           className="booking__form"
