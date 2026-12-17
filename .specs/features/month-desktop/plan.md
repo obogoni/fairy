@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-17 - user: "Plan approved."
 **Settled mid-build:** none
-**Review:** <written when the review is sent>
-**Fix pass:** <written when the fix pass is made>
+**Review:** sent at 9cedacd
+**Fix pass:** done - the legend under the desktop month takes the source's 16 px between items and before the help line (review: legend spacing, captures 04 and 05); the plan's `FreeDay` row now says it is unchanged
 **Break the plan:** not owed - no third-party write and no `Landing` door: the server is unchanged and nothing is persisted
 
 ## Problem
@@ -81,7 +81,7 @@ sequenceDiagram
 | shared code | `mondayOf` (`desktop.tsx`) - the month and day targets no longer fall to the week of today - callers: `DesktopWaiting`, `DesktopPage`: criterion 9 |
 | shared code | `DesktopPage` panel (`desktop.tsx`) - the appointment panel opened from the month's left column draws over the month and closes to it - callers: the `/consulta/<id>` route: criterion 13; opened from the week or by its address alone it keeps today's week backdrop and close |
 | shared code | `backdropOf` (`agenda-page.tsx`) - behind Nova consulta opened from the month, the month with that day chosen - callers: `AgendaBehind` (`/agendar`): criterion 14; from Hoje or the week, unchanged |
-| shared code | `FreeDay` (`parts.tsx`) - the desktop month's free day reads "Nenhuma consulta, em nenhum local." in capture 05's smaller card - callers: `phone.tsx` `Hoje`, `desktop.tsx` today column, `month-view.tsx` phone day: all keep their text and look (criterion 17) |
+| shared code | `FreeDay` (`parts.tsx`) - unchanged: the desktop month's free day is its own `ChosenFree` in `desktop-month.tsx`, capture 05's smaller card reading "Nenhuma consulta, em nenhum local." - callers of `FreeDay` (`phone.tsx` `Hoje`, `desktop.tsx` today column, `month-view.tsx` phone day) keep their text and look (criterion 17) |
 
 ```mermaid
 erDiagram

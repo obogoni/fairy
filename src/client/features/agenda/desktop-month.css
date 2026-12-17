@@ -140,12 +140,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   padding: 6px 4px 0;
 }
 
+/* The source's 16 px between items, where the phone's legend has 10 px (month-screens 04). */
 .dmonth__foot .legend {
   padding: 0;
+  gap: 16px;
 }
 
 .dmonth__help {
