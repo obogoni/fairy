@@ -1,10 +1,11 @@
 import {
+  type AppointmentChoice,
   type AssistantField,
   type AssistantTurnResponse,
   assistantTurnResponseSchema,
   TEXT_MAX,
 } from '../../shared/assistant.js';
-import { editDay, nearDay } from './format.js';
+import { bookingDay, editDay, nearDay } from './format.js';
 import { type Workplace, workplaceColor } from '../../shared/workplace.js';
 
 /** Whether "Enviar" may send `text`: 1 to 4,000 characters after trimming, as the turn takes. */
@@ -19,6 +20,7 @@ const QUESTIONS: Record<AssistantField, string> = {
   localDate: 'Em qual dia?',
   localStart: 'Em qual horário?',
   durationMinutes: 'Quanto tempo de consulta?',
+  appointmentId: 'Qual consulta?',
 };
 
 /** A question about one field, in fixed words (AC 10). */
@@ -56,6 +58,23 @@ export function choiceLabel(
     default:
       return { text: value };
   }
+}
+
+const COUNT_WORDS = ['', 'uma', 'duas', 'três', 'quatro', 'cinco', 'seis'];
+
+/** "Encontrei duas com esse nome.": the matches the cards show, counted in words (MC-23). */
+export function countLine(count: number): string {
+  return `Encontrei ${COUNT_WORDS[count] ?? String(count)} com esse nome.`;
+}
+
+/** "Quinta, 3 dez · 11:30": a card's day and start (capture 10). */
+export function cardLine(appointment: AppointmentChoice): string {
+  return `${bookingDay(appointment.localDate)} · ${appointment.localStart}`;
+}
+
+/** "Juliana Rocha · Qui, 3 dez · 11:30": a tapped card, on the dentist's side (MC-24). */
+export function tappedLabel(appointment: AppointmentChoice): string {
+  return `${appointment.patientName} · ${editDay(appointment.localDate)} · ${appointment.localStart}`;
 }
 
 /** What a turn's answer leads to on screen (AC 32, 34, 35). */

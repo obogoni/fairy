@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 57,
+  "next_id": 59,
   "lessons": [
     {
       "id": "L-001",
@@ -1012,6 +1012,42 @@
       ],
       "created": "2026-12-08T20:42:53Z",
       "last_seen": "2026-12-08T20:42:53Z"
+    },
+    {
+      "id": "L-057",
+      "key": "ac_gap::when a new proposal kind reuses the booking checks apply every rule that reads the dentist s own words ad 028 ad 032 to it too and test that the model s guess is dropped",
+      "text": "When a new proposal kind reuses the booking checks, apply every rule that reads the dentist's own words (AD-028, AD-032) to it too, and test that the model's guess is dropped.",
+      "signal": "ac_gap",
+      "scope": "assistant",
+      "status": "candidate",
+      "features": [
+        "move-and-cancel"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "MC-06, src/server/features/assistant/turn.ts fromTheirWords (assistant)"
+      ],
+      "created": "2026-12-15T19:21:38Z",
+      "last_seen": "2026-12-15T19:21:38Z"
+    },
+    {
+      "id": "L-058",
+      "key": "ac_gap::a form that takes a hand off must open the tab s draft as left when the draft came from the same proposal as nova consulta s startform does test ver conversa then abrir consulta after typing",
+      "text": "A form that takes a hand-off must open the tab's draft as left when the draft came from the same proposal, as Nova consulta's startForm does; test Ver conversa then Abrir consulta after typing.",
+      "signal": "ac_gap",
+      "scope": "client",
+      "status": "candidate",
+      "features": [
+        "move-and-cancel"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "MC-29, src/client/features/appointment/edit-page.tsx (client)"
+      ],
+      "created": "2026-12-15T19:21:38Z",
+      "last_seen": "2026-12-15T19:21:38Z"
     }
   ]
 }

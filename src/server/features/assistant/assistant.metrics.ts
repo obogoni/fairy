@@ -3,6 +3,9 @@ import type { Counter, Histogram, Meter } from '@opentelemetry/api';
 /** How a turn ended, in the `assistant.turn` log line and the metrics' `outcome` attribute. */
 export type TurnOutcome = 'proposal' | 'question' | 'nothing' | 'capped' | 'unavailable';
 
+/** A proposal's kind, the `kind` attribute of the proposals counter. */
+export type ProposalKind = 'book' | 'move' | 'cancel';
+
 /** Turns by outcome, their duration, and proposals by kind. Bounded attributes only. */
 export class AssistantMetrics {
   private readonly turns: Counter;
@@ -22,7 +25,7 @@ export class AssistantMetrics {
     });
   }
 
-  record(outcome: TurnOutcome, seconds: number, proposalKind?: 'book'): void {
+  record(outcome: TurnOutcome, seconds: number, proposalKind?: ProposalKind): void {
     this.turns.add(1, { outcome });
     this.duration.record(seconds, { outcome });
     if (proposalKind !== undefined) {

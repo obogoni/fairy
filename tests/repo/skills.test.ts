@@ -91,7 +91,7 @@ describe('the TLC skills', () => {
   });
 });
 
-// FRY-61 and ADR 0022: tlc-spec-driven replaces tlc-plan and tlc-implement.
+// FRY-61 and ADR 0022 put tlc-spec-driven behind /dev; ADR 0023 replaces it with tlc-spec-lean.
 
 function lockSkills(): Record<string, { agents: string[]; method: string; global: boolean }> {
   const lock = JSON.parse(readFileSync('.agents/.skill-lock.json', 'utf8')) as {
@@ -100,25 +100,25 @@ function lockSkills(): Record<string, { agents: string[]; method: string; global
   return lock.skills;
 }
 
-describe('tlc-spec-driven', () => {
-  it('SKL-01 tlc-spec-driven 5.1.0 is installed', () => {
-    const text = readFileSync(`${SKILLS}/tlc-spec-driven/SKILL.md`, 'utf8');
-    expect(frontmatter(text).get('name')).toBe('tlc-spec-driven');
-    expect(text).toMatch(/^ {2}version: 5\.1\.0$/m);
+describe('tlc-spec-lean', () => {
+  it('SKL-01 tlc-spec-lean 3.4.0 is installed', () => {
+    const text = readFileSync(`${SKILLS}/tlc-spec-lean/SKILL.md`, 'utf8');
+    expect(frontmatter(text).get('name')).toBe('tlc-spec-lean');
+    expect(text).toMatch(/^ {2}version: '3\.4\.0'$/m);
   });
 
-  it('SKL-02 the lock holds tlc-spec-driven as a local copy for Claude Code', () => {
-    expect(lockSkills()['tlc-spec-driven']).toMatchObject({
+  it('SKL-02 the lock holds tlc-spec-lean as a local copy for Claude Code', () => {
+    expect(lockSkills()['tlc-spec-lean']).toMatchObject({
       agents: ['claude-code'],
       method: 'copy',
       global: false,
     });
   });
 
-  it('SKL-05 tlc-plan and tlc-implement are gone from the skills and the lock', () => {
+  it('SKL-05 tlc-plan, tlc-implement and tlc-spec-driven are gone from the skills and the lock', () => {
     const installed = readdirSync(SKILLS);
     const locked = Object.keys(lockSkills());
-    for (const name of ['tlc-plan', 'tlc-implement']) {
+    for (const name of ['tlc-plan', 'tlc-implement', 'tlc-spec-driven']) {
       expect(installed, name).not.toContain(name);
       expect(locked, name).not.toContain(name);
     }
@@ -137,8 +137,8 @@ describe('the /dev and /discover aliases', () => {
     expect(readdirSync(`${SKILLS}/${alias}`)).toEqual(['SKILL.md']);
   }
 
-  it('SKL-06 /dev is a user-only alias for tlc-spec-driven', () => {
-    expectAlias('dev', 'tlc-spec-driven');
+  it('SKL-06 /dev is a user-only alias for tlc-spec-lean', () => {
+    expectAlias('dev', 'tlc-spec-lean');
   });
 
   it('SKL-07 /discover is a user-only alias for tlc-discover', () => {
@@ -314,7 +314,7 @@ describe('the docs name /dev and /discover', () => {
     const adr0016 = readFileSync('docs/adr/0016-tlc-skills-with-a-thin-fairy-layer.md', 'utf8');
     expect(adr0016).toMatch(/^- \*\*Status:\*\* Accepted; amended by \[0022\]/m);
     const script = readFileSync('scripts/check-tlc-skills.sh', 'utf8');
-    for (const name of ['tlc-discover', 'tlc-spec-driven']) {
+    for (const name of ['tlc-discover', 'tlc-spec-lean']) {
       expect(script, name).toContain(`"${name}:(development)/${name}"`);
     }
   });

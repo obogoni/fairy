@@ -87,13 +87,20 @@ export const appointmentStatuses = ['scheduled', 'cancelled', 'missed'] as const
 
 export type AppointmentStatus = (typeof appointmentStatuses)[number];
 
-/** `PATCH /appointments/{id}` that moves or corrects: every field, replaced as a whole. */
-export const changeAppointmentRequestSchema = z.strictObject(fieldsShape);
+/**
+ * `PATCH /appointments/{id}` that moves or corrects: every field, replaced as a whole. `origin`
+ * says the change came from the assistant's proposal; it feeds a counter and is never stored.
+ */
+export const changeAppointmentRequestSchema = z.strictObject({
+  ...fieldsShape,
+  origin: z.optional(bookingOriginSchema),
+});
 
-/** `PATCH /appointments/{id}` that changes the status only. */
+/** `PATCH /appointments/{id}` that changes the status only, with the same `origin`. */
 export const changeStatusRequestSchema = z.strictObject({
   status: z.enum(appointmentStatuses),
   overlapConfirmed: z.boolean(),
+  origin: z.optional(bookingOriginSchema),
 });
 
 /** `PATCH /appointments/{id}`: either every field or a status, never both. */

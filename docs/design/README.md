@@ -5,7 +5,7 @@ Siso's screens, and which drawing of each one is current. Read this before any U
 ## Rules
 
 - **Phone and desktop.** Every screen is drawn for the phone at 390 × 844 and for a desktop browser at 1440 × 900, unless it only exists on one (the Android share screens).
-- **Start from the current drawing.** Several screens were redrawn after the first version. The table below names the one to start from. When a drawing and the built app disagree, the latest feature spec's captures (`.specs/features/<feature>/captures/*.running.png`) show what is built.
+- **Start from the current drawing.** Several screens were redrawn after the first version. The table below names the one to start from. When a drawing and the built app disagree, the running app shows what is built. Features built before [ADR 0023](../adr/0023-tlc-spec-lean-replaces-tlc-spec-driven.md) also kept pictures of it (`.specs/features/<feature>/captures/*.running.png`); later ones keep none, and their `review.md` lists each captured state as `same` or `differs`.
 - **The look** is the Siso design system in Claude Design: [Siso](https://claude.ai/artifact/1YUHMZurfYhYZmyjK19PR3). Colours, type and workplace dots are also listed in [agenda-screens](agenda-screens/README.md#look). UI text is PT-BR.
 - **New screens** start as a `ui` ticket: mock them in Claude Design on the Siso design system, pick a direction, then add a folder here (README, PNG exports, `source/`) and a row to the table below.
 

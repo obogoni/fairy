@@ -6,7 +6,7 @@ import { weekday } from '../../../shared/local-date.js';
  */
 
 /** Lower case and no accents: "Sábado" reads as "sabado". */
-function plain(text: string): string {
+export function plain(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 

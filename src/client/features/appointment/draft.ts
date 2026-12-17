@@ -1,7 +1,12 @@
-import { isProposalMark, type ProposalMark } from '../../common/proposal.js';
+import {
+  isMoveMark,
+  isProposalMark,
+  type MoveMark,
+  type ProposalMark,
+} from '../../common/proposal.js';
 import { readStored, readText, writeStored, writeText } from '../../common/tab-storage.js';
 
-export type { ProposalMark };
+export type { MoveMark, ProposalMark };
 
 /**
  * The booking form kept in this tab's storage (door 4, D4): it survives a reload and the
@@ -70,7 +75,11 @@ export function writeLastWorkplace(workplaceId: string): void {
 export interface EditDraft {
   tenantId: string;
   appointmentId: string;
-  fields: Omit<Draft, 'tenantId' | 'submissionId'>;
+  /** The day the appointment is on now, which its edit screen's address needs. */
+  appointmentDay?: string;
+  fields: Omit<Draft, 'tenantId' | 'submissionId' | 'proposal'>;
+  /** The assistant's move this edit started from; absent for an edit typed in the form. */
+  proposal?: MoveMark;
 }
 
 function isEditDraft(value: unknown): value is EditDraft {
@@ -78,20 +87,10 @@ function isEditDraft(value: unknown): value is EditDraft {
   return (
     typeof draft?.tenantId === 'string' &&
     typeof draft.appointmentId === 'string' &&
+    (draft.appointmentDay === undefined || typeof draft.appointmentDay === 'string') &&
+    (draft.proposal === undefined || isMoveMark(draft.proposal)) &&
     isDraft({ ...draft.fields, tenantId: draft.tenantId, submissionId: '' })
   );
-}
-
-/**
- * The tab's change to `appointmentId` when `tenantId` typed it. Another tenant's is removed; a
- * change to another appointment of the same tenant is left for that appointment's form.
- */
-export function readEditDraft(tenantId: string, appointmentId: string): EditDraft | undefined {
-  const draft = readStored(
-    EDIT_DRAFT_KEY,
-    (value): value is EditDraft => isEditDraft(value) && value.tenantId === tenantId,
-  );
-  return draft?.appointmentId === appointmentId ? draft : undefined;
 }
 
 export function writeEditDraft(draft: EditDraft): void {
@@ -100,4 +99,12 @@ export function writeEditDraft(draft: EditDraft): void {
 
 export function clearEditDraft(): void {
   writeStored(EDIT_DRAFT_KEY, undefined);
+}
+
+/** The tab's edit of any appointment, when `tenantId` typed it; another tenant's is removed. */
+export function readAnyEditDraft(tenantId: string): EditDraft | undefined {
+  return readStored(
+    EDIT_DRAFT_KEY,
+    (value): value is EditDraft => isEditDraft(value) && value.tenantId === tenantId,
+  );
 }

@@ -1,18 +1,23 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
-import { bookingDurations } from '../../../shared/appointment.js';
+import * as zm from 'zod/mini';
+import { bookingDurations, fieldsShape } from '../../../shared/appointment.js';
 import {
   assistantFields,
   type AssistantMessage,
   type TranscriptEntry,
 } from '../../../shared/assistant.js';
-import { addDays, weekday } from '../../../shared/local-date.js';
+import { addDays, parseDay, weekday } from '../../../shared/local-date.js';
+import type { FindQuery } from './agenda.js';
 import { ASSISTANT_MODEL } from './claude.provider.js';
 import { dateSources, type RawOutcome, type TurnContext } from './outcome.js';
 
 export const OUTCOME_TOOL = 'outcome';
 
-const WEEKDAYS = [
+export const FIND_TOOL = 'find_appointments';
+
+/** The weekday names the model reads, in the facts and in a search's answer. */
+export const WEEKDAYS = [
   'domingo',
   'segunda-feira',
   'terça-feira',
@@ -26,8 +31,10 @@ const WEEKDAYS = [
 const INSTRUCTIONS = `You help a Brazilian dentist turn appointment requests into a booking form.
 The dentist writes in Portuguese, either in their own words ("marcar Pedro quinta às 15h") or by pasting a patient's WhatsApp message.
 
-Answer only by calling the "${OUTCOME_TOOL}" tool, once:
-- "proposal" when the request gives the patient's name, the place, the date and the start time. Fill every field you can.
+A request books a new appointment, moves one the patient already has (remarcar, mudar, trocar, adiantar, passar para outro dia), or cancels one (desmarcar, cancelar, não vou poder ir).
+
+End every turn by calling the "${OUTCOME_TOOL}" tool, once:
+- "proposal" with kind "book" when the request gives the patient's name, the place, the date and the start time. Fill every field you can.
 - "question" when one of these is missing or unclear. Ask about one field only, the first missing one in this order: patientName, workplaceId, localDate, localStart. Put valid values for that field in "choices" when there are a few likely ones (workplace ids, dates as YYYY-MM-DD, times as HH:MM), otherwise leave it empty.
 - "nothing" when there is no appointment request at all (thanks, greetings, other subjects).
 
@@ -40,17 +47,38 @@ Rules:
 - Dates are local dates in the facts' time zone. Use the facts' calendar to resolve "hoje", "amanhã", weekday names and dates like "12/12". A day and month with no year that is already past this year is next year's: on 2026-11-20, "03/02" is 2027-02-03.
 - dateFrom says where the date came from: "today" for hoje, "tomorrow" for amanhã, "weekday" for a weekday name alone ("quinta"), "next_weekday" for a weekday said to be next week ("quinta que vem", "quinta da semana que vem"), "date" for a written date, "other" otherwise. A weekday name alone means its next date from today on, so today's weekday named alone ("segunda" said on a Monday) is today, with dateFrom "weekday": never move it to next week yourself, Fairy asks the dentist which one. A date the dentist chose or wrote in answer to a question on localDate is "date".
 - durationMinutes only when the message says how long; otherwise null. Convert hours to minutes ("2 horas" is 120, "umas 3 horas" is 180) and use that number even when the form does not offer it: never round it to a length the form offers, Fairy asks the dentist.
-- After a question, the dentist's next message answers it.`;
+- After a question, the dentist's next message answers it.
+
+Moving and cancelling:
+- With no patient name in the conversation, ask patientName and search nothing.
+- Otherwise call "${FIND_TOOL}" first with the patient's name as written. Add the appointment's current day (YYYY-MM-DD), start (HH:MM) or workplace id only when the conversation says which appointment it is ("a de quinta", "a das 15h", "no Centro"). Never put the new day or time there.
+- Exactly one appointment found: "proposal" with kind "move" or "cancel" and its id as appointmentId. Two or more, or none: "question" on appointmentId.
+- After the dentist chose an appointment on a question about appointmentId, propose for that id without searching again.
+- A move's localDate and localStart are the new day and time. When the dentist says the time stays ("mesmo horário"), set keepStart true and leave localStart null. With no new day, ask localDate; with a new day, no time and no keepStart, ask localStart. Give workplaceId and durationMinutes only when the conversation changes them; otherwise null. patientName and patientPhone are null.
+- A cancel needs only kind "cancel" and appointmentId.`;
 
 /** The outcome tool: one proposal, one question, or nothing (door 3). */
 export const outcomeTool: Anthropic.Tool = {
   name: OUTCOME_TOOL,
   description:
-    'How this turn ends: a booking proposal, one question about a missing field, or nothing.',
+    'How this turn ends: a proposal to book, move or cancel, one question about a missing field, or nothing.',
   input_schema: {
     type: 'object',
     properties: {
       type: { type: 'string', enum: ['proposal', 'question', 'nothing'] },
+      kind: {
+        type: ['string', 'null'],
+        enum: ['book', 'move', 'cancel', null],
+        description: 'proposal: book a new one, move or cancel a found one',
+      },
+      appointmentId: {
+        type: ['string', 'null'],
+        description: 'proposal of a move or cancel: the id the search found',
+      },
+      keepStart: {
+        type: ['boolean', 'null'],
+        description: 'move: true when the dentist says the time stays',
+      },
       patientName: { type: ['string', 'null'], description: 'proposal: the patient name' },
       patientPhone: { type: ['string', 'null'], description: 'proposal: the phone, as written' },
       workplaceId: { type: ['string', 'null'], description: 'proposal: a workplace id' },
@@ -77,12 +105,62 @@ export const outcomeTool: Anthropic.Tool = {
   },
 };
 
+/** The search tool: the patient's name, and what the conversation says of the appointment. */
+export const findTool: Anthropic.Tool = {
+  name: FIND_TOOL,
+  description:
+    "Finds the tenant's scheduled appointments from today to six weeks ahead by the patient's name.",
+  input_schema: {
+    type: 'object',
+    properties: {
+      name: { type: 'string', description: "The patient's name as the conversation writes it" },
+      day: { type: ['string', 'null'], description: "The appointment's current day, YYYY-MM-DD" },
+      start: { type: ['string', 'null'], description: "The appointment's current start, HH:MM" },
+      workplaceId: { type: ['string', 'null'], description: "The appointment's workplace id" },
+    },
+    required: ['name'],
+  },
+};
+
 const nullish = <T extends z.ZodType>(schema: T) => schema.nullish();
+
+const findInputSchema = z.object({
+  name: z.string(),
+  day: nullish(z.string()),
+  start: nullish(z.string()),
+  workplaceId: nullish(z.string()),
+});
+
+/**
+ * The search's input as Fairy reads it: a day, start or place that is not a valid one of the
+ * tenant's is dropped, so it never narrows; no name is no search.
+ */
+export function parseFindInput(input: unknown, context: TurnContext): FindQuery | undefined {
+  const result = findInputSchema.safeParse(input);
+  if (!result.success || result.data.name.trim() === '') {
+    return undefined;
+  }
+  const { name, day, start, workplaceId } = result.data;
+  return {
+    name,
+    day: day != null && parseDay(day) !== undefined ? day : undefined,
+    start: start != null && zm.safeParse(fieldsShape.localStart, start).success ? start : undefined,
+    workplaceId: context.workplaces.some((place) => place.id === workplaceId)
+      ? (workplaceId ?? undefined)
+      : undefined,
+  };
+}
 
 /** The tool's input as Fairy reads it; anything else is an outcome that does not parse. */
 const outcomeInputSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('proposal'),
+    kind: z
+      .enum(['book', 'move', 'cancel'])
+      .nullish()
+      .transform((kind) => kind ?? 'book'),
+    appointmentId: nullish(z.string()),
+    keepStart: nullish(z.boolean()),
     patientName: nullish(z.string()),
     patientPhone: nullish(z.string()),
     workplaceId: nullish(z.string()),
@@ -112,7 +190,12 @@ export function parseOutcomeInput(input: unknown): RawOutcome | undefined {
     return undefined;
   }
   const outcome = result.data;
-  if (outcome.type === 'proposal' && outcome.localDate != null && outcome.dateFrom == null) {
+  if (
+    outcome.type === 'proposal' &&
+    outcome.kind !== 'cancel' &&
+    outcome.localDate != null &&
+    outcome.dateFrom == null
+  ) {
     return undefined;
   }
   return outcome;
@@ -180,8 +263,8 @@ export function buildRequest(
       { type: 'text', text: INSTRUCTIONS },
       { type: 'text', text: facts(context) },
     ],
-    tools: [outcomeTool],
-    tool_choice: { type: 'tool', name: OUTCOME_TOOL },
+    tools: [outcomeTool, findTool],
+    tool_choice: { type: 'any', disable_parallel_tool_use: true },
     messages,
   };
 }
