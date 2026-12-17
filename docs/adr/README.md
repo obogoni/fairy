@@ -53,3 +53,4 @@ Product and architecture decisions D1 to D10 live in [the first version's design
 | [0021](0021-tickets-in-linear.md) | Tickets in Linear | Accepted |
 | [0022](0022-tlc-spec-driven-behind-dev-and-discover.md) | tlc-spec-driven, behind /dev and /discover | Accepted; amended by 0023 |
 | [0023](0023-tlc-spec-lean-replaces-tlc-spec-driven.md) | tlc-spec-lean replaces tlc-spec-driven behind /dev | Accepted, as a trial |
+| [0024](0024-screenshot-tests-in-the-playwright-docker-browser.md) | Screenshot tests in the Playwright Docker browser | Accepted |
