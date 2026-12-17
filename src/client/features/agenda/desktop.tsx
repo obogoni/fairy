@@ -1,4 +1,4 @@
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import './desktop.css';
 import { parseDay } from '../../../shared/local-date.js';
 import { workplaceColor } from '../../../shared/workplace.js';
@@ -28,7 +28,7 @@ import {
 } from './rules.js';
 import { DesktopFrame, Panel } from './desktop-frame.js';
 import { DesktopMonth } from './desktop-month.js';
-import { chosenOnDesktop, monthNav } from './month.js';
+import { chosenOnDesktop, monthBackDay, monthNav, monthOfDay } from './month.js';
 import { useHojeRows, useWeekRows, type Base, type Ready, type Target } from './use-agenda.js';
 
 /**
@@ -69,6 +69,18 @@ export function DesktopWaiting({ target, base }: { target: Target; base: Base })
 
 /** Today on the left and the week on the right, on one page (capture 20). */
 export function DesktopAgenda({ target, ready }: { target: Target; ready: Ready }) {
+  const location = useLocation();
+  // An appointment opened from the month's left column opens over the month (Q3).
+  const backDay = target.view === 'consulta' ? monthBackDay(location.state) : undefined;
+  if (target.view === 'consulta' && backDay !== undefined) {
+    return (
+      <DesktopMonth
+        chosen={{ month: monthOfDay(backDay), day: backDay }}
+        consulta={{ id: target.id, dia: parseDay(target.dia) }}
+        ready={ready}
+      />
+    );
+  }
   if (target.view === 'cancelados' && parseDay(target.dia) === undefined) {
     return <Navigate to={canceladosPath(ready.now.day)} replace />;
   }

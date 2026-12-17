@@ -238,9 +238,17 @@ export function consultaBack(
   appointmentDay: string,
   today: string,
 ): { label: string; to: string } {
-  const backDay = (from as { backDay?: unknown } | null)?.backDay;
-  const day = typeof backDay === 'string' ? parseDay(backDay) : undefined;
+  const day = monthBackDay(from);
   return day === undefined
     ? backLink(appointmentDay, today)
     : { label: dayTitle(day), to: monthDayPath(day) };
+}
+
+/**
+ * The month's day an appointment was opened from (a row of the phone's day or of the desktop's
+ * left column), when its link said so; undefined otherwise.
+ */
+export function monthBackDay(state: unknown): string | undefined {
+  const backDay = (state as { backDay?: unknown } | null)?.backDay;
+  return typeof backDay === 'string' ? parseDay(backDay) : undefined;
 }

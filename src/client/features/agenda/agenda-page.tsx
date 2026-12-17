@@ -61,12 +61,22 @@ export function Agenda({ target }: { target: Target }) {
   );
 }
 
-/** The agenda page behind a form: the week the booking form was opened from, else this week. */
+/**
+ * The agenda page behind a form: the week or the month (with its chosen day) the booking form was
+ * opened from, else this week.
+ */
 function backdropOf(origin: string): Target {
   const url = new URL(origin, 'http://localhost');
-  return url.pathname === '/semana'
-    ? { view: 'semana', de: url.searchParams.get('de') }
-    : { view: 'hoje' };
+  switch (url.pathname) {
+    case '/semana':
+      return { view: 'semana', de: url.searchParams.get('de') };
+    case '/mes':
+      return { view: 'mes', de: url.searchParams.get('de') };
+    case '/mes/dia':
+      return { view: 'dia', dia: url.searchParams.get('dia') };
+    default:
+      return { view: 'hoje' };
+  }
 }
 
 /**

@@ -17,6 +17,7 @@ import {
   dayView,
   freeDayText,
   monthAsked,
+  monthBackDay,
   monthNav,
   monthRange,
   monthSteps,
@@ -331,4 +332,13 @@ it("consultaBack returns to the month's day it was opened from, else AD-042 (cri
   // Anything else in the state is not trusted as a way back.
   expect(consultaBack({ backDay: '//evil.example' }, '2026-12-14', '2026-12-14').to).toBe('/');
   expect(consultaBack({ backDay: '2026-02-31' }, '2026-12-14', '2026-12-14').to).toBe('/');
+});
+
+it('monthBackDay reads the day a row was opened from, and nothing else (FRY-69 criterion 13)', () => {
+  expect(monthBackDay({ backDay: '2026-12-18' })).toBe('2026-12-18');
+  expect(monthBackDay({ backDay: '2026-12-40' })).toBeUndefined();
+  expect(monthBackDay({ backDay: 18 })).toBeUndefined();
+  expect(monthBackDay({ from: '/mes' })).toBeUndefined();
+  expect(monthBackDay(null)).toBeUndefined();
+  expect(monthBackDay(undefined)).toBeUndefined();
 });
