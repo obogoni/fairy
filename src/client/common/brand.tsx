@@ -88,7 +88,7 @@ function LineIcon({
   size: number;
   stroke: string;
   width?: number;
-  className?: string;
+  className?: string | undefined;
   children: ReactNode;
 }) {
   return (
