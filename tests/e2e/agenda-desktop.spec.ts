@@ -11,6 +11,9 @@ import {
   dayNames,
   inWeek,
   card,
+  deskHeader,
+  deskLabel,
+  deskPage,
 } from './agenda-support.js';
 import { agendar, desktopOnly, expect, isDesktop, seed, test } from './support.js';
 
@@ -296,14 +299,14 @@ test("the side panel shows the appointment's week behind it and closes three way
   });
   await open(page);
   const panel = page.getByRole('dialog', { name: 'Consulta' });
-  const behind = page.locator('.page');
+  const behind = deskPage(page);
 
   // From the week.
   await inWeek(page, 'Juliana Rocha').click();
   await expect(panel.getByRole('heading', { level: 1 })).toHaveText('Juliana Rocha');
   await expect(panel).toContainText('Segunda, 30 nov · 11:30 – 12:30 · 60 min');
   await expect(behind).toHaveAttribute('inert', '');
-  await expect(behind.locator('.topbar__label')).toHaveText('30 nov – 5 dez');
+  await expect(deskLabel(behind)).toHaveText('30 nov – 5 dez');
   await expect(deskWeek(behind)).toContainText('Marcos Pereira');
   // On the right, over the dimmed page.
   const box = await panel.boundingBox();
@@ -330,7 +333,7 @@ test("the side panel shows the appointment's week behind it and closes three way
   // Another week's appointment has its own week behind it; the back link.
   await page.goto(`/consulta/${later}?dia=2026-12-10`);
   await expect(panel.getByRole('heading', { level: 1 })).toHaveText('Lúcia Freitas');
-  await expect(behind.locator('.topbar__label')).toHaveText('7 – 12 dez');
+  await expect(deskLabel(behind)).toHaveText('7 – 12 dez');
   await expect(deskWeek(behind)).toContainText('Lúcia Freitas');
   await expect(
     behind.getByRole('complementary', { name: 'Hoje', includeHidden: true }),
@@ -361,8 +364,10 @@ test('a narrow desktop scrolls the week sideways, not the page', async ({ page }
     ...(await page.evaluate(() => ({
       pageWidth: document.documentElement.scrollWidth,
       window: window.innerWidth,
-      header: document.querySelector('.topbar')?.getBoundingClientRect(),
     }))),
+    header: await deskHeader(page).evaluate(
+      (element): DOMRect => element.getBoundingClientRect().toJSON() as DOMRect,
+    ),
   });
 
   // 1440 px: seven days fit, as capture 20 draws them.
@@ -385,8 +390,8 @@ test('a narrow desktop scrolls the week sideways, not the page', async ({ page }
   expect(sizes.weekScrolls).toBe(true);
   expect(sizes.pageWidth).toBeLessThanOrEqual(800);
   // The header and the left panel are inside the window.
-  expect(sizes.header?.left).toBeGreaterThanOrEqual(0);
-  expect(sizes.header?.right).toBeLessThanOrEqual(800);
+  expect(sizes.header.left).toBeGreaterThanOrEqual(0);
+  expect(sizes.header.right).toBeLessThanOrEqual(800);
   expect(sizes.left?.left).toBeGreaterThanOrEqual(0);
   expect(sizes.left?.right ?? 0).toBeLessThan(800);
 
@@ -395,7 +400,7 @@ test('a narrow desktop scrolls the week sideways, not the page', async ({ page }
   });
   await expect(page.getByRole('region', { name: 'Dom 6' })).toBeInViewport();
   const after = await measure();
-  expect(after.header?.left).toBe(sizes.header?.left);
+  expect(after.header.left).toBe(sizes.header.left);
   expect(after.left?.left).toBe(sizes.left?.left);
   expect(await page.evaluate(() => window.scrollX)).toBe(0);
   await expect(card(page)).toBeInViewport();
@@ -410,11 +415,11 @@ test('767 px is the phone layout and 768 px the desktop one', async ({ page }) =
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoje');
   await expect(page.locator('.agenda__bar')).toBeVisible();
   await expect(page.locator('.assist-bar')).toBeVisible();
-  await expect(page.locator('.topbar')).toHaveCount(0);
+  await expect(deskHeader(page)).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Seg 30 · hoje' })).toHaveCount(0);
 
   await page.setViewportSize({ width: 768, height: 900 });
-  await expect(page.locator('.topbar')).toBeVisible();
+  await expect(deskHeader(page)).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('30 nov – 5 dez');
   await expect(page.getByRole('complementary', { name: 'Hoje' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Seg 30 · hoje' })).toBeVisible();

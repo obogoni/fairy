@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import {
   APPOINTMENTS,
+  deskLabel,
+  deskPage,
   fail,
   failure,
   hold,
@@ -351,14 +353,14 @@ test('a row opens the appointment over the month, and closing it keeps the day c
     localDate: '2026-12-18',
     localStart: '11:00',
   });
-  const behind = page.locator('.page');
+  const behind = deskPage(page);
   const pressed = grid(page).locator('[aria-current="true"]');
 
   await open(page, '/mes/dia?dia=2026-12-18');
   await rows(page).first().click();
   await expect(panel(page).getByRole('heading', { level: 1 })).toHaveText('Renata Costa');
   await expect(behind).toHaveAttribute('inert', '');
-  await expect(behind.locator('.topbar__label')).toHaveText('Dezembro 2026');
+  await expect(deskLabel(behind)).toHaveText('Dezembro 2026');
   await expect(pressed).toHaveAttribute('aria-label', 'Sex 18, 1 consulta');
 
   // Escape.
@@ -401,7 +403,7 @@ test('a row opens the appointment over the month, and closing it keeps the day c
   await open(page, '/');
   await page.goto(url);
   await expect(panel(page).getByRole('heading', { level: 1 })).toHaveText('Renata Costa');
-  await expect(behind.locator('.topbar__label')).toHaveText('14 – 19 dez');
+  await expect(deskLabel(behind)).toHaveText('14 – 19 dez');
 });
 
 test('a free day shows "Dia livre", and "Agendar consulta" books on it over the month (criteria 14, 15)', async ({
@@ -435,7 +437,7 @@ test('a free day shows "Dia livre", and "Agendar consulta" books on it over the 
   await expect(dayChips(page).nth(2)).toHaveAttribute('aria-pressed', 'true');
   // The month is behind the form, with that day chosen.
   const behind = page.locator('.booking__backdrop');
-  await expect(behind.locator('.topbar__label')).toHaveText('Dezembro 2026');
+  await expect(deskLabel(behind)).toHaveText('Dezembro 2026');
   await expect(behind.locator('[aria-current="true"]')).toHaveAttribute(
     'aria-label',
     'Qua 23, livre',
@@ -476,7 +478,7 @@ test('"+ Agendar" on the month starts on today and comes back to the month (crit
   await header(page).getByRole('link', { name: 'Agendar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Nova consulta' })).toBeVisible();
   await expect(dayChips(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.booking__backdrop .topbar__label')).toHaveText('Janeiro 2027');
+  await expect(deskLabel(page.locator('.booking__backdrop'))).toHaveText('Janeiro 2027');
   await page.getByRole('button', { name: 'Fechar' }).click();
   await expect(page).toHaveURL(/\/mes\/dia\?dia=2027-01-06$/);
   await expect(grid(page).locator('[aria-current="true"]')).toHaveAttribute(

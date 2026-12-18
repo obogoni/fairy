@@ -2,6 +2,7 @@ import type { Page, Route } from '@playwright/test';
 import {
   COLOURS,
   consulta,
+  deskHeader,
   failure,
   inWeek,
   loader,
@@ -290,7 +291,11 @@ test("Cancelados lists the day's cancelled appointments in start order", async (
   await setStatus(page, paulo, 'cancelled');
   await open(page);
 
-  await page.locator(isDesktop() ? '.topbar__cancelados' : '.agenda__cancelados').click();
+  await (
+    isDesktop()
+      ? deskHeader(page).getByRole('link', { name: 'Cancelados' })
+      : page.locator('.agenda__cancelados')
+  ).click();
 
   await expect(page).toHaveURL(new RegExp(`/cancelados\\?dia=${MONDAY}$`));
   const view = cancelados(page);

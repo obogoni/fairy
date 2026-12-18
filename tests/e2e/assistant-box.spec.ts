@@ -1,4 +1,4 @@
-import { deskWeek, open } from './agenda-support.js';
+import { deskHeader, deskWeek, open } from './agenda-support.js';
 import {
   assistantMonday,
   bar,
@@ -95,7 +95,7 @@ test('the desktop bar under the header shows its help line on focus', async ({ p
   await expect(enviar(page)).toBeVisible();
   await expect(page.getByRole('button', { name: /print|imagem/i })).toHaveCount(0);
   // Under the header, above today and the week.
-  const header = await page.locator('.topbar').boundingBox();
+  const header = await deskHeader(page).boundingBox();
   const field = await box.boundingBox();
   const todayPanel = await page.getByRole('complementary', { name: 'Hoje' }).boundingBox();
   expect(field?.y).toBeGreaterThan((header?.y ?? 0) + (header?.height ?? 0));

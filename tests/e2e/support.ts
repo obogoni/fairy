@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { test as base, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import {
+  test as base,
+  type Browser,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import pg from 'pg';
 
 /** A client address of its own, as Cloudflare would send it (CF-Connecting-IP). */
@@ -206,4 +212,17 @@ export async function pinClock(page: Page, day: string, time: string): Promise<v
 /** The browser's clock at Wednesday 2 December 2026, 12:00 in São Paulo. */
 export async function pinToday(page: Page): Promise<void> {
   await pinClock(page, '2026-12-02', '12:00');
+}
+
+/** Ajustes' LOCAIS rows, in the section its heading names; each reads a name, then "Arquivar". */
+export function locaisRows(page: Page): Locator {
+  return page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Locais' }) })
+    .getByRole('listitem');
+}
+
+/** Each LOCAIS row's name: the row's one text beside its dot, before "Arquivar". */
+export function locaisNames(page: Page): Locator {
+  return locaisRows(page).locator('span').filter({ hasText: /\S/ });
 }

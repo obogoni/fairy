@@ -6,6 +6,8 @@ import {
   asOwner,
   expect,
   invite,
+  locaisNames,
+  locaisRows,
   nameFirstWorkplace,
   newIdentity,
   signIn,
@@ -36,10 +38,10 @@ async function onAjustes(page: Page, names: string[]): Promise<Identity> {
 }
 
 async function addWorkplace(page: Page, name: string): Promise<void> {
-  const before = await page.locator('.locais__item').count();
+  const before = await locaisRows(page).count();
   await page.getByLabel('Nome do novo local').fill(name);
   await page.getByRole('button', { name: 'Adicionar' }).click();
-  await expect(page.locator('.locais__item')).toHaveCount(before + 1);
+  await expect(locaisRows(page)).toHaveCount(before + 1);
 }
 
 async function storedWorkplaces(identity: Identity): Promise<string[]> {
@@ -263,13 +265,13 @@ test('Ajustes shows Locais with Arquivar, Agenda and Conta', async ({ page }) =>
 
   await expect(page.getByRole('link', { name: 'Agenda', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Locais' })).toBeVisible();
-  await expect(page.locator('.locais__name')).toHaveText([
+  await expect(locaisNames(page)).toHaveText([
     'Clínica Bela Vista',
     'Odonto Centro',
     'Consultório Jardins',
   ]);
   // "Arquivar" on each row (capture 18).
-  await expect(page.locator('.locais__item')).toHaveText([
+  await expect(locaisRows(page)).toHaveText([
     'Clínica Bela VistaArquivar',
     'Odonto CentroArquivar',
     'Consultório JardinsArquivar',
@@ -290,9 +292,10 @@ test('Ajustes shows Locais with Arquivar, Agenda and Conta', async ({ page }) =>
     page.getByText('Só muda o que é "hoje" e "agora". Horários marcados não mudam.'),
   ).toBeVisible();
   // css-lint 10: both labels use the field label rule, at 15 px and 700 (captures 18 and 36).
+  // The rule is Field's label class since FRY-86 (labelClass in common/ui.tsx).
   for (const name of ['Duração padrão', 'Fuso horário']) {
     const label = page.locator('label', { hasText: name });
-    await expect(label).toHaveAttribute('class', 'field__label');
+    await expect(label).toHaveAttribute('class', 'text-15 font-bold');
     await expect(label).toHaveCSS('font-size', '15px');
     await expect(label).toHaveCSS('font-weight', '700');
   }
@@ -324,7 +327,7 @@ test('Locais lists workplaces in creation order with their colours', async ({ pa
   await onAjustes(page, names);
 
   await page.reload();
-  await expect(page.locator('.locais__name')).toHaveText(names);
+  await expect(locaisNames(page)).toHaveText(names);
   const colours = [
     'rgb(124, 92, 255)',
     'rgb(201, 138, 0)',
@@ -345,12 +348,12 @@ test('Adicionar and Enter add a workplace last', async ({ page }) => {
 
   await field.fill('Odonto Centro');
   await page.getByRole('button', { name: 'Adicionar' }).click();
-  await expect(page.locator('.locais__name')).toHaveText(['Clínica Bela Vista', 'Odonto Centro']);
+  await expect(locaisNames(page)).toHaveText(['Clínica Bela Vista', 'Odonto Centro']);
   await expect(field).toHaveValue('');
 
   await field.fill('Consultório Jardins');
   await field.press('Enter');
-  await expect(page.locator('.locais__name')).toHaveText([
+  await expect(locaisNames(page)).toHaveText([
     'Clínica Bela Vista',
     'Odonto Centro',
     'Consultório Jardins',
@@ -376,7 +379,7 @@ test('Adicionar with a taken name says so', async ({ page }) => {
 
   await expect(page.getByText('Já existe um local com esse nome.')).toBeVisible();
   await expect(field).toHaveValue(' odonto  CENTRO ');
-  await expect(page.locator('.locais__name')).toHaveText(['Clínica Bela Vista', 'Odonto Centro']);
+  await expect(locaisNames(page)).toHaveText(['Clínica Bela Vista', 'Odonto Centro']);
   expect(await storedWorkplaces(identity)).toEqual(['Clínica Bela Vista', 'Odonto Centro']);
 });
 
@@ -387,7 +390,7 @@ test('Adicionar blank sends nothing and a failed add says so', async ({ page }) 
 
   await field.fill('   ');
   await page.getByRole('button', { name: 'Adicionar' }).click();
-  await expect(page.locator('.locais__item')).toHaveCount(1);
+  await expect(locaisRows(page)).toHaveCount(1);
   expect(posts()).toBe(0);
 
   for (const failure of ['503', 'abort'] as const) {
@@ -404,7 +407,7 @@ test('Adicionar blank sends nothing and a failed add says so', async ({ page }) 
     await page.getByRole('button', { name: 'Adicionar' }).click();
     await expect(page.getByText('Não foi possível salvar. Tente de novo.')).toBeVisible();
     await expect(field).toHaveValue('Odonto Centro');
-    await expect(page.locator('.locais__item')).toHaveCount(1);
+    await expect(locaisRows(page)).toHaveCount(1);
     await page.unrouteAll();
   }
 });
@@ -430,7 +433,7 @@ test('Ajustes says when it is loading and when it could not load', async ({ page
   await page.unrouteAll();
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(page.getByRole('heading', { name: 'Locais' })).toBeVisible();
-  await expect(page.locator('.locais__name')).toHaveText(['Clínica Bela Vista']);
+  await expect(locaisNames(page)).toHaveText(['Clínica Bela Vista']);
 
   // A failed workplaces load is never an empty Locais either.
   await page.route('**/workplaces', (route) => route.fulfill(problem(503, 'service_unavailable')));
@@ -490,8 +493,8 @@ test('a failed setting goes back and says so', async ({ page }) => {
     }
   });
 
-  const durationField = page.locator('.field', { has: page.getByLabel('Duração padrão') });
-  const zoneField = page.locator('.field', { has: page.getByLabel('Fuso horário') });
+  const durationField = page.getByLabel('Duração padrão').locator('xpath=..');
+  const zoneField = page.getByLabel('Fuso horário').locator('xpath=..');
   const failed = 'Não foi possível salvar. Tente de novo.';
 
   await page.getByLabel('Duração padrão').selectOption({ label: '90 min' });
