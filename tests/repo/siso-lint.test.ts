@@ -9,7 +9,9 @@ import {
   LG_UP,
   legacyClasses,
   MODIFIER,
+  sisoPlugin,
   TEST_HOOKS,
+  USELESS_HOVER,
 } from '../../siso-lint.mjs';
 
 // Tailwind classes in the client hold only Siso's values (styling plan, criteria 9-14, AD-046).
@@ -25,13 +27,15 @@ beforeAll(async () => {
     settings?: Record<string, unknown>;
   };
   const rules = Object.fromEntries(
-    Object.entries(resolved.rules ?? {}).filter(([name]) => name.startsWith('better-tailwindcss/')),
+    Object.entries(resolved.rules ?? {}).filter(
+      ([name]) => name.startsWith('better-tailwindcss/') || name.startsWith('siso/'),
+    ),
   );
   eslint = new ESLint({
     overrideConfigFile: true,
     overrideConfig: {
       files: ['**/*.tsx'],
-      plugins: { 'better-tailwindcss': betterTailwind },
+      plugins: { 'better-tailwindcss': betterTailwind, siso: sisoPlugin },
       languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },
       settings: resolved.settings ?? {},
       rules,
@@ -250,6 +254,71 @@ describe('a class name built from pieces fails (criterion 12)', () => {
     expect(await findings(code)).toContain(
       'better-tailwindcss/no-concatenated-classes: Concatenated classes may be purged by Tailwind CSS. Avoid dynamic class construction.',
     );
+  });
+});
+
+describe('a hover: copy of a class in the same string fails (FRY-90, criteria 4-8)', () => {
+  const USELESS = `siso/no-useless-hover: ${USELESS_HOVER}`;
+
+  it.each([
+    'text-white hover:text-white',
+    'text-15 hover:text-15',
+    'md:text-white md:hover:text-white',
+    'bg-mist hover:bg-mist',
+    'underline hover:underline',
+    'text-15 text-white hover:text-white',
+  ])('%s', async (classes) => {
+    expect(await findings(inClassName(classes))).toEqual([USELESS]);
+  });
+
+  it('fails at the hover: class itself', async () => {
+    const [result] = await eslint.lintText(inClassName('font-bold text-white hover:text-white'), {
+      filePath: SAMPLE,
+    });
+    const at = result?.messages.find((message) => message.ruleId === 'siso/no-useless-hover');
+    const column = inClassName('font-bold text-white hover:text-white').indexOf('hover:') + 1;
+    expect([at?.line, at?.column, at?.endColumn]).toEqual([
+      1,
+      column,
+      column + 'hover:text-white'.length,
+    ]);
+  });
+
+  it('reads a class string in a template literal, a Class variable and cx()', async () => {
+    const code = [
+      'export const A = ({ on }: { on: boolean }) => (',
+      "  <p className={`text-white ${on ? 'font-bold' : ''} hover:text-white`} />",
+      ');',
+      "export const linkClass = { on: 'bg-mist hover:bg-mist' };",
+      'declare function cx(...names: unknown[]): string;',
+      "export const B = () => <p className={cx('underline', 'hover:underline')} />;",
+      "export const C = ({ on }: { on: boolean }) => <p className={cx(on && 'text-15 hover:text-15')} />;",
+    ].join('\n');
+    expect(await findings(code)).toEqual([USELESS, USELESS, USELESS, USELESS]);
+  });
+
+  it.each([
+    'text-link hover:text-indigo',
+    'hover:text-white',
+    'md:text-white hover:text-white',
+    'text-white md:hover:text-white',
+    // Q2: md: makes the text índigo from 768 px, where the hover copy turns it white again.
+    'text-white md:text-indigo hover:text-white',
+    'md:text-white md:hover:text-white text-indigo',
+  ])('%s passes', async (classes) => {
+    expect(await findings(inClassName(classes))).toEqual([]);
+  });
+
+  it('passes for a hover copy only in another branch, or beside a class built from pieces', async () => {
+    const code = [
+      'export const A = ({ on, c }: { on: boolean; c: string }) => (',
+      "  <p className={on ? 'text-white' : 'hover:text-white'} />",
+      ');',
+      'export const B = ({ c }: { c: string }) => <p className={`text-${c} hover:text-white`} />;',
+      'declare function cx(...names: unknown[]): string;',
+      "export const C = ({ on }: { on: boolean }) => <p className={cx(on && 'text-white', 'hover:text-white')} />;",
+    ].join('\n');
+    expect((await findings(code)).filter((line) => line.startsWith('siso/'))).toEqual([]);
   });
 });
 

@@ -10,3 +10,6 @@ export const LG_UP: string;
 export function legacyClasses(dir?: string): string[];
 export function themeLeadings(dir?: string): string[];
 export function sisoTailwind(dir?: string): Linter.Config;
+export const USELESS_HOVER: string;
+export function uselessHovers(classes: string[]): string[];
+export const sisoPlugin: NonNullable<Linter.Config['plugins']>[string];

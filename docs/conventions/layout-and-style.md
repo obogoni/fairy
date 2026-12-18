@@ -57,3 +57,4 @@ Why: [ADR 0025](../adr/0025-tailwind-with-a-siso-only-theme.md) and [ADR 0026](.
 - A class string written a third time becomes a component with its variants as props, as `Toast` in `features/agenda/toast-view.tsx` did.
 - What every slice draws alike lives in `src/client/common/ui.tsx`: `Button`, `Field`, `Card`, `Steps`, and `*Class` constants such as `errorClass` and `hiddenClass` (text read aloud, never seen: `sr-only` keeps a `-1px` margin otherwise, AD-053).
 - `hover:` is the plain `:hover`, on a touch screen too, as the stylesheets wrote it (AD-052).
+- A `hover:` copy of a class already in the string (`text-white hover:text-white`) changes nothing, since a utility already beats the legacy `a:hover`: `pnpm lint` rejects it. A copy beside the same kind of class under another variant (`text-white md:text-indigo hover:text-white`) is allowed, as it can matter there.
