@@ -46,7 +46,7 @@ test('MC-28 a move opens Editar consulta filled, with the banner and the change 
   const form = editForm(page);
   await expect(form.getByRole('heading', { name: 'Editar consulta' })).toBeVisible();
   await expect(banner(page)).toContainText(BANNER);
-  await expect(banner(page).locator('.assistant-mark')).toBeVisible();
+  await expect(banner(page).getByTestId('assistant-mark')).toBeVisible();
   await expect(banner(page).getByRole('button', { name: 'Ver conversa' })).toBeVisible();
   await expect(form.getByLabel('Paciente')).toHaveValue('Juliana Rocha');
   await expect(form.getByLabel('Telefone')).toHaveValue('(11) 90000-0002');

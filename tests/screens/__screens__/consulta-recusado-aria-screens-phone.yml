@@ -1,0 +1,24 @@
+- main:
+  - link "Hoje":
+    - /url: /
+  - paragraph: Odonto Centro
+  - heading "Juliana Rocha" [level=1]
+  - paragraph:
+    - text: Segunda, 30 nov ·
+    - strong: 11:30 – 12:30
+    - text: · 60 min
+  - paragraph: (11) 90000-0002
+  - link "Ligar":
+    - /url: tel:+5511900000002
+  - link "WhatsApp":
+    - /url: https://wa.me/5511900000002
+  - paragraph: Abre o telefone ou o WhatsApp, sem mensagem pronta.
+  - link "Mover para outro horário":
+    - /url: /consulta/<id>/editar?dia=2026-11-30
+  - link "Corrigir nome, telefone ou duração":
+    - /url: /consulta/<id>/editar?dia=2026-11-30
+  - button "Cancelar consulta"
+  - button "Faltou Disponível depois do horário da consulta" [disabled]
+  - alert:
+    - paragraph: Esta consulta já tinha mudado. Confira como ela está agora.
+- paragraph

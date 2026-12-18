@@ -9,7 +9,8 @@ export const THEME = 'src/client/siso.css';
 
 /**
  * Class names with no stylesheet rule that a test finds the element by. Each says why it stays.
- * None today: tests find elements by role, label or text.
+ * None today: tests find elements by role, label or text, and a decorative one by its test id
+ * (AD-050).
  */
 export const TEST_HOOKS = [];
 

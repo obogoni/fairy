@@ -78,7 +78,7 @@ test('Arquivar warns with the future appointments and archives only when confirm
   const sheet = archiveSheet(page);
   await expect(sheet.getByRole('heading', { name: 'Arquivar Odonto Centro?' })).toBeVisible();
   await expect(sheet.locator('strong')).toHaveText('Há 4 consultas futuras nesse local.');
-  await expect(sheet.locator('.sheet__text')).toHaveText([
+  await expect(sheet.getByRole('paragraph')).toHaveText([
     'Há 4 consultas futuras nesse local. Elas continuam na agenda, com o nome do local.',
     'Depois de arquivado, o local não aparece para novas consultas nem para mover consultas. Para voltar a usar, adicione de novo pelo nome.',
   ]);
@@ -140,7 +140,7 @@ test('a place with nothing ahead still asks before archiving', async ({ page }) 
   const sheet = archiveSheet(page);
   await expect(sheet.getByRole('heading', { name: 'Arquivar Consultório Jardins?' })).toBeVisible();
   await expect(sheet.getByText(/^Há /)).toHaveCount(0);
-  await expect(sheet.locator('.sheet__text')).toHaveText([
+  await expect(sheet.getByRole('paragraph')).toHaveText([
     'Depois de arquivado, o local não aparece para novas consultas nem para mover consultas. Para voltar a usar, adicione de novo pelo nome.',
   ]);
   await expect(sheet.getByRole('button')).toHaveText(['Arquivar', 'Manter local']);

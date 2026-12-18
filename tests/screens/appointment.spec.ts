@@ -8,6 +8,8 @@ import {
   editShown,
   endSession,
   setStatus,
+  tapFailure,
+  tapRefused,
 } from '../e2e/changes-support.js';
 import { asOwner, expect, isDesktop, openForm, test } from '../e2e/support.js';
 import { shoot } from './shoot.js';
@@ -198,4 +200,38 @@ test('Faltou', async ({ page }) => {
   await expect(consulta(page).locator('.consulta__badge')).toHaveText('Faltou');
 
   await shoot(page, 'faltou');
+});
+
+/** Consulta with "Cancelar consulta" tapped and its change answered with `status`. */
+async function tapAnswered(page: Page, status: number): Promise<void> {
+  const { ids } = await monday(page);
+  const id = ids['Juliana Rocha'] ?? '';
+  await page.route(`**/appointments/${id}`, async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({
+      status,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ type: 'error', title: 'Error', status }),
+    });
+  });
+  await open(page, `/consulta/${id}?dia=${MONDAY}`);
+  await consulta(page).getByRole('button', { name: 'Cancelar consulta' }).click();
+}
+
+// The one-tap lines are not drawn; each is pictured so FRY-81 keeps their look.
+test('Consulta não confirmada', async ({ page }) => {
+  await tapAnswered(page, 500);
+  await expect(tapFailure(page)).toBeVisible();
+
+  await shoot(page, 'consulta-nao-confirmado');
+});
+
+test('Consulta recusada', async ({ page }) => {
+  await tapAnswered(page, 409);
+  await expect(tapRefused(page)).toBeVisible();
+
+  await shoot(page, 'consulta-recusado');
 });

@@ -11,7 +11,7 @@ export function PlaceDot({
 }) {
   return (
     <span
-      className={large === true ? 'place-dot place-dot--large' : 'place-dot'}
+      className={large === true ? 'size-2.5 shrink-0 rounded-5' : 'size-2 shrink-0 rounded-4'}
       data-testid="workplace-dot"
       style={{ background: workplaceColor(workplace?.position ?? 1) }}
     />

@@ -428,18 +428,16 @@ test('an overlap shows every collision and saves nothing', async ({ page }) => {
   await expect(
     sheet(page).getByRole('heading', { name: 'Esse horário já tem consulta' }),
   ).toBeVisible();
-  const rows = sheet(page).locator('.sheet__row');
-  await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0)).toContainText('14:00 – 15:00');
-  await expect(rows.nth(0)).toContainText('Marcos Pereira');
-  await expect(rows.nth(0)).toContainText('Consultório Jardins');
-  await expect(rows.nth(1)).toContainText('15:00 – 16:00');
-  await expect(rows.nth(1)).toContainText('Juliana Rocha');
-  await expect(
-    page.getByText(
-      'Nada foi salvo ainda. Você pode manter as duas consultas ou ajustar o horário.',
-    ),
-  ).toBeVisible();
+  // Two rows - time, patient, place - then what happens now.
+  await expect(sheet(page).getByRole('paragraph')).toHaveText([
+    '14:00 – 15:00',
+    'Marcos Pereira',
+    'Consultório Jardins',
+    '15:00 – 16:00',
+    'Juliana Rocha',
+    'Odonto Centro',
+    'Nada foi salvo ainda. Você pode manter as duas consultas ou ajustar o horário.',
+  ]);
   expect((await stored(who)).map((row) => row.patient_name)).toEqual([
     'Marcos Pereira',
     'Juliana Rocha',
@@ -511,13 +509,13 @@ test('a repeated submission shows Já salvo with the stored appointment', async 
   await expect(
     sheet(page).getByRole('heading', { name: 'Essa consulta já estava salva' }),
   ).toBeVisible();
-  await expect(
-    page.getByText('O primeiro envio chegou. Nada foi duplicado. Ela está assim agora:'),
-  ).toBeVisible();
-  const row = sheet(page).locator('.sheet__row');
-  await expect(row).toContainText('Amanhã, 09:00');
-  await expect(row).toContainText('Fernanda Dias');
-  await expect(row).toContainText('Odonto Centro');
+  // What happened, then the row as it is now: when, patient, place.
+  await expect(sheet(page).getByRole('paragraph')).toHaveText([
+    'O primeiro envio chegou. Nada foi duplicado. Ela está assim agora:',
+    'Amanhã, 09:00',
+    'Fernanda Dias',
+    'Odonto Centro',
+  ]);
   // "Corrigir esta consulta" under "Ver na agenda" (captures 11 and 30).
   await expect(sheet(page).getByRole('button')).toHaveText([
     'Ver na agenda',

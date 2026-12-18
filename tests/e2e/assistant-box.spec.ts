@@ -35,7 +35,7 @@ test('the phone bar and its plus on Hoje and Semana', async ({ page }) => {
     await expect(bar(page)).toBeVisible();
     await expect(bar(page)).toContainText('Peça ao assistente');
     await expect(bar(page)).toContainText('Escreva ou cole do WhatsApp');
-    await expect(bar(page).locator('.assistant-mark')).toBeVisible();
+    await expect(bar(page).getByTestId('assistant-mark')).toBeVisible();
     // No image control until Screenshots (AD-033), and no floating "Agendar" any more.
     await expect(page.getByRole('button', { name: /print|imagem/i })).toHaveCount(0);
     await expect(page.locator('.fab')).toHaveCount(0);
@@ -262,7 +262,7 @@ test('Enviar sends the request and shows it while reading', async ({ page }) => 
   await expect(panel.locator('.thread__mine')).toHaveText(`Você: ${WRITTEN}`);
   await expect(panel.getByText('Lendo o pedido', { exact: true })).toBeVisible();
   await expect(
-    panel.locator('.thread__reading').locator('..').locator('.assistant-mark'),
+    panel.locator('.thread__reading').locator('..').getByTestId('assistant-mark'),
   ).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Preencher sem o assistente' })).toBeVisible();
   expect(turns.requests).toEqual([{ transcript: [], message: { text: WRITTEN } }]);
