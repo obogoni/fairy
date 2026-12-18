@@ -89,10 +89,10 @@ test('Agendar opens Nova consulta with Paciente focused and empty', async ({ pag
   await expect(page.getByRole('button', { name: 'Salvar' })).toBeVisible();
   if (test.info().project.name === 'desktop') {
     // A dialog over the agenda.
-    await expect(page.locator('.booking__backdrop')).toBeVisible();
-    await expect(page.locator('.booking__form')).toHaveCSS('width', '480px');
+    await expect(page.getByTestId('agenda-backdrop')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Nova consulta' })).toHaveCSS('width', '480px');
   } else {
-    await expect(page.locator('.booking__backdrop')).toBeHidden();
+    await expect(page.getByTestId('agenda-backdrop')).toBeHidden();
   }
 
   await fill(page, 'Fernanda Dias', '14:30');
@@ -151,7 +151,10 @@ test('Local preselects the last workplace saved in this tab, else the first', as
   const chips = page.getByRole('group', { name: 'Local' }).getByRole('button');
   await expect(chips).toHaveText(['Clínica Bela Vista', 'Odonto Centro', 'Consultório Jardins']);
   await expect(chips.nth(0)).toHaveAttribute('aria-pressed', 'true');
-  await expect(chips.nth(2).locator('.dot')).toHaveCSS('background-color', 'rgb(19, 138, 130)');
+  await expect(chips.nth(2).getByTestId('workplace-dot')).toHaveCSS(
+    'background-color',
+    'rgb(19, 138, 130)',
+  );
 
   await fill(page, 'Fernanda Dias', '09:00');
   await chips.nth(1).click();
@@ -413,7 +416,7 @@ test('the booking dialog sits over the agenda page', async ({ page }) => {
   await openForm(page);
 
   // The page behind is inert, so it is read by its text, not by its roles.
-  const behind = page.locator('.booking__backdrop');
+  const behind = page.getByTestId('agenda-backdrop');
   await expect(behind).toHaveAttribute('inert', '');
   await expect(behind).toHaveAttribute('aria-hidden', 'true');
   await expect(behind.locator('h1')).toHaveText('30 nov – 5 dez');
@@ -434,7 +437,7 @@ test('the booking dialog sits over the agenda page', async ({ page }) => {
   await page.goto('/semana?de=2026-12-14');
   await agendaShown(page);
   await openForm(page);
-  await expect(page.locator('.booking__backdrop h1')).toHaveText('14 – 19 dez');
+  await expect(page.getByTestId('agenda-backdrop').locator('h1')).toHaveText('14 – 19 dez');
 });
 
 // S3 - overlaps

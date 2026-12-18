@@ -16,7 +16,12 @@ import { expect, isDesktop, test } from './support.js';
 const MOVE = 'Remarcar a Juliana de quinta para sexta, mesmo horário';
 const BANNER = 'Remarcação pedida na mensagem. Confira e salve.';
 
-const banner = (page: Page) => page.locator('.assisted');
+// The line over a form the assistant filled in, with its mark and link, found by its text's end.
+const banner = (page: Page) =>
+  page
+    .getByRole('dialog')
+    .getByText(/\. Confira e salve\.$/)
+    .locator('..');
 
 /**
  * Sends `text` from Hoje. The proposal answers at once and the conversation closes as the edit
@@ -58,7 +63,7 @@ test('MC-28 a move opens Editar consulta filled, with the banner and the change 
   await expect(form.getByLabel('Duração')).toHaveValue('60');
   await expect(localChips(page).nth(1)).toHaveText('Odonto Centro');
   await expect(localChips(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.booking__summary')).toHaveText(
+  await expect(page.getByTestId('form-summary')).toHaveText(
     'Era qui 3, 11:30 → agora sex 4, 11:30 · Odonto Centro',
   );
   await expect(form.getByRole('button', { name: 'Salvar alterações' })).toBeVisible();

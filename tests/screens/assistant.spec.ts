@@ -55,7 +55,11 @@ async function write(page: Page, text: string): Promise<void> {
 }
 
 // The line over a form the assistant filled in: "Preenchido pelo assistente." or "Remarcação pedida".
-const banner = (page: Page) => page.getByRole('dialog').getByText(/\. Confira e salve\.$/);
+const banner = (page: Page) =>
+  page
+    .getByRole('dialog')
+    .getByText(/\. Confira e salve\.$/)
+    .locator('..');
 
 test('Aberto', async ({ page }) => {
   await assistantMonday(page);

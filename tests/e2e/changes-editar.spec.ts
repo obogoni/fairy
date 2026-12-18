@@ -28,7 +28,7 @@ import {
 // S1 - move and correct
 
 const save = (page: Page) => page.getByRole('button', { name: 'Salvar alterações' });
-const summary = (page: Page) => page.locator('.booking__summary');
+const summary = (page: Page) => page.getByTestId('form-summary');
 
 async function openEdit(page: Page, id: string, day = MONDAY): Promise<void> {
   await page.goto(editPathOf(id, day));
@@ -78,16 +78,16 @@ test('Mover and Corrigir open the form filled with the stored values', async ({ 
 
     if (isDesktop()) {
       // A centred dialog over the agenda, which cannot be used behind it.
-      const backdrop = page.locator('.booking__backdrop');
+      const backdrop = page.getByTestId('agenda-backdrop');
       await expect(backdrop).toHaveAttribute('inert', '');
       await expect(
         backdrop.getByTestId('week-card').filter({ hasText: 'Juliana Rocha' }),
       ).toHaveCount(1);
-      const box = await page.locator('.booking__form').boundingBox();
+      const box = await form.boundingBox();
       const width = page.viewportSize()?.width ?? 0;
       expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - width / 2)).toBeLessThan(2);
     } else {
-      await expect(page.locator('.booking__backdrop')).toHaveCount(0);
+      await expect(page.getByTestId('agenda-backdrop')).toHaveCount(0);
     }
     // Closed, so the next control opens the stored values again.
     await form.getByRole('button', { name: 'Fechar' }).click();
@@ -101,8 +101,7 @@ test("the edit form keeps the booking form's field rules", async ({ page }) => {
   const id = ids['Juliana Rocha'] ?? '';
   const sent = patches(page);
   await openEdit(page, id);
-  const field = (label: string) =>
-    page.locator('.booking__field').filter({ has: page.getByLabel(label) });
+  const field = (label: string) => page.getByLabel(label).locator('..');
 
   await page.getByLabel('Paciente').fill('   ');
   await save(page).click();
@@ -459,12 +458,12 @@ test('on the desktop a form that cannot load shows Tentar de novo in view, with 
 
   const retry = page.getByRole('button', { name: 'Tentar de novo' });
   await expect(retry).toBeInViewport();
-  await expect(page.locator('.booking__backdrop')).toHaveCount(0);
+  await expect(page.getByTestId('agenda-backdrop')).toHaveCount(0);
 
   await page.unroute(reads);
   await retry.click();
   await editShown(page);
-  const behind = page.locator('.booking__backdrop');
+  const behind = page.getByTestId('agenda-backdrop');
   await expect(behind).toHaveAttribute('aria-hidden', 'true');
   await expect(behind).toHaveAttribute('inert', '');
 });

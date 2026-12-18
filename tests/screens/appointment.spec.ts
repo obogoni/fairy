@@ -98,7 +98,11 @@ test('Recusado', async ({ page }) => {
       ? route.fulfill({
           status: 409,
           contentType: 'application/problem+json',
-          body: JSON.stringify({ type: 'workplace_archived', title: 'workplace_archived', status: 409 }),
+          body: JSON.stringify({
+            type: 'workplace_archived',
+            title: 'workplace_archived',
+            status: 409,
+          }),
         })
       : route.continue());
   });

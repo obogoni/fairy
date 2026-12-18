@@ -436,7 +436,7 @@ test('a free day shows "Dia livre", and "Agendar consulta" books on it over the 
   await expect(dayChips(page)).toHaveText(['Hoje', 'Amanhã', 'Qua, 23 dez']);
   await expect(dayChips(page).nth(2)).toHaveAttribute('aria-pressed', 'true');
   // The month is behind the form, with that day chosen.
-  const behind = page.locator('.booking__backdrop');
+  const behind = page.getByTestId('agenda-backdrop');
   await expect(deskLabel(behind)).toHaveText('Dezembro 2026');
   await expect(behind.locator('[aria-current="true"]')).toHaveAttribute(
     'aria-label',
@@ -478,7 +478,7 @@ test('"+ Agendar" on the month starts on today and comes back to the month (crit
   await header(page).getByRole('link', { name: 'Agendar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Nova consulta' })).toBeVisible();
   await expect(dayChips(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
-  await expect(deskLabel(page.locator('.booking__backdrop'))).toHaveText('Janeiro 2027');
+  await expect(deskLabel(page.getByTestId('agenda-backdrop'))).toHaveText('Janeiro 2027');
   await page.getByRole('button', { name: 'Fechar' }).click();
   await expect(page).toHaveURL(/\/mes\/dia\?dia=2027-01-06$/);
   await expect(grid(page).locator('[aria-current="true"]')).toHaveAttribute(

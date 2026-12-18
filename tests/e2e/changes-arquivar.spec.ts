@@ -296,7 +296,7 @@ test('a name taken only by an archived place is added with the next colour', asy
   await agendaShown(page);
   await openForm(page);
   await expect(localChips(page).nth(2)).toHaveText('Odonto Centro');
-  await expect(localChips(page).nth(2).locator('.dot')).toHaveCSS(
+  await expect(localChips(page).nth(2).getByTestId('workplace-dot')).toHaveCSS(
     'background-color',
     'rgb(194, 65, 122)',
   );

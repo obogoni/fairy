@@ -242,7 +242,9 @@ export function FormShell({
 
           <div className="flex flex-col gap-2">
             {summary === null || summary === undefined ? null : (
-              <p className="text-center text-14 text-muted">{summary}</p>
+              <p className="text-center text-14 text-muted" data-testid="form-summary">
+                {summary}
+              </p>
             )}
             {send.refused ? (
               <p role="alert" className={`${errorClass} text-center`}>

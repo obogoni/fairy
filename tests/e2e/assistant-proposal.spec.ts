@@ -17,7 +17,12 @@ import { asOwner, expect, isDesktop, phoneOnly, test } from './support.js';
 const WRITTEN = 'Marcar Pedro Martins quinta às 15h no Odonto Centro';
 const BANNER = 'Preenchido pelo assistente. Confira e salve.';
 
-const banner = (page: Page) => page.locator('.assisted');
+// The line over a form the assistant filled in, with its mark and link, found by its text's end.
+const banner = (page: Page) =>
+  page
+    .getByRole('dialog')
+    .getByText(/\. Confira e salve\.$/)
+    .locator('..');
 const unsaved = (page: Page) =>
   page.getByRole('alertdialog', { name: 'Você tem uma consulta sem salvar' });
 const pressed = (page: Page, name: string) =>
@@ -87,13 +92,13 @@ test('a proposal opens Nova consulta filled, with the banner', async ({ page }) 
     'rgb(42, 30, 92)',
   );
   await expect(banner(page).getByTestId('assistant-mark')).toHaveCSS('border-radius', '50%');
-  await expect(page.locator('.booking__summary')).toHaveText(
+  await expect(page.getByTestId('form-summary')).toHaveText(
     'Quinta, 3 dez · 15:00 – 16:00 · Odonto Centro',
   );
   if (isDesktop()) {
     // The same centred dialog as the plain form, over the week.
     await expect(page.getByRole('dialog', { name: 'Nova consulta' })).toBeVisible();
-    await expect(page.locator('.booking__backdrop')).toBeAttached();
+    await expect(page.getByTestId('agenda-backdrop')).toBeAttached();
   }
   const first = await storedDraft(page);
   expect(first?.submissionId).toMatch(/^[0-9a-f-]{36}$/);
@@ -116,7 +121,7 @@ test('Ver conversa shows the conversation and keeps the draft', async ({ page })
 
   await propose(page);
   await page.getByLabel('Duração').selectOption('45');
-  await expect(page.locator('.booking__summary')).toContainText('15:00 – 15:45');
+  await expect(page.getByTestId('form-summary')).toContainText('15:00 – 15:45');
   const left = await storedDraft(page);
 
   await banner(page).getByRole('button', { name: 'Ver conversa' }).click();
@@ -277,14 +282,14 @@ test('a typed draft in the tab asks before the proposal replaces it', async ({ p
   await expect(sheet.getByRole('heading')).toHaveText('Você tem uma consulta sem salvar');
   // Its layer sits above the form and the agenda.
   await expect(sheet.locator('..')).toHaveCSS('z-index', '20');
-  await expect(sheet.locator('.unsaved__text')).toHaveText(
+  await expect(sheet.getByText(/O que fazer com ela\?$/)).toHaveText(
     'Fernanda Dias · Hoje, 14:30 – 15:30 · Clínica Bela Vista. O que fazer com ela?',
   );
   await expect(sheet.getByRole('button')).toHaveText([
     'Trocar pela do pedido',
     'Continuar com Fernanda Dias',
   ]);
-  await expect(sheet.locator('.unsaved__note')).toHaveText(
+  await expect(sheet.getByText(/^Se trocar, /)).toHaveText(
     'Se trocar, a de Fernanda Dias é descartada. Se continuar, o pedido fica no assistente.',
   );
   if (isDesktop()) {
@@ -301,7 +306,7 @@ test('a typed draft in the tab asks before the proposal replaces it', async ({ p
   await page.getByLabel('Início').fill('');
   await page.goBack();
   await propose(page);
-  await expect(sheet.locator('.unsaved__text')).toHaveText(
+  await expect(sheet.getByText(/O que fazer com ela\?$/)).toHaveText(
     'Fernanda Dias · Hoje · Clínica Bela Vista. O que fazer com ela?',
   );
 
@@ -311,14 +316,14 @@ test('a typed draft in the tab asks before the proposal replaces it', async ({ p
   await page.getByLabel('Telefone').fill('(11) 90000-0005');
   await page.goBack();
   await propose(page);
-  await expect(sheet.locator('.unsaved__text')).toHaveText(
+  await expect(sheet.getByText(/O que fazer com ela\?$/)).toHaveText(
     'Consulta sem nome · Hoje · Clínica Bela Vista. O que fazer com ela?',
   );
   await expect(sheet.getByRole('button')).toHaveText([
     'Trocar pela do pedido',
     'Continuar com ela',
   ]);
-  await expect(sheet.locator('.unsaved__note')).toHaveText(
+  await expect(sheet.getByText(/^Se trocar, /)).toHaveText(
     'Se trocar, ela é descartada. Se continuar, o pedido fica no assistente.',
   );
 });
