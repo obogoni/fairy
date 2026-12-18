@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-18 - user: "I approve. Go ahead."
 **Settled mid-build:** none
-**Review:** <written when the review is sent>
+**Review:** sent at 79ee6ed
 **Fix pass:** <written when the fix pass is made>
 **Break the plan:** not owed - no third-party write and no `Landing` door: classes become utilities through the legacy layer (ADR 0026), and e2e locators change how they find the same elements
 
