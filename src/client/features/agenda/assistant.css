@@ -57,7 +57,7 @@
 .assist-bar__image {
   position: absolute;
   top: 50%;
-  right: 8px;
+  right: 5px;
   transform: translateY(-50%);
   width: 44px;
   height: 44px;
@@ -275,7 +275,7 @@
   margin-top: -10px;
   display: flex;
   gap: 14px;
-  padding: 12px;
+  padding: 12px 4px 12px 12px;
   border-radius: 24px;
   border: 1.5px solid #ece6ff;
   background: #ffffff;
@@ -298,7 +298,7 @@
   align-items: flex-start;
   gap: 8px;
   min-width: 0;
-  padding-top: 4px;
+  padding-top: 0;
 }
 
 .print-card__name {
@@ -808,16 +808,16 @@
   align-items: center;
   gap: 10px;
   max-width: 360px;
-  height: 48px;
-  padding: 0 6px 0 4px;
+  height: 58px;
+  padding: 0 8px 0 6px;
   border-radius: 16px;
-  border: 1.5px solid #e0dbf5;
+  border: 1.5px solid var(--border);
   background: var(--lavender);
 }
 
 .desk-assist__thumb {
   width: 32px;
-  height: 40px;
+  height: 44px;
   border-radius: 8px;
   background: #e8e6ee;
   object-fit: cover;
