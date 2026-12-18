@@ -49,7 +49,7 @@ flowchart LR
 | domain | none |
 | stored data | nothing to migrate |
 | readers | the overlap sheet, Cancelados and the desktop month's chosen day: same pixels, same aria |
-| shared code | `Place` is unchanged; its other callers (`grep -rn "<Place " src/client`) keep using it. `locaisNames` - callers (`grep -rn "locaisNames" tests`): `tests/e2e/workplace.spec.ts:268,330,351,356,382,436`, `tests/e2e/changes-arquivar.spec.ts:44,97`, each keeping its assertion (criterion 11). `sisoTailwind()` - callers: `eslint.config.mjs`, `tests/repo/siso-lint.test.ts` |
+| shared code | `Place` is unchanged; its other callers (`grep -rn "<Place " src/client`) keep using it. `locaisNames` - callers (`grep -rn "locaisNames" tests`): `tests/e2e/workplace.spec.ts:268,330,351,356,382,436`, `tests/e2e/changes-arquivar.spec.ts:44,97,115,157,279,284,…` (eight uses), each keeping its assertion (criterion 11). `sisoTailwind()` - callers: `eslint.config.mjs`, `tests/repo/siso-lint.test.ts` |
 
 Data: none - styling, lint and tests only.
 
@@ -96,7 +96,7 @@ The dot and workplace name under a patient come from one component in the three 
 **Acceptance Criteria**
 
 10. The e2e helper `locaisNames` SHALL find each LOCAIS row's name by role, label or text, with no element-type or class selector (`locator('span')`, `.locais__name`)
-11. WHEN the Ajustes e2e tests run THEN each SHALL assert the same names in the same order as before: `workplace.spec.ts` at its six uses and `changes-arquivar.spec.ts` at its two
+11. WHEN the Ajustes e2e tests run THEN each SHALL assert the same names in the same order as before: `workplace.spec.ts` at its six uses and `changes-arquivar.spec.ts` at its eight (the plan first counted two: its grep was cut short)
 12. WHEN `pnpm e2e` runs THEN every test SHALL pass on phone and desktop
 
 ## Out of scope

@@ -222,7 +222,14 @@ export function locaisRows(page: Page): Locator {
     .getByRole('listitem');
 }
 
-/** Each LOCAIS row's name: the row's one text beside its dot, before "Arquivar". */
-export function locaisNames(page: Page): Locator {
-  return locaisRows(page).locator('span').filter({ hasText: /\S/ });
+/**
+ * LOCAIS shows exactly `names`, in order: row by row, its name found by its text, so another text
+ * in a row (a count, a tag) is never read as a name.
+ */
+export async function expectLocaisNames(page: Page, names: string[]): Promise<void> {
+  const rows = locaisRows(page);
+  await expect(rows).toHaveCount(names.length);
+  for (const [index, name] of names.entries()) {
+    await expect(rows.nth(index).getByText(name, { exact: true })).toBeVisible();
+  }
 }
