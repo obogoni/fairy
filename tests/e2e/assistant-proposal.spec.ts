@@ -79,14 +79,14 @@ test('a proposal opens Nova consulta filled, with the banner', async ({ page }) 
   await expect(page.getByLabel('Duração')).toHaveValue('60');
   await pressed(page, 'Odonto Centro');
   await expect(banner(page)).toContainText(BANNER);
-  await expect(banner(page).locator('.assistant-mark')).toBeVisible();
+  await expect(banner(page).getByTestId('assistant-mark')).toBeVisible();
   await expect(banner(page).getByRole('button', { name: 'Ver conversa' })).toBeVisible();
   // css-lint 11: the mark keeps its round índigo disc on the booking form.
-  await expect(banner(page).locator('.assistant-mark')).toHaveCSS(
+  await expect(banner(page).getByTestId('assistant-mark')).toHaveCSS(
     'background-color',
     'rgb(42, 30, 92)',
   );
-  await expect(banner(page).locator('.assistant-mark')).toHaveCSS('border-radius', '50%');
+  await expect(banner(page).getByTestId('assistant-mark')).toHaveCSS('border-radius', '50%');
   await expect(page.locator('.booking__summary')).toHaveText(
     'Quinta, 3 dez · 15:00 – 16:00 · Odonto Centro',
   );
@@ -159,7 +159,7 @@ test('after the hand-off the conversation offers Abrir consulta', async ({ page 
   // The last exchange, then the ready line.
   await expect(thread.nth(-2)).toHaveText('Você: Pedro Martins');
   const ready = thread.last();
-  await expect(ready.locator('.assistant-mark')).toBeVisible();
+  await expect(ready.getByTestId('assistant-mark')).toBeVisible();
   await expect(ready.locator('.thread__question')).toHaveText('Consulta pronta para conferir.');
   await expect(ready.locator('.thread__sub')).toHaveText(
     'Quinta, 3 dez · 15:00 – 16:00 · Odonto Centro',

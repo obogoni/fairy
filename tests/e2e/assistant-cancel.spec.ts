@@ -46,7 +46,7 @@ test('MC-33 a cancel opens the appointment with the card at hand', async ({ page
   const screen = consulta(page);
   await expect(screen.getByRole('heading', { name: 'Juliana Rocha' })).toBeVisible();
   await expect(card(page)).toBeVisible();
-  await expect(card(page).locator('.assistant-mark')).toBeVisible();
+  await expect(card(page).getByTestId('assistant-mark')).toBeVisible();
   await expect(card(page)).toContainText(
     'Confira o dia e o horário. O horário fica livre, e dá para desfazer.',
   );

@@ -66,7 +66,7 @@ test('a question shows its choices and the reply box', async ({ page }) => {
 
   const asked = panel.locator('.thread__assistant').last();
   await expect(asked.locator('.thread__question')).toHaveText('Em qual local?');
-  await expect(asked.locator('.assistant-mark')).toBeVisible();
+  await expect(asked.getByTestId('assistant-mark')).toBeVisible();
   const names = ['Clínica Bela Vista', 'Odonto Centro', 'Consultório Jardins'];
   await expect(asked.getByRole('button')).toHaveText(names);
   for (const [index, name] of names.entries()) {
@@ -77,9 +77,12 @@ test('a question shows its choices and the reply box', async ({ page }) => {
   }
   // css-lint 8 and 11: outside a card the dot keeps its 10 px; the mark is a round índigo disc.
   await expect(choice(page, 'Odonto Centro').locator('.thread__dot')).toHaveCSS('width', '10px');
-  await expect(asked.locator('.assistant-mark')).toHaveCSS('background-color', 'rgb(42, 30, 92)');
-  await expect(asked.locator('.assistant-mark')).toHaveCSS('border-radius', '50%');
-  await expect(asked.locator('.assistant-mark')).toHaveCSS('width', '32px');
+  await expect(asked.getByTestId('assistant-mark')).toHaveCSS(
+    'background-color',
+    'rgb(42, 30, 92)',
+  );
+  await expect(asked.getByTestId('assistant-mark')).toHaveCSS('border-radius', '50%');
+  await expect(asked.getByTestId('assistant-mark')).toHaveCSS('width', '32px');
   await expect(replyBox(page)).toHaveAttribute('placeholder', 'Ou escreva a resposta');
   // The arrow is active under a question (captures 06 and 24); an empty answer sends nothing.
   await expect(replySend(page)).toBeEnabled();
@@ -185,7 +188,7 @@ test('nothing found offers another request and the form', async ({ page }) => {
   await expect(said.locator('.thread__sub')).toHaveText(
     'Ela não pede para marcar, mudar ou cancelar.',
   );
-  await expect(said.locator('.assistant-mark')).toBeVisible();
+  await expect(said.getByTestId('assistant-mark')).toBeVisible();
   await expect(panel.locator('.assist__foot').getByRole('button')).toHaveText([
     'Fazer outro pedido',
     'Agendar pelo formulário',
