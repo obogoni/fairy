@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { Link, useLocation } from 'react-router';
 import type { AppointmentChoice } from '../../../shared/assistant.js';
-import { type Workplace, workplaceColor } from '../../../shared/workplace.js';
+import type { Workplace } from '../../../shared/workplace.js';
 import { type Conversation, type Shown, useAssistant } from '../../common/assistant.js';
 import {
   cardLine,
@@ -26,6 +26,7 @@ import {
   PlusMark,
 } from '../../common/brand.js';
 import { whenLine } from '../../common/format.js';
+import { PlaceDot } from '../../common/place.js';
 import { errorClass, hiddenClass } from '../../common/ui.js';
 
 type Workplaces = ReadonlyMap<string, Workplace>;
@@ -54,6 +55,14 @@ const actionClass = {
 } as const;
 
 const actionsClass = 'flex flex-col gap-2';
+
+/** What the assistant says, and the line under it (captures 05 to 11). */
+const questionClass = 'pt-1 font-title text-20 leading-120 font-semibold';
+const subClass = 'text-15 leading-140 text-muted';
+
+/** "Nenhuma destas" and "Procurar na agenda" under the cards (captures 10 and 11). */
+const linkClass =
+  'mt-2 cursor-pointer self-start border-none bg-transparent px-0 py-1 font-body text-15 font-bold text-link underline';
 
 /** The line under the desktop's bar: the hint, or the box's error (captures 20 to 22). */
 const deskLineClass = {
@@ -257,8 +266,8 @@ function Compose() {
 
 function Mine({ children }: { children: ReactNode }) {
   return (
-    <div className="thread__mine">
-      <p className="thread__bubble">
+    <div className="flex justify-end" data-testid="dentist-line">
+      <p className="rounded-18 rounded-tr-4 bg-indigo px-3.5 py-2.5 text-15 font-bold wrap-anywhere whitespace-pre-wrap text-white">
         <span className={hiddenClass}>Você: </span>
         {children}
       </p>
@@ -268,9 +277,9 @@ function Mine({ children }: { children: ReactNode }) {
 
 function FromAssistant({ children }: { children: ReactNode }) {
   return (
-    <div className="thread__assistant">
+    <div className="flex items-start gap-2.5" data-testid="assistant-said">
       <AssistantMark />
-      <div className="thread__said">{children}</div>
+      <div className="flex min-w-0 grow flex-col gap-2.5">{children}</div>
     </div>
   );
 }
@@ -291,9 +300,14 @@ function Line({
   switch (shown.kind) {
     case 'request':
       return shown.pasted ? (
-        <div className="thread__pasted">
+        <div className="flex flex-col items-start gap-1" data-testid="pasted-message">
           <p className={pastedClass}>Mensagem colada</p>
-          <p className="thread__pasted-text">{shown.text}</p>
+          <p
+            data-testid="pasted-text"
+            className="max-w-75 rounded-18 rounded-tl-4 border-1.5 border-mist bg-white px-3.5 py-3 text-15 leading-140 wrap-anywhere whitespace-pre-wrap"
+          >
+            {shown.text}
+          </p>
         </div>
       ) : (
         <Mine>{shown.text}</Mine>
@@ -321,7 +335,9 @@ function Line({
       }
       return (
         <FromAssistant>
-          <p className="thread__question">{questionText(shown.field)}</p>
+          <p className={questionClass} data-testid="assistant-question">
+            {questionText(shown.field)}
+          </p>
           {current
             ? shown.choices.map((value) => {
                 const label = choiceLabel(shown.field, value, { today, workplaces });
@@ -329,13 +345,13 @@ function Line({
                   <button
                     key={value}
                     type="button"
-                    className="thread__choice"
+                    className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-24 border-1.5 border-border bg-white px-4 py-0 text-left font-body text-16 font-bold text-indigo"
                     onClick={() => {
                       assistant.choose(value);
                     }}
                   >
                     {label.dot === undefined ? null : (
-                      <span className="thread__dot" style={{ background: label.dot }} />
+                      <PlaceDot workplace={undefined} large color={label.dot} />
                     )}
                     {label.text}
                   </button>
@@ -363,29 +379,30 @@ function AppointmentCards({
   const assistant = useAssistant();
   return (
     <FromAssistant>
-      <p className="thread__question">{questionText('appointmentId')}</p>
-      <p className="thread__sub">{countLine(appointments.length)}</p>
+      <p className={questionClass} data-testid="assistant-question">
+        {questionText('appointmentId')}
+      </p>
+      <p className={subClass} data-testid="assistant-detail">
+        {countLine(appointments.length)}
+      </p>
       {current ? (
-        <ul className="thread__cards">
+        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
           {appointments.map((appointment) => {
             const place = workplaces.get(appointment.workplaceId);
             return (
               <li key={appointment.id}>
                 <button
                   type="button"
-                  className="thread__card"
+                  className="box-border flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-24 border-1.5 border-border bg-white px-4 py-3 text-left font-body text-16 text-indigo"
                   onClick={() => {
                     assistant.choose(appointment.id);
                   }}
                 >
-                  <span className="thread__card-name">{appointment.patientName}</span>
-                  <span className="thread__card-when">{cardLine(appointment)}</span>
+                  <span className="text-16 font-bold">{appointment.patientName}</span>
+                  <span className="text-15">{cardLine(appointment)}</span>
                   {place === undefined ? null : (
-                    <span className="thread__card-place">
-                      <span
-                        className="thread__dot"
-                        style={{ background: workplaceColor(place.position) }}
-                      />
+                    <span className="flex items-center gap-1.5 text-13 text-muted">
+                      <PlaceDot workplace={place} />
                       {place.name}
                     </span>
                   )}
@@ -398,7 +415,7 @@ function AppointmentCards({
       {current ? (
         <button
           type="button"
-          className="thread__link"
+          className={linkClass}
           onClick={() => {
             assistant.noneOfThese();
           }}
@@ -415,12 +432,16 @@ function NoMatch({ current }: { current: boolean }) {
   const assistant = useAssistant();
   return (
     <FromAssistant>
-      <p className="thread__question">{questionText('appointmentId')}</p>
-      <p className="thread__sub">{NO_MATCH}</p>
+      <p className={questionClass} data-testid="assistant-question">
+        {questionText('appointmentId')}
+      </p>
+      <p className={subClass} data-testid="assistant-detail">
+        {NO_MATCH}
+      </p>
       {current ? (
         <button
           type="button"
-          className="thread__link"
+          className={linkClass}
           onClick={() => {
             assistant.searchAgenda();
           }}
@@ -444,7 +465,7 @@ function Thread({
 }) {
   const { phase, shown, proposal } = conversation;
   return (
-    <div className="thread">
+    <div className="flex flex-col gap-4.5" data-testid="assistant-thread">
       {shown.map((line, index) => (
         <Line
           key={index}
@@ -455,32 +476,39 @@ function Thread({
         />
       ))}
       {phase === 'reading' ? (
-        <div className="thread__assistant thread__assistant--center">
+        <div className="flex items-center gap-2.5" data-testid="assistant-said">
           <AssistantMark />
-          <p className="thread__reading">Lendo o pedido</p>
-          <span className="thread__dots" aria-hidden="true">
-            <span />
-            <span />
-            <span />
+          <p className="text-16 font-bold text-link">Lendo o pedido</p>
+          <span className="flex gap-1" aria-hidden="true" data-testid="reading-dots">
+            <span className="size-2 rounded-4 bg-lilac motion-reduce:animate-none motion-reduce:opacity-60 animate-blink" />
+            <span className="size-2 rounded-4 bg-lilac motion-reduce:animate-none motion-reduce:opacity-60 animate-blink-200ms" />
+            <span className="size-2 rounded-4 bg-lilac motion-reduce:animate-none motion-reduce:opacity-60 animate-blink-400ms" />
           </span>
         </div>
       ) : null}
       {phase === 'nothing' ? (
         <FromAssistant>
-          <p className="thread__question">Não encontrei um pedido de consulta nesta mensagem.</p>
-          <p className="thread__sub">Ela não pede para marcar, mudar ou cancelar.</p>
+          <p className={questionClass} data-testid="assistant-question">
+            Não encontrei um pedido de consulta nesta mensagem.
+          </p>
+          <p className={subClass} data-testid="assistant-detail">
+            Ela não pede para marcar, mudar ou cancelar.
+          </p>
         </FromAssistant>
       ) : null}
       {phase === 'unavailable' || phase === 'capped' ? (
-        <div className="thread__alert">
-          <AlertMark size={12} />
-          <div className="thread__alert-text">
-            <p className="thread__alert-title">
+        <div
+          data-testid="assistant-alert"
+          className="flex items-start gap-3 rounded-20 bg-danger-soft px-4 py-3.5 text-danger"
+        >
+          <AlertMark size={12} className="mt-1.25 shrink-0" />
+          <div className="flex flex-col gap-1">
+            <p className="text-16 font-bold">
               {phase === 'capped'
                 ? 'O assistente já leu muitos pedidos hoje.'
                 : 'O assistente não está disponível agora.'}
             </p>
-            <p className="thread__alert-body">
+            <p className="text-14 leading-145 text-indigo">
               {phase === 'capped'
                 ? 'Ele volta amanhã. Seu pedido continua aqui, e o formulário funciona como sempre.'
                 : 'Seu pedido continua aqui. Tente de novo em alguns minutos ou agende pelo formulário.'}
@@ -491,11 +519,15 @@ function Thread({
       {phase === 'proposed' && proposal !== null ? (
         <FromAssistant>
           {proposal.kind === 'cancel' ? (
-            <p className="thread__question">Pedido para cancelar esta consulta.</p>
+            <p className={questionClass} data-testid="assistant-question">
+              Pedido para cancelar esta consulta.
+            </p>
           ) : (
             <>
-              <p className="thread__question">Consulta pronta para conferir.</p>
-              <p className="thread__sub">
+              <p className={questionClass} data-testid="assistant-question">
+                Consulta pronta para conferir.
+              </p>
+              <p className={subClass} data-testid="assistant-detail">
                 {whenLine(proposal.localDate, today, proposal.localStart, proposal.durationMinutes)}{' '}
                 · {workplaces.get(proposal.workplaceId)?.name}
               </p>
@@ -523,7 +555,7 @@ function ReplyBox({
   const check = sendable(text);
   return (
     <form
-      className="reply"
+      className="flex flex-col gap-1.5"
       onSubmit={(event) => {
         event.preventDefault();
         if (!reading && check.ok) {
@@ -532,13 +564,13 @@ function ReplyBox({
         }
       }}
     >
-      <div className="reply__row">
+      <div className="flex items-center gap-2">
         <label htmlFor="resposta" className={hiddenClass}>
           Sua resposta
         </label>
         <input
           id="resposta"
-          className="reply__input"
+          className="box-border min-h-12 min-w-0 grow rounded-24 border-1.5 border-border bg-white px-4 py-0 font-body text-16 text-indigo outline-none placeholder:text-placeholder focus:border-2 focus:border-lilac"
           type="text"
           autoComplete="off"
           placeholder={placeholder}
@@ -549,7 +581,7 @@ function ReplyBox({
         />
         <button
           type="submit"
-          className="reply__send"
+          className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-24 border-none bg-lilac text-white disabled:cursor-default disabled:bg-border"
           aria-label="Enviar resposta"
           disabled={reading}
         >
@@ -826,7 +858,7 @@ export function DesktopAssistantPanel({
     <div className="panel" data-testid="assistant-dim">
       <section
         ref={dialog}
-        className="panel__dialog assist-panel"
+        className="panel__dialog gap-4.5 px-6 pt-5 pb-6 outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="assistente"

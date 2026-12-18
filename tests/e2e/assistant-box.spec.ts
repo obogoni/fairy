@@ -165,8 +165,8 @@ test("Colar mensagem pastes the clipboard's text and marks it", async ({ page })
   await expect(enviar(page)).toBeEnabled();
 
   await enviar(page).click();
-  await expect(sheet.locator('.thread__pasted')).toContainText('Mensagem colada');
-  await expect(sheet.locator('.thread__pasted-text')).toHaveText(PASTED);
+  await expect(sheet.getByTestId('pasted-message')).toContainText('Mensagem colada');
+  await expect(sheet.getByTestId('pasted-text')).toHaveText(PASTED);
   expect(turns.requests).toEqual([{ transcript: [], message: { text: PASTED } }]);
 });
 
@@ -202,7 +202,7 @@ test('a keyboard paste into an empty box marks it, and emptying the box unmarks 
     await page.keyboard.press('ControlOrMeta+V');
     await expect(mark).toBeVisible();
     await enviar(page).click();
-    await expect(conversation(page).locator('.thread__pasted-text')).toHaveText(PASTED);
+    await expect(conversation(page).getByTestId('pasted-text')).toHaveText(PASTED);
     return;
   }
 
@@ -213,16 +213,16 @@ test('a keyboard paste into an empty box marks it, and emptying the box unmarks 
   await box.fill('');
   await box.fill(WRITTEN);
   await box.press('Enter');
-  await expect(conversation(page).locator('.thread__mine')).toHaveText(`Você: ${WRITTEN}`);
-  await expect(conversation(page).locator('.thread__pasted')).toHaveCount(0);
+  await expect(conversation(page).getByTestId('dentist-line')).toHaveText(`Você: ${WRITTEN}`);
+  await expect(conversation(page).getByTestId('pasted-message')).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await box.focus();
   await page.keyboard.press('ControlOrMeta+V');
   await expect(box).toHaveValue(PASTED);
   await box.press('Enter');
-  await expect(conversation(page).locator('.thread__pasted-text')).toHaveText(PASTED);
-  await expect(conversation(page).locator('.thread__pasted')).toContainText('Mensagem colada');
+  await expect(conversation(page).getByTestId('pasted-text')).toHaveText(PASTED);
+  await expect(conversation(page).getByTestId('pasted-message')).toContainText('Mensagem colada');
 });
 
 test('Colar mensagem with nothing to read only focuses the box', async ({ page }) => {
@@ -259,10 +259,10 @@ test('Enviar sends the request and shows it while reading', async ({ page }) => 
   await sendRequest(page, WRITTEN);
 
   const panel = conversation(page);
-  await expect(panel.locator('.thread__mine')).toHaveText(`Você: ${WRITTEN}`);
+  await expect(panel.getByTestId('dentist-line')).toHaveText(`Você: ${WRITTEN}`);
   await expect(panel.getByText('Lendo o pedido', { exact: true })).toBeVisible();
   await expect(
-    panel.locator('.thread__reading').locator('..').getByTestId('assistant-mark'),
+    panel.getByText('Lendo o pedido', { exact: true }).locator('..').getByTestId('assistant-mark'),
   ).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Preencher sem o assistente' })).toBeVisible();
   expect(turns.requests).toEqual([{ transcript: [], message: { text: WRITTEN } }]);

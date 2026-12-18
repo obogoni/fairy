@@ -82,7 +82,7 @@ test('Pergunta', async ({ page }) => {
   const { who } = await assistantMonday(page);
   await stubTurns(page, { question: 'workplaceId', choices: who.workplaces.map((w) => w.id) });
   await write(page, 'Marcar Pedro Martins quinta às 15h');
-  await expect(conversation(page).locator('.thread__question')).toHaveText('Em qual local?');
+  await expect(conversation(page).getByTestId('assistant-question')).toHaveText('Em qual local?');
 
   await shoot(page, 'assistente-pergunta');
 });
@@ -99,10 +99,12 @@ test('Resposta', async ({ page }) => {
   await send(page);
   const panel = conversation(page);
   await panel.getByRole('button', { name: 'Odonto Centro', exact: true }).click();
-  await expect(panel.locator('.thread__question').last()).toHaveText('Qual o nome do paciente?');
+  await expect(panel.getByTestId('assistant-question').last()).toHaveText(
+    'Qual o nome do paciente?',
+  );
   await replyBox(page).fill('Pedro Martins');
   await replySend(page).click();
-  await expect(panel.locator('.thread__mine')).toHaveCount(2);
+  await expect(panel.getByTestId('dentist-line')).toHaveCount(2);
 
   await shoot(page, 'assistente-resposta');
 });
@@ -145,7 +147,7 @@ test('Várias', async ({ page }) => {
     appointments: [rocha, moraes],
   });
   await write(page, MOVE);
-  await expect(conversation(page).locator('.thread__card')).toHaveCount(2);
+  await expect(conversation(page).getByRole('list').getByRole('button')).toHaveCount(2);
 
   await shoot(page, 'assistente-varias');
 });
@@ -212,9 +214,9 @@ test('Limite', async ({ page }) => {
   await stubTurns(page, { status: 429 });
   await paste(page, PASTED);
   await send(page);
-  await expect(conversation(page).locator('.thread__alert-title')).toHaveText(
-    'O assistente já leu muitos pedidos hoje.',
-  );
+  await expect(
+    conversation(page).getByText('O assistente já leu muitos pedidos hoje.', { exact: true }),
+  ).toBeVisible();
 
   await shoot(page, 'assistente-limite');
 });

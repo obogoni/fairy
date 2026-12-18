@@ -33,7 +33,7 @@ async function propose(page: Page, text = WRITTEN): Promise<void> {
   } else {
     await bar(page).click();
     // A conversation still on hand (a kept proposal) ends before a new request.
-    if ((await conversation(page).locator('.thread').count()) > 0) {
+    if ((await conversation(page).getByTestId('assistant-thread').count()) > 0) {
       await conversation(page).getByRole('button', { name: 'Fechar' }).click();
       await bar(page).click();
     }
@@ -146,7 +146,7 @@ test('after the hand-off the conversation offers Abrir consulta', async ({ page 
   await requestBox(page).fill('Marcar quinta às 15h no Odonto Centro');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   // While a turn reads the reply box sends nothing (AC 9): answer once the question is there.
-  await expect(conversation(page).locator('.thread__question')).toHaveText(
+  await expect(conversation(page).getByTestId('assistant-question')).toHaveText(
     'Qual o nome do paciente?',
   );
   await replyBox(page).fill('Pedro Martins');
@@ -156,13 +156,15 @@ test('after the hand-off the conversation offers Abrir consulta', async ({ page 
 
   await assistedLine(page).getByRole('button', { name: 'Ver conversa' }).click();
   const panel = conversation(page);
-  const thread = panel.locator('.thread > *');
+  const thread = panel.getByTestId('assistant-thread').locator(':scope > *');
   // The last exchange, then the ready line.
   await expect(thread.nth(-2)).toHaveText('Você: Pedro Martins');
   const ready = thread.last();
   await expect(ready.getByTestId('assistant-mark')).toBeVisible();
-  await expect(ready.locator('.thread__question')).toHaveText('Consulta pronta para conferir.');
-  await expect(ready.locator('.thread__sub')).toHaveText(
+  await expect(ready.getByTestId('assistant-question')).toHaveText(
+    'Consulta pronta para conferir.',
+  );
+  await expect(ready.getByTestId('assistant-detail')).toHaveText(
     'Quinta, 3 dez · 15:00 – 16:00 · Odonto Centro',
   );
   await expect(actions(page).getByRole('button')).toHaveText(['Abrir consulta']);
@@ -189,7 +191,7 @@ test('a saved proposal sends origin with edited and ends the conversation', asyn
   if (!isDesktop()) {
     await bar(page).click();
     await expect(requestBox(page)).toHaveValue('');
-    await expect(conversation(page).locator('.thread')).toHaveCount(0);
+    await expect(conversation(page).getByTestId('assistant-thread')).toHaveCount(0);
     await conversation(page).getByRole('button', { name: 'Fechar' }).click();
   }
 
@@ -226,7 +228,7 @@ test('a proposal saved twice ends the conversation at the repeat', async ({ page
   await expect(page).toHaveURL(new RegExp(`/semana\\?de=${THURSDAY}$`));
   await bar(page).click();
   await expect(requestBox(page)).toHaveValue('');
-  await expect(conversation(page).locator('.thread')).toHaveCount(0);
+  await expect(conversation(page).getByTestId('assistant-thread')).toHaveCount(0);
 });
 
 test('a booking from the form sends no origin', async ({ page }) => {
@@ -412,7 +414,7 @@ test("saving an earlier proposal's draft keeps the other conversation", async ({
   await bar(page).click();
   const panel = conversation(page);
   await expect(panel.getByText('Consulta pronta para conferir.')).toBeVisible();
-  await expect(panel.locator('.thread__sub')).toHaveText(
+  await expect(panel.getByTestId('assistant-detail')).toHaveText(
     'Quinta, 3 dez · 17:00 – 18:00 · Odonto Centro',
   );
   await expect(panel.getByRole('button', { name: 'Abrir consulta' })).toBeVisible();
