@@ -3,7 +3,7 @@
 **Approved**: 2026-12-17 - user: "pre-approved in /goal"
 **Settled mid-build:** none
 **Review:** sent at 728fbee
-**Fix pass:** <written when the fix pass is made>
+**Fix pass:** done - the review's one finding (the mark found by test id, not role, label or text) is kept with its reason, now an `Out of scope` row, and `siso-lint.mjs`'s comment names test ids for decorative elements; no code changed
 **Break the plan:** not owed - no third-party write and no `Landing` door: three stylesheets become utilities through the legacy layer (ADR 0026), the theme gains three values from today's CSS, and e2e locators change how they find the same elements
 
 ## Problem
@@ -101,6 +101,7 @@ None - utilities, two small components and three theme values, which a later tic
 | Excluded | Why |
 | --- | --- |
 | Merging `sheet*` with `assist-sheet*` | The ticket notes the two systems and asks for no merge; `assistant.css` has its own ticket |
+| Finding the assistant's mark by role, label or text, as the ticket asks | The mark is `aria-hidden` and has no text, so no role, label or text reaches it; a label added only for tests would be read by nothing else. It is found by `data-testid="assistant-mark"`, as the workplace dot already is (AD-050). Raised by the review; kept with this reason |
 | `.button`, `.error`, `.thread__*` and the other classes these parts sit beside | Owned by `styles.css` and `assistant.css`, converted with those tickets |
 
 ## Assumptions
