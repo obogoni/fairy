@@ -48,7 +48,7 @@ flowchart LR
 | domain | none |
 | stored data | nothing to migrate |
 | readers | the desktop's Mês, and the Consulta panel drawn over it |
-| shared code | none - `desktop-month.tsx`'s components are its own; `MonthLegend`, `FaltouTag` and `Place` are used as they are. `layout-and-style.md` says "There is one breakpoint": it gains the second |
+| shared code | `tests/repo/siso-lint.test.ts` used `lg:p-4` as its sample of a breakpoint the theme lacks (FRY-71 criterion 9): the sample becomes `xl:p-4`, the claim unchanged, and `max-lg:px-2` joins the classes that pass. `desktop-month.tsx`'s components are its own; `MonthLegend`, `FaltouTag` and `Place` are used as they are. `layout-and-style.md` says "There is one breakpoint": it gains the second |
 
 Data: none - styling only.
 

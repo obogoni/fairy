@@ -47,7 +47,8 @@ async function findings(code: string): Promise<string[]> {
 const inClassName = (classes: string) => `export const A = () => <p className="${classes}" />;\n`;
 
 describe('a value outside Siso fails at its class (criterion 9)', () => {
-  it.each(['bg-red-500', 'text-19', 'rounded-lg', 'shadow-md', 'font-sans', 'lg:p-4'])(
+  // `xl:` stands for a breakpoint the theme lacks; `lg` joined it in FRY-82 (AD-051).
+  it.each(['bg-red-500', 'text-19', 'rounded-lg', 'shadow-md', 'font-sans', 'xl:p-4'])(
     '%s',
     async (name) => {
       expect(await findings(inClassName(name))).toEqual([
@@ -82,6 +83,7 @@ describe('a value outside Siso fails at its class (criterion 9)', () => {
       'font-body',
       'font-bold',
       'md:p-4',
+      'max-lg:px-2',
       'p-4.5',
       'left-1/2',
       'md:-translate-x-1/2',
