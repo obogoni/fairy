@@ -203,8 +203,10 @@ test('on the desktop a failed week read fails the whole page', async ({ page }) 
 
   await expect(failure(page)).toBeVisible();
   await expect.poll(sent).toContain('from=2026-11-29&to=2027-01-09');
-  await expect(page.locator('.desk__today')).toHaveCount(0);
-  await expect(page.locator('.desk__week')).toHaveCount(0);
+  await expect(page.getByRole('complementary', { name: 'Hoje' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: /^(Seg|Ter|Qua|Qui|Sex|Sáb|Dom) \d/ })).toHaveCount(
+    0,
+  );
   await expect(page.locator('.now-card')).toHaveCount(0);
   await expect(page.getByText('Carlos Lima')).toHaveCount(0);
   await expect(page.getByText('Dia livre')).toHaveCount(0);

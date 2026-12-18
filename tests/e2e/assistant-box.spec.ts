@@ -272,7 +272,7 @@ test('Enviar sends the request and shows it while reading', async ({ page }) => 
     const box = await panel.boundingBox();
     expect(box?.width).toBe(440);
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBe(page.viewportSize()?.width);
-    await expect(page.locator('.desk__week')).toBeVisible();
+    await expect(page.getByRole('main', { includeHidden: true })).toBeVisible();
   }
   turns.release();
   await expect(panel.getByText('Em qual local?')).toBeVisible();

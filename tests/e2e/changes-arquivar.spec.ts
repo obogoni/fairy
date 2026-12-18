@@ -175,9 +175,8 @@ test("an archived place's appointments keep its name and colour and can still ch
 
   // Hoje, Semana and its screen.
   await open(page);
-  const hojeRow = today(page)
-    .locator('.row, .desk__later-row')
-    .filter({ hasText: 'Juliana Rocha' });
+  // The patient's name and, beside it, the place.
+  const hojeRow = today(page).getByText('Juliana Rocha', { exact: true }).locator('..');
   await expect(hojeRow).toContainText('Odonto Centro');
   await expect(hojeRow.getByTestId('workplace-dot')).toHaveCSS(
     'background-color',
