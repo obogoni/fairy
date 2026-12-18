@@ -6,5 +6,4 @@
  * is deleted and its line removed.
  */
 @import './features/agenda/agenda.css' layer(legacy);
-@import './features/agenda/assistant.css' layer(legacy);
 @import './styles.css' layer(legacy);

@@ -54,7 +54,11 @@ const actionClass = {
     'flex min-h-13 cursor-pointer items-center justify-center rounded-26 border-1.5 border-border bg-white px-5 py-0 font-body text-16 font-bold text-indigo',
 } as const;
 
-const actionsClass = 'flex flex-col gap-2';
+/** A column 8 px apart: the box with its hint, the desktop bar with its line, the actions. */
+const stackClass = 'flex flex-col gap-2';
+
+/** A 16 px bold line: the box's label, a card's name, the alert's title. */
+const strongClass = 'text-16 font-bold';
 
 /** What the assistant says, and the line under it (captures 05 to 11). */
 const questionClass = 'pt-1 font-title text-20 leading-120 font-semibold';
@@ -198,8 +202,8 @@ function Compose() {
       }}
     >
       <div className="flex min-h-0 grow flex-col gap-4.5">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="pedido" className="text-16 font-bold">
+        <div className={stackClass}>
+          <label htmlFor="pedido" className={strongClass}>
             O que você quer agendar, mudar ou cancelar?
           </label>
           {box.pasted ? <p className={pastedClass}>Mensagem colada</p> : null}
@@ -398,7 +402,7 @@ function AppointmentCards({
                     assistant.choose(appointment.id);
                   }}
                 >
-                  <span className="text-16 font-bold">{appointment.patientName}</span>
+                  <span className={strongClass}>{appointment.patientName}</span>
                   <span className="text-15">{cardLine(appointment)}</span>
                   {place === undefined ? null : (
                     <span className="flex items-center gap-1.5 text-13 text-muted">
@@ -503,7 +507,7 @@ function Thread({
         >
           <AlertMark size={12} className="mt-1.25 shrink-0" />
           <div className="flex flex-col gap-1">
-            <p className="text-16 font-bold">
+            <p className={strongClass}>
               {phase === 'capped'
                 ? 'O assistente já leu muitos pedidos hoje.'
                 : 'O assistente não está disponível agora.'}
@@ -643,7 +647,7 @@ function Actions({ conversation }: { conversation: Conversation }) {
     }
     case 'nothing':
       return (
-        <div className={actionsClass}>
+        <div className={stackClass}>
           <button
             type="button"
             className={actionClass.primary}
@@ -658,7 +662,7 @@ function Actions({ conversation }: { conversation: Conversation }) {
       );
     case 'unavailable':
       return (
-        <div className={actionsClass}>
+        <div className={stackClass}>
           {toForm('dark')}
           <button
             type="button"
@@ -672,10 +676,10 @@ function Actions({ conversation }: { conversation: Conversation }) {
         </div>
       );
     case 'capped':
-      return <div className={actionsClass}>{toForm('dark')}</div>;
+      return <div className={stackClass}>{toForm('dark')}</div>;
     case 'proposed':
       return (
-        <div className={actionsClass}>
+        <div className={stackClass}>
           <button
             type="button"
             className={actionClass.primary}
@@ -779,7 +783,7 @@ export function DesktopAssistantBar() {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={stackClass}>
       <form
         className="flex items-center gap-3 rounded-30 bg-white py-2.5 pr-2.5 pl-3 shadow-desk-bar"
         onSubmit={(event) => {
