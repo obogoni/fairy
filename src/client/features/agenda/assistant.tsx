@@ -483,10 +483,19 @@ function Thread({
         <div className="flex items-center gap-2.5" data-testid="assistant-said">
           <AssistantMark />
           <p className="text-16 font-bold text-link">Lendo o pedido</p>
-          <span className="flex gap-1" aria-hidden="true" data-testid="reading-dots">
-            <span className="size-2 rounded-4 bg-lilac motion-reduce:animate-none motion-reduce:opacity-60 animate-blink" />
-            <span className="size-2 rounded-4 bg-lilac motion-reduce:animate-none motion-reduce:opacity-60 animate-blink-200ms" />
-            <span className="size-2 rounded-4 bg-lilac motion-reduce:animate-none motion-reduce:opacity-60 animate-blink-400ms" />
+          <span className="flex gap-1" aria-hidden="true">
+            <span
+              className="size-2 rounded-4 bg-lilac motion-reduce:animate-none motion-reduce:opacity-60 animate-blink"
+              data-testid="reading-dot"
+            />
+            <span
+              className="size-2 rounded-4 bg-lilac motion-reduce:animate-none motion-reduce:opacity-60 animate-blink-200ms"
+              data-testid="reading-dot"
+            />
+            <span
+              className="size-2 rounded-4 bg-lilac motion-reduce:animate-none motion-reduce:opacity-60 animate-blink-400ms"
+              data-testid="reading-dot"
+            />
           </span>
         </div>
       ) : null}
@@ -736,7 +745,7 @@ export function PhoneAssistantSheet({
   const tall = conversation?.phase === 'asking';
   return (
     <div className="fixed inset-0 z-30">
-      <div className="absolute inset-0 bg-scrim" aria-hidden="true" />
+      <div className="absolute inset-0 bg-scrim" aria-hidden="true" data-testid="assistant-scrim" />
       <section
         ref={dialog}
         className={tall ? sheetClass.tall : sheetClass.fit}

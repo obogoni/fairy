@@ -52,7 +52,7 @@ test('the phone sheet stacks over the page and stops 112 px from the top', async
   const sheet = conversation(page);
   await expect(sheet.locator('..')).toHaveCSS('z-index', '30');
   await expect(sheet.locator('..')).toHaveCSS('position', 'fixed');
-  await expect(sheet.locator('xpath=preceding-sibling::div')).toHaveCSS(
+  await expect(page.getByTestId('assistant-scrim')).toHaveCSS(
     'background-color',
     'rgba(42, 30, 92, 0.45)',
   );
@@ -69,7 +69,7 @@ test('the reading dots blink one after the other, and stay still for reduced mot
   await stubTurns(page, { held: { question: 'workplaceId' } });
   await sendRequest(page, 'Marcar Pedro Martins quinta às 15h');
 
-  const dots = conversation(page).getByTestId('reading-dots').locator('span');
+  const dots = conversation(page).getByTestId('reading-dot');
   await expect(dots).toHaveCount(3);
   for (const [index, delay] of ['0s', '0.2s', '0.4s'].entries()) {
     await expect(dots.nth(index)).toHaveCSS('animation-name', 'blink');
