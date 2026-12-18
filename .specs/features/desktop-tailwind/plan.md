@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-17 - user: "pre-approved in /goal"
 **Settled mid-build:** none
-**Review:** <written when the review is sent>
+**Review:** sent at 4df4796
 **Fix pass:** <written when the fix pass is made>
 **Break the plan:** not owed - no third-party write and no `Landing` door: a stylesheet becomes utilities through the legacy layer ADR 0026 already set up, shared components gain a desktop variant, and e2e locators change how they find the same elements
 
