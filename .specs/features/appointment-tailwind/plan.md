@@ -30,7 +30,7 @@ This reuses Siso's theme, the legacy layer (ADR 0026) and `common/ui.tsx` (`Butt
 
 1. `fields.tsx` (exists) - its field, label, optional, input, select, group, pair, chip and small-dot classes become utilities. A class string the fields would write a third time becomes a `*Class` constant or a small component in that file, or in `common/ui.tsx` if another feature uses it
 2. `form-shell.tsx` (exists) - the form, head, title, close, footer, summary, refused line, the phone's compact form, box and dim, and the desktop layer become utilities with `md:`. The layer's three looks (plain, `sheet`, `cover`) are chosen in JSX
-3. `booking-page.tsx` (exists), `edit-page.tsx` (exists) - the assistant line (`assisted*`) becomes one shared piece used by both
+3. `booking-page.tsx` (exists), `edit-page.tsx` (exists) - the assistant line (`assisted*`) becomes `AssistedLine` in `assisted-line.tsx` (new), used by both
 4. `unsaved-sheet.tsx` (exists) - the layer, sheet, title, text, actions, buttons and note become utilities with `md:`. The two buttons use `Button` if a variant matches pixel for pixel; otherwise their own class strings
 5. `agenda-page.tsx` (exists) - `booking__backdrop` becomes `hidden md:block`
 6. `appointment.css` (exists) deleted, its line removed from `legacy.css`, its classes gone from the lint's legacy allow-list
@@ -40,7 +40,7 @@ This reuses Siso's theme, the legacy layer (ADR 0026) and `common/ui.tsx` (`Butt
 flowchart LR
     A["1. fields.tsx (exists)"] --> G["7. out: the same screens"]
     B["2. form-shell.tsx (exists)"] --> G
-    C["3. booking-page, edit-page (exists)"] --> G
+    C["3. booking-page, edit-page (exists), assisted-line.tsx (new)"] --> G
     D["4. unsaved-sheet.tsx (exists)"] --> G
     E["5. agenda-page.tsx (exists)"] --> G
     F["6. appointment.css, legacy.css (exists)"] --> G
@@ -53,7 +53,7 @@ flowchart LR
 | domain | none |
 | stored data | nothing to migrate |
 | readers | Agendar, Editar, the phone's form behind a sheet, the desktop dialog, the assistant's hand-offs and the unsaved-booking sheet |
-| shared code | `.dot` is also on `common/place.tsx`'s `PlaceDot`. It keeps its look: `w-2.5 h-2.5 rounded-5 shrink-0` on that element (criterion 9). `FormShell`, `BookingFields` and `UnsavedSheet` keep their props. Where `agenda.css` or `assistant.css` sets the same property on one of these elements with a higher specificity, the utility now wins; the screenshot suite finds each such element |
+| shared code | `.dot` is used only by the Local chips' small dot: `common/place.tsx`'s `PlaceDot` already drew its own (FRY-81), so it is unchanged (criterion 9). `FormShell`, `BookingFields` and `UnsavedSheet` keep their props. Where `agenda.css` or `assistant.css` sets the same property on one of these elements with a higher specificity, the utility now wins; the screenshot suite finds each such element |
 
 Data: none - styling only.
 

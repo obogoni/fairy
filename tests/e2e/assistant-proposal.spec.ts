@@ -275,6 +275,8 @@ test('a typed draft in the tab asks before the proposal replaces it', async ({ p
   await propose(page);
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole('heading')).toHaveText('Você tem uma consulta sem salvar');
+  // Its layer sits above the form and the agenda.
+  await expect(sheet.locator('..')).toHaveCSS('z-index', '20');
   await expect(sheet.locator('.unsaved__text')).toHaveText(
     'Fernanda Dias · Hoje, 14:30 – 15:30 · Clínica Bela Vista. O que fazer com ela?',
   );

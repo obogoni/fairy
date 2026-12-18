@@ -54,7 +54,8 @@ async function write(page: Page, text: string): Promise<void> {
   await send(page);
 }
 
-const banner = (page: Page) => page.locator('.assisted');
+// The line over a form the assistant filled in: "Preenchido pelo assistente." or "Remarcação pedida".
+const banner = (page: Page) => page.getByRole('dialog').getByText(/\. Confira e salve\.$/);
 
 test('Aberto', async ({ page }) => {
   await assistantMonday(page);

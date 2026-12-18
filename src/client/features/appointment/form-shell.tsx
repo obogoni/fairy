@@ -27,6 +27,9 @@ export type FormPhase =
 
 type Outcome = SaveOutcome | ChangeOutcome;
 
+/** A field of the form summed up behind a sheet on the phone. */
+const boxClass =
+  'box-border flex min-h-13 items-center rounded-18 border-1.5 border-border bg-white px-4 text-17';
 /** An outcome that means the appointment is stored. */
 export type Stored = Extract<Outcome, { appointment: Appointment }>;
 
@@ -199,16 +202,18 @@ export function FormShell({
   // One declaration, so lint reads every class it can hold (AD-046).
   const layerClass =
     sheet !== null
-      ? 'booking__layer booking__layer--sheet'
-      : covered
-        ? 'booking__layer booking__layer--cover'
-        : 'booking__layer';
+      ? 'relative min-h-dvh md:fixed md:inset-0 md:box-border md:flex md:min-h-0 md:items-center md:justify-center md:overflow-y-auto md:bg-scrim md:p-8'
+      : 'md:fixed md:inset-0 md:box-border md:flex md:min-h-0 md:items-center md:justify-center md:overflow-y-auto md:bg-scrim md:p-8';
+  // On the desktop a covering sheet stands alone over the agenda, the form hidden behind it.
+  const formClass = covered
+    ? 'box-border flex min-h-dvh flex-col justify-between gap-6 bg-lavender px-5 pt-4 pb-6 md:m-auto md:hidden md:min-h-0 md:w-120 md:max-w-full md:rounded-32 md:shadow-sheet'
+    : 'box-border flex min-h-dvh flex-col justify-between gap-6 bg-lavender px-5 pt-4 pb-6 md:m-auto md:min-h-0 md:w-120 md:max-w-full md:rounded-32 md:shadow-sheet';
 
   return (
     <div className={layerClass}>
       {sheet === null ? (
         <form
-          className="booking__form"
+          className={formClass}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
@@ -217,14 +222,14 @@ export function FormShell({
           onSubmit={onSubmit}
           noValidate
         >
-          <div className="booking__fields">
-            <div className="booking__head">
-              <h1 id={titleId} className="booking__title">
+          <div className="flex flex-col gap-4">
+            <div className="flex min-h-11 items-center justify-between">
+              <h1 id={titleId} className="m-0 font-title text-26 font-semibold">
                 {title}
               </h1>
               <button
                 type="button"
-                className="booking__close"
+                className="flex size-11 cursor-pointer items-center justify-center rounded-22 border-none bg-white text-indigo"
                 aria-label="Fechar"
                 onClick={onClose}
               >
@@ -235,12 +240,12 @@ export function FormShell({
             {children}
           </div>
 
-          <div className="booking__footer">
+          <div className="flex flex-col gap-2">
             {summary === null || summary === undefined ? null : (
-              <p className="booking__summary">{summary}</p>
+              <p className="text-center text-14 text-muted">{summary}</p>
             )}
             {send.refused ? (
-              <p role="alert" className={`${errorClass} booking__refused`}>
+              <p role="alert" className={`${errorClass} text-center`}>
                 Não foi possível salvar. Confira os campos.
               </p>
             ) : null}
@@ -253,19 +258,21 @@ export function FormShell({
       {covered ? cover : null}
       {sheet === null ? null : (
         <>
-          <div className="booking__compact" aria-hidden="true">
-            <p className="booking__title">{title}</p>
-            <div className="booking__box">{form.patientName}</div>
-            <div className="booking__box">
+          <div className="flex flex-col gap-3.5 px-5 py-4 md:hidden" aria-hidden="true">
+            <p className="m-0 flex min-h-11 items-center font-title text-26 font-semibold">
+              {title}
+            </p>
+            <div className={boxClass}>{form.patientName}</div>
+            <div className={boxClass}>
               {normalisePhone(form.patientPhone)
                 ? formatPhone(form.patientPhone.replace(/\D/g, ''))
                 : ''}
             </div>
-            <div className="booking__box">
+            <div className={boxClass}>
               {formDay(form.day, today)} · {form.localStart} · {form.durationMinutes} min
             </div>
           </div>
-          <div className="booking__dim" />
+          <div className="fixed inset-0 bg-scrim md:hidden" />
           {sheet}
         </>
       )}

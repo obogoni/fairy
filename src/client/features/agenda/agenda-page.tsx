@@ -99,7 +99,7 @@ export function AgendaBehind() {
   return (
     <div>
       {desktop && formShown ? (
-        <div className="booking__backdrop" aria-hidden="true" inert>
+        <div className="hidden md:block" data-testid="agenda-backdrop" aria-hidden="true" inert>
           <Agenda target={target} />
         </div>
       ) : null}

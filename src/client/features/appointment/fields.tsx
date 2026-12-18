@@ -37,6 +37,23 @@ export function validate(fields: Fields, workplace: Workplace | undefined): Erro
   return found;
 }
 
+const fieldClass = 'flex min-w-0 flex-col gap-1.5';
+const labelClass = 'p-0 text-14 font-bold';
+const legendClass = 'mb-1.5 p-0 text-14 font-bold';
+const groupClass = 'm-0 flex min-w-0 flex-col gap-1.5 border-none p-0';
+
+/** A focused control thickens its border and keeps its padding, so its text moves 0.5 px (AD-054). */
+const controlClass = {
+  input:
+    'box-border min-h-13 w-full rounded-18 border-1.5 border-border bg-white px-4 font-body text-17 text-indigo focus:border-2 focus:border-lilac focus:outline-none',
+  select:
+    'box-border min-h-13 w-full rounded-18 border-1.5 border-border bg-white px-3 font-body text-17 text-indigo focus:border-2 focus:border-lilac focus:outline-none',
+} as const;
+
+/** A day or place to pick: índigo with white text while pressed. */
+const chipClass =
+  'flex min-h-11 cursor-pointer items-center gap-2 rounded-22 border-1.5 border-border bg-white px-4 font-body text-15 font-bold text-indigo aria-pressed:border-indigo aria-pressed:bg-indigo aria-pressed:text-white';
+
 /**
  * Paciente, Telefone, Dia, Início, Duração and Local (captures 09 and 14). `places` are the chips
  * offered, in order; `otherDay` names a day that is neither today nor tomorrow.
@@ -61,14 +78,14 @@ export function AppointmentFields({
   const isOtherDay = fields.day !== today && fields.day !== tomorrow;
   return (
     <>
-      <div className="booking__field">
-        <label className="booking__label" htmlFor="paciente">
+      <div className={fieldClass}>
+        <label className={labelClass} htmlFor="paciente">
           Paciente
         </label>
         <input
           id="paciente"
           maxLength={PATIENT_NAME_MAX}
-          className="booking__input"
+          className={controlClass.input}
           type="text"
           autoFocus
           autoComplete="off"
@@ -81,13 +98,13 @@ export function AppointmentFields({
         <FieldError message={errors.patientName} />
       </div>
 
-      <div className="booking__field">
-        <label className="booking__label" htmlFor="telefone">
-          Telefone <span className="booking__optional">(opcional)</span>
+      <div className={fieldClass}>
+        <label className={labelClass} htmlFor="telefone">
+          Telefone <span className="font-regular text-muted">(opcional)</span>
         </label>
         <input
           id="telefone"
-          className="booking__input"
+          className={controlClass.input}
           type="tel"
           inputMode="tel"
           autoComplete="off"
@@ -101,12 +118,12 @@ export function AppointmentFields({
         <FieldError message={errors.patientPhone} />
       </div>
 
-      <fieldset className="booking__group">
-        <legend className="booking__label">Dia</legend>
-        <div className="chips">
+      <fieldset className={groupClass}>
+        <legend className={legendClass}>Dia</legend>
+        <div className="flex gap-2">
           <button
             type="button"
-            className="chip"
+            className={chipClass}
             aria-pressed={fields.day === today}
             onClick={() => {
               onChange({ day: today });
@@ -116,7 +133,7 @@ export function AppointmentFields({
           </button>
           <button
             type="button"
-            className="chip"
+            className={chipClass}
             aria-pressed={fields.day === tomorrow}
             onClick={() => {
               onChange({ day: tomorrow });
@@ -126,7 +143,7 @@ export function AppointmentFields({
           </button>
           <button
             type="button"
-            className="chip"
+            className={chipClass}
             aria-pressed={isOtherDay}
             onClick={() => {
               const input = dateInput.current;
@@ -156,14 +173,14 @@ export function AppointmentFields({
         </div>
       </fieldset>
 
-      <div className="booking__pair">
-        <div className="booking__field">
-          <label className="booking__label" htmlFor="inicio">
+      <div className="grid grid-cols-2 gap-3">
+        <div className={fieldClass}>
+          <label className={labelClass} htmlFor="inicio">
             Início
           </label>
           <input
             id="inicio"
-            className="booking__input"
+            className={controlClass.input}
             type="time"
             value={fields.localStart}
             aria-invalid={errors.localStart === undefined ? undefined : true}
@@ -173,13 +190,13 @@ export function AppointmentFields({
           />
           <FieldError message={errors.localStart} />
         </div>
-        <div className="booking__field">
-          <label className="booking__label" htmlFor="duracao-consulta">
+        <div className={fieldClass}>
+          <label className={labelClass} htmlFor="duracao-consulta">
             Duração
           </label>
           <select
             id="duracao-consulta"
-            className="booking__input booking__select"
+            className={controlClass.select}
             value={fields.durationMinutes}
             onChange={(event) => {
               onChange({ durationMinutes: Number(event.target.value) });
@@ -194,9 +211,9 @@ export function AppointmentFields({
         </div>
       </div>
 
-      <fieldset className="booking__group">
-        <legend className="booking__label">Local</legend>
-        <div className="chips chips--wrap">
+      <fieldset className={groupClass}>
+        <legend className={legendClass}>Local</legend>
+        <div className="flex flex-wrap gap-2">
           {places.map((option) => {
             const pressed = option.id === fields.workplaceId;
             const color = workplaceColor(option.position);
@@ -204,14 +221,15 @@ export function AppointmentFields({
               <button
                 key={option.id}
                 type="button"
-                className="chip"
+                className={chipClass}
                 aria-pressed={pressed}
                 onClick={() => {
                   onChange({ workplaceId: pressed ? null : option.id });
                 }}
               >
                 <span
-                  className="dot dot--small"
+                  className="size-2 shrink-0 rounded-4"
+                  data-testid="workplace-dot"
                   style={{ background: pressed ? onDark(color) : color }}
                 />
                 {option.name}

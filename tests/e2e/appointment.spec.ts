@@ -122,6 +122,29 @@ test("Duração offers five lengths with the tenant's default selected", async (
   await expect(page.getByLabel('Duração')).toHaveValue('120');
 });
 
+test('a focused field thickens its lilac border and keeps its padding (AD-054)', async ({
+  page,
+}) => {
+  await dentist(page, ['Clínica Bela Vista']);
+  await openForm(page);
+  const patient = page.getByLabel('Paciente');
+  await expect(patient).toBeFocused();
+  await expect(patient).toHaveCSS('border-top-width', '2px');
+  await expect(patient).toHaveCSS('border-top-color', 'rgb(124, 92, 255)');
+  await expect(patient).toHaveCSS('outline-style', 'none');
+  await expect(patient).toHaveCSS('padding-left', '16px');
+
+  const duration = page.getByLabel('Duração');
+  // Unfocused: the plain border colour (its 1.5 px reads as 1 px at this scale).
+  await expect(duration).toHaveCSS('border-top-color', 'rgb(217, 210, 242)');
+  await duration.focus();
+  await expect(duration).toHaveCSS('border-top-width', '2px');
+  await expect(duration).toHaveCSS('border-top-color', 'rgb(124, 92, 255)');
+  await expect(duration).toHaveCSS('padding-left', '12px');
+  await expect(patient).toHaveCSS('border-top-color', 'rgb(217, 210, 242)');
+  await expect(patient).toHaveCSS('padding-left', '16px');
+});
+
 test('Local preselects the last workplace saved in this tab, else the first', async ({ page }) => {
   await dentist(page);
   await openForm(page);
