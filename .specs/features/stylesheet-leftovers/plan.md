@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-18 - user: "No. You can go ahead. Plan approved."
 **Settled mid-build:** the e2e locator rule (AD-050) gets a bullet in `docs/conventions/tests-and-ci.md`, in S3 - asked where to record it, user chose "This PR, in S3 (Recommended)"
-**Review:** <written when the review is sent>
+**Review:** sent at 18afab6
 **Fix pass:** <written when the fix pass is made>
 **Break the plan:** not owed - no third-party write and no `Landing` door: one component replaces three copies of a class string, `pnpm lint` gains a check, and an e2e helper changes how it finds the same names
 
