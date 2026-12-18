@@ -1,4 +1,5 @@
 verified_sha: 8d43f79f9bb03be86a69cf94307f606d798b9abb
+fix_pass_sha: f6e49e0a920b6390773b0e7970b8c7b3a4e94821
 
 # Review: FRY-81, the common sheets, place dot and assistant mark on Siso's theme
 
