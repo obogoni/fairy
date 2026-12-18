@@ -435,7 +435,7 @@ test('an overlap shows every collision and saves nothing', async ({ page }) => {
     'Consultório Jardins',
     '15:00 – 16:00',
     'Juliana Rocha',
-    /.+/,
+    'Odonto Centro',
     'Nada foi salvo ainda. Você pode manter as duas consultas ou ajustar o horário.',
   ]);
   expect((await stored(who)).map((row) => row.patient_name)).toEqual([
