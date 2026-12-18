@@ -27,9 +27,6 @@ export type FormPhase =
 
 type Outcome = SaveOutcome | ChangeOutcome;
 
-/** A field of the form summed up behind a sheet on the phone. */
-const boxClass =
-  'box-border flex min-h-13 items-center rounded-18 border-1.5 border-border bg-white px-4 text-17';
 /** An outcome that means the appointment is stored. */
 export type Stored = Extract<Outcome, { appointment: Appointment }>;
 
@@ -119,6 +116,10 @@ export function useFormSend({
 }
 
 export type FormSend = ReturnType<typeof useFormSend>;
+
+/** A field of the form summed up behind a sheet on the phone. */
+const boxClass =
+  'box-border flex min-h-13 items-center rounded-18 border-1.5 border-border bg-white px-4 text-17';
 
 /**
  * Nova consulta and Editar consulta around their fields: full screen on the phone, a dialog over

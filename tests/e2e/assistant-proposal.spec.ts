@@ -11,18 +11,13 @@ import {
   storedDraft,
   stubTurns,
   THURSDAY,
+  assistedLine,
 } from './assistant-support.js';
 import { asOwner, expect, isDesktop, phoneOnly, test } from './support.js';
 
 const WRITTEN = 'Marcar Pedro Martins quinta às 15h no Odonto Centro';
 const BANNER = 'Preenchido pelo assistente. Confira e salve.';
 
-// The line over a form the assistant filled in, with its mark and link, found by its text's end.
-const banner = (page: Page) =>
-  page
-    .getByRole('dialog')
-    .getByText(/\. Confira e salve\.$/)
-    .locator('..');
 const unsaved = (page: Page) =>
   page.getByRole('alertdialog', { name: 'Você tem uma consulta sem salvar' });
 const pressed = (page: Page, name: string) =>
@@ -83,15 +78,15 @@ test('a proposal opens Nova consulta filled, with the banner', async ({ page }) 
   await expect(page.getByLabel('Início')).toHaveValue('15:00');
   await expect(page.getByLabel('Duração')).toHaveValue('60');
   await pressed(page, 'Odonto Centro');
-  await expect(banner(page)).toContainText(BANNER);
-  await expect(banner(page).getByTestId('assistant-mark')).toBeVisible();
-  await expect(banner(page).getByRole('button', { name: 'Ver conversa' })).toBeVisible();
+  await expect(assistedLine(page)).toContainText(BANNER);
+  await expect(assistedLine(page).getByTestId('assistant-mark')).toBeVisible();
+  await expect(assistedLine(page).getByRole('button', { name: 'Ver conversa' })).toBeVisible();
   // css-lint 11: the mark keeps its round índigo disc on the booking form.
-  await expect(banner(page).getByTestId('assistant-mark')).toHaveCSS(
+  await expect(assistedLine(page).getByTestId('assistant-mark')).toHaveCSS(
     'background-color',
     'rgb(42, 30, 92)',
   );
-  await expect(banner(page).getByTestId('assistant-mark')).toHaveCSS('border-radius', '50%');
+  await expect(assistedLine(page).getByTestId('assistant-mark')).toHaveCSS('border-radius', '50%');
   await expect(page.getByTestId('form-summary')).toHaveText(
     'Quinta, 3 dez · 15:00 – 16:00 · Odonto Centro',
   );
@@ -124,7 +119,7 @@ test('Ver conversa shows the conversation and keeps the draft', async ({ page })
   await expect(page.getByTestId('form-summary')).toContainText('15:00 – 15:45');
   const left = await storedDraft(page);
 
-  await banner(page).getByRole('button', { name: 'Ver conversa' }).click();
+  await assistedLine(page).getByRole('button', { name: 'Ver conversa' }).click();
   await expect(page).toHaveURL(/\/$/);
   const panel = conversation(page);
   await expect(panel).toBeVisible();
@@ -136,7 +131,7 @@ test('Ver conversa shows the conversation and keeps the draft', async ({ page })
   await expect(page).toHaveURL(/\/agendar$/);
   await expect(unsaved(page)).toHaveCount(0);
   await expect(page.getByLabel('Duração')).toHaveValue('45');
-  await expect(banner(page)).toContainText(BANNER);
+  await expect(assistedLine(page)).toContainText(BANNER);
   expect(await storedDraft(page)).toEqual(left);
   expect(turns.requests).toHaveLength(1);
 });
@@ -158,7 +153,7 @@ test('after the hand-off the conversation offers Abrir consulta', async ({ page 
   await expect(page).toHaveURL(/\/agendar$/);
   await page.getByLabel('Paciente').fill('Pedro Martins Souza');
 
-  await banner(page).getByRole('button', { name: 'Ver conversa' }).click();
+  await assistedLine(page).getByRole('button', { name: 'Ver conversa' }).click();
   const panel = conversation(page);
   const thread = panel.locator('.thread > *');
   // The last exchange, then the ready line.
@@ -174,7 +169,7 @@ test('after the hand-off the conversation offers Abrir consulta', async ({ page 
   await panel.getByRole('button', { name: 'Abrir consulta' }).click();
   await expect(page).toHaveURL(/\/agendar$/);
   await expect(page.getByLabel('Paciente')).toHaveValue('Pedro Martins Souza');
-  await expect(banner(page)).toContainText(BANNER);
+  await expect(assistedLine(page)).toContainText(BANNER);
   expect(turns.requests).toHaveLength(2);
 });
 
@@ -241,7 +236,7 @@ test('a booking from the form sends no origin', async ({ page }) => {
   await page.getByRole('link', { name: 'Agendar', exact: true }).click();
   await page.getByLabel('Paciente').fill('Fernanda Dias');
   await page.getByLabel('Início').fill('18:00');
-  await expect(banner(page)).toHaveCount(0);
+  await expect(assistedLine(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page).toHaveURL(/\/$/);
   expect(sent).toHaveLength(1);
@@ -253,7 +248,7 @@ test("a reload keeps the proposal's form, banner and origin", async ({ page }) =
   const { pedro } = await assistantMonday(page);
   await stubTurns(page, { proposal: pedro });
   await propose(page);
-  await expect(banner(page).getByRole('button', { name: 'Ver conversa' })).toBeVisible();
+  await expect(assistedLine(page).getByRole('button', { name: 'Ver conversa' })).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Nova consulta' })).toBeVisible();
@@ -261,8 +256,8 @@ test("a reload keeps the proposal's form, banner and origin", async ({ page }) =
   await pressed(page, 'Qui, 3 dez');
   await expect(page.getByLabel('Início')).toHaveValue('15:00');
   await pressed(page, 'Odonto Centro');
-  await expect(banner(page)).toContainText(BANNER);
-  await expect(banner(page).getByRole('button', { name: 'Ver conversa' })).toHaveCount(0);
+  await expect(assistedLine(page)).toContainText(BANNER);
+  await expect(assistedLine(page).getByRole('button', { name: 'Ver conversa' })).toHaveCount(0);
   expect((await storedDraft(page))?.proposal).toEqual(pedro);
 
   const sent = bookings(page);
@@ -341,7 +336,7 @@ test('Trocar pela do pedido replaces the draft with the proposal', async ({ page
   await expect(page.getByLabel('Paciente')).toHaveValue('Pedro Martins');
   await pressed(page, 'Qui, 3 dez');
   await pressed(page, 'Odonto Centro');
-  await expect(banner(page)).toContainText(BANNER);
+  await expect(assistedLine(page)).toContainText(BANNER);
   const now = await storedDraft(page);
   expect(now?.proposal).toEqual(pedro);
   expect(now?.patientName).toBe('Pedro Martins');
@@ -360,7 +355,7 @@ test('Continuar keeps the draft and the proposal stays in the conversation', asy
   await expect(unsaved(page)).toHaveCount(0);
   await expect(page.getByLabel('Paciente')).toHaveValue('Fernanda Dias');
   await expect(page.getByLabel('Início')).toHaveValue('14:30');
-  await expect(banner(page)).toHaveCount(0);
+  await expect(assistedLine(page)).toHaveCount(0);
   expect(await storedDraft(page)).toEqual(earlier);
 
   await page.goBack();
@@ -386,7 +381,7 @@ test("the form's close button returns to the conversation", async ({ page }) => 
   await panel.getByRole('button', { name: 'Abrir consulta' }).click();
   await expect(page).toHaveURL(/\/agendar$/);
   await expect(page.getByLabel('Paciente')).toHaveValue('Pedro Martins');
-  await expect(banner(page)).toContainText(BANNER);
+  await expect(assistedLine(page)).toContainText(BANNER);
   expect(turns.requests).toHaveLength(1);
 });
 
@@ -399,7 +394,7 @@ test("saving an earlier proposal's draft keeps the other conversation", async ({
   // Proposal A in the form; a reload ends its conversation and keeps the draft with its mark.
   await propose(page);
   await page.reload();
-  await expect(banner(page)).toContainText(BANNER);
+  await expect(assistedLine(page)).toContainText(BANNER);
   await page.goto('/');
 
   // Proposal B, with A's draft kept.

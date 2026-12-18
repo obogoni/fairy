@@ -3,6 +3,7 @@ import { bookingDurations, normalisePhone, PATIENT_NAME_MAX } from '../../../sha
 import { addDays, parseDay } from '../../../shared/local-date.js';
 import { normaliseTypedName } from '../../../shared/text.js';
 import { type Workplace, WORKPLACE_PALETTE, workplaceColor } from '../../../shared/workplace.js';
+import { PlaceDot } from '../../common/place.js';
 import { errorClass, hiddenClass } from '../../common/ui.js';
 
 /** What the booking form and the edit form both ask for. */
@@ -227,11 +228,7 @@ export function AppointmentFields({
                   onChange({ workplaceId: pressed ? null : option.id });
                 }}
               >
-                <span
-                  className="size-2 shrink-0 rounded-4"
-                  data-testid="workplace-dot"
-                  style={{ background: pressed ? onDark(color) : color }}
-                />
+                <PlaceDot workplace={option} color={pressed ? onDark(color) : color} />
                 {option.name}
               </button>
             );

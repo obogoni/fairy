@@ -10,18 +10,12 @@ import {
   rochaToFriday,
   stubTurns,
   THURSDAY,
+  assistedLine,
 } from './assistant-support.js';
 import { expect, isDesktop, test } from './support.js';
 
 const MOVE = 'Remarcar a Juliana de quinta para sexta, mesmo horário';
 const BANNER = 'Remarcação pedida na mensagem. Confira e salve.';
-
-// The line over a form the assistant filled in, with its mark and link, found by its text's end.
-const banner = (page: Page) =>
-  page
-    .getByRole('dialog')
-    .getByText(/\. Confira e salve\.$/)
-    .locator('..');
 
 /**
  * Sends `text` from Hoje. The proposal answers at once and the conversation closes as the edit
@@ -50,9 +44,9 @@ test('MC-28 a move opens Editar consulta filled, with the banner and the change 
   await expect(page).toHaveURL(new RegExp(`/consulta/${rocha.id}/editar\\?dia=${THURSDAY}$`));
   const form = editForm(page);
   await expect(form.getByRole('heading', { name: 'Editar consulta' })).toBeVisible();
-  await expect(banner(page)).toContainText(BANNER);
-  await expect(banner(page).getByTestId('assistant-mark')).toBeVisible();
-  await expect(banner(page).getByRole('button', { name: 'Ver conversa' })).toBeVisible();
+  await expect(assistedLine(page)).toContainText(BANNER);
+  await expect(assistedLine(page).getByTestId('assistant-mark')).toBeVisible();
+  await expect(assistedLine(page).getByRole('button', { name: 'Ver conversa' })).toBeVisible();
   await expect(form.getByLabel('Paciente')).toHaveValue('Juliana Rocha');
   await expect(form.getByLabel('Telefone')).toHaveValue('(11) 90000-0002');
   await expect(form.getByRole('button', { name: 'Sex, 4 dez' })).toHaveAttribute(
@@ -101,9 +95,9 @@ test('MC-29 Ver conversa shows the conversation and keeps the edit in the tab', 
   const { rocha } = await julianas(page, week);
   await stubTurns(page, { change: rochaToFriday(rocha) });
   await send(page, MOVE);
-  await expect(banner(page)).toBeVisible();
+  await expect(assistedLine(page)).toBeVisible();
 
-  await banner(page).getByRole('button', { name: 'Ver conversa' }).click();
+  await assistedLine(page).getByRole('button', { name: 'Ver conversa' }).click();
 
   await expect(page).toHaveURL(/\/$/);
   await expect(conversation(page)).toBeVisible();
@@ -117,7 +111,7 @@ test('MC-29 Ver conversa shows the conversation and keeps the edit in the tab', 
 
   await conversation(page).getByRole('button', { name: 'Abrir consulta' }).click();
   await expect(page).toHaveURL(new RegExp(`/consulta/${rocha.id}/editar\\?dia=${THURSDAY}$`));
-  await expect(banner(page)).toContainText(BANNER);
+  await expect(assistedLine(page)).toContainText(BANNER);
 });
 
 test('MC-29 Abrir consulta after Ver conversa opens the move as the dentist left it', async ({
@@ -127,7 +121,7 @@ test('MC-29 Abrir consulta after Ver conversa opens the move as the dentist left
   const { rocha } = await julianas(page, week);
   await stubTurns(page, { change: rochaToFriday(rocha) });
   await send(page, MOVE);
-  await expect(banner(page)).toBeVisible();
+  await expect(assistedLine(page)).toBeVisible();
   await editForm(page).getByLabel('Início').fill('12:00');
   await expect
     .poll(
@@ -136,11 +130,11 @@ test('MC-29 Abrir consulta after Ver conversa opens the move as the dentist left
     )
     .toBe('12:00');
 
-  await banner(page).getByRole('button', { name: 'Ver conversa' }).click();
+  await assistedLine(page).getByRole('button', { name: 'Ver conversa' }).click();
   await conversation(page).getByRole('button', { name: 'Abrir consulta' }).click();
 
   await expect(page).toHaveURL(new RegExp(`/consulta/${rocha.id}/editar\\?dia=${THURSDAY}$`));
-  await expect(banner(page)).toContainText(BANNER);
+  await expect(assistedLine(page)).toContainText(BANNER);
   await expect(editForm(page).getByLabel('Início')).toHaveValue('12:00');
   expect(await storedEdit(page)).toMatchObject({
     fields: { localStart: '12:00' },
@@ -153,12 +147,12 @@ test('MC-30 a reload keeps the banner and the move it came from', async ({ page 
   const { rocha } = await julianas(page, week);
   await stubTurns(page, { change: rochaToFriday(rocha) });
   await send(page, MOVE);
-  await expect(banner(page)).toBeVisible();
+  await expect(assistedLine(page)).toBeVisible();
   await editForm(page).getByLabel('Início').fill('12:00');
 
   await page.reload();
 
-  await expect(banner(page)).toContainText(BANNER);
+  await expect(assistedLine(page)).toContainText(BANNER);
   await expect(editForm(page).getByLabel('Início')).toHaveValue('12:00');
   await expect(editForm(page).getByRole('button', { name: 'Sex, 4 dez' })).toHaveAttribute(
     'aria-pressed',
@@ -190,7 +184,7 @@ test('MC-31 saving a move sends origin with whether a field changed; a plain edi
     change: { ...rochaToFriday(rocha), fromDate: '2026-12-04', localDate: '2026-12-05' },
   });
   await send(page, MOVE);
-  await expect(banner(page)).toBeVisible();
+  await expect(assistedLine(page)).toBeVisible();
   await editForm(page).getByLabel('Início').fill('13:00');
   await editForm(page).getByRole('button', { name: 'Salvar alterações' }).click();
   await expect.poll(() => sent.length).toBe(2);
@@ -200,7 +194,7 @@ test('MC-31 saving a move sends origin with whether a field changed; a plain edi
   });
 
   await page.goto(`/consulta/${moraes.id}/editar?dia=${THURSDAY}`);
-  await expect(banner(page)).toHaveCount(0);
+  await expect(assistedLine(page)).toHaveCount(0);
   await editForm(page).getByLabel('Início').fill('17:00');
   await editForm(page).getByRole('button', { name: 'Salvar alterações' }).click();
   await expect.poll(() => sent.length).toBe(3);
@@ -280,7 +274,7 @@ test('MC-39 Trocar pela do pedido drops the edit for the move; Continuar keeps i
   await unsavedEdit(page).getByRole('button', { name: 'Trocar pela do pedido' }).click();
   await expect(page).toHaveURL(new RegExp(`/consulta/${rocha.id}/editar\\?dia=${THURSDAY}$`));
   await expect(unsavedEdit(page)).toHaveCount(0);
-  await expect(banner(page)).toContainText(BANNER);
+  await expect(assistedLine(page)).toContainText(BANNER);
   await expect(editForm(page).getByRole('button', { name: 'Sex, 4 dez' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -296,7 +290,7 @@ test('MC-39 Trocar pela do pedido drops the edit for the move; Continuar keeps i
   await expect(page).toHaveURL(new RegExp(`/consulta/${moraes.id}/editar\\?dia=${THURSDAY}$`));
   await expect(unsavedEdit(page)).toHaveCount(0);
   await expect(editForm(page).getByLabel('Início')).toHaveValue('17:30');
-  await expect(banner(page)).toHaveCount(0);
+  await expect(assistedLine(page)).toHaveCount(0);
   expect(await storedEdit(page)).toMatchObject({
     appointmentId: moraes.id,
     fields: { localStart: '17:30' },

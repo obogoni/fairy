@@ -238,6 +238,14 @@ export async function restOfWeek(page: Page, week: Week): Promise<void> {
 }
 
 /** The phone's sheet or the desktop's side panel. */
+/** The line over a form the assistant filled in, with its mark and "Ver conversa", found by its text's end. */
+export function assistedLine(page: Page): Locator {
+  return page
+    .getByRole('dialog')
+    .getByText(/\. Confira e salve\.$/)
+    .locator('..');
+}
+
 export function conversation(page: Page): Locator {
   return page.getByRole('dialog', { name: 'Assistente' });
 }

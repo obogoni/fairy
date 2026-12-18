@@ -11,6 +11,7 @@ import {
   rochaToFriday,
   stubTurns,
   THURSDAY,
+  assistedLine,
 } from '../e2e/assistant-support.js';
 import { expect, isDesktop, test } from '../e2e/support.js';
 import { shoot } from './shoot.js';
@@ -53,13 +54,6 @@ async function write(page: Page, text: string): Promise<void> {
   await requestBox(page).fill(text);
   await send(page);
 }
-
-// The line over a form the assistant filled in: "Preenchido pelo assistente." or "Remarcação pedida".
-const banner = (page: Page) =>
-  page
-    .getByRole('dialog')
-    .getByText(/\. Confira e salve\.$/)
-    .locator('..');
 
 test('Aberto', async ({ page }) => {
   await assistantMonday(page);
@@ -119,7 +113,7 @@ test('Agendar', async ({ page }) => {
   await write(page, WRITTEN);
   await expect(page).toHaveURL(/\/agendar$/);
   await expect(page.getByLabel('Paciente')).toHaveValue('Pedro Martins');
-  await expect(banner(page)).toBeVisible();
+  await expect(assistedLine(page)).toBeVisible();
 
   await shoot(page, 'assistente-agendar');
 });
@@ -175,7 +169,7 @@ test('Editar', async ({ page }) => {
   await write(page, MOVE);
   await expect(page).toHaveURL(new RegExp(`/consulta/${rocha.id}/editar\\?dia=${THURSDAY}$`));
   await expect(page.getByLabel('Paciente')).toHaveValue('Juliana Rocha');
-  await expect(banner(page)).toBeVisible();
+  await expect(assistedLine(page)).toBeVisible();
 
   await shoot(page, 'assistente-editar');
 });
