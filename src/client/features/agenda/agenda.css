@@ -728,11 +728,6 @@
   font-size: 12px;
 }
 
-.desk__card .faltou-tag {
-  align-self: flex-start;
-  margin-top: 4px;
-}
-
 /* The appointment's changes (capture 08), or "Desfazer falta" (capture 17). */
 .changes {
   background: #ffffff;

@@ -142,7 +142,11 @@ function Failure({ onRetry }: { onRetry: () => void }) {
  */
 const waitingClass = {
   phone: { loading: 'agenda__loading', failure: null, column: null },
-  desk: { loading: 'desk__loading', failure: 'desk__failure', column: 'desk__failure-column' },
+  desk: {
+    loading: 'flex justify-center pt-50',
+    failure: 'flex flex-col items-center gap-4 pt-12',
+    column: 'flex w-full max-w-130 flex-col gap-4',
+  },
   week: { loading: null, failure: null, column: null },
   cancelados: { loading: 'flex justify-center py-12', failure: null, column: null },
 } as const;
@@ -181,12 +185,20 @@ export function AgendaWaiting({ reads, at }: { reads: Read[]; at: keyof typeof w
 /** Whole class names, so lint and search find each one (AD-046). */
 const actionClass = {
   'now-card': 'now-card__action',
+  'desk-card': 'now-card__action text-16',
   row: 'row__contact',
   consulta: 'consulta__action',
 } as const;
-const actionsClass = { 'now-card': 'now-card__actions', consulta: 'consulta__actions' } as const;
+const actionsClass = {
+  'now-card': 'now-card__actions',
+  'desk-card': 'now-card__actions',
+  consulta: 'consulta__actions',
+} as const;
 
-/** "Ligar" and "WhatsApp" for a stored phone: on the card, on a row, or on the appointment. */
+/**
+ * "Ligar" and "WhatsApp" for a stored phone: on the card (`desk-card` on the desktop's today
+ * panel), on a row, or on the appointment.
+ */
 export function ContactLinks({
   name,
   phone,
@@ -196,7 +208,7 @@ export function ContactLinks({
   name: string;
   /** The stored digits with area code. */
   phone: string;
-  look: 'now-card' | 'row' | 'consulta';
+  look: 'now-card' | 'desk-card' | 'row' | 'consulta';
 }) {
   const links = contactLinks(phone);
   const row = look === 'row';
@@ -233,14 +245,17 @@ export function ContactLinks({
 export function FreeDay({
   text = 'Nenhuma consulta hoje, em nenhum local.',
   day,
+  wide = false,
 }: {
   text?: string;
   /** The day "Agendar consulta" books on (Q1); today when not named. */
   day?: string;
+  /** In the desktop's today panel, which spaces it without the phone's top margin. */
+  wide?: boolean;
 }) {
   const origin = useBookingOrigin();
   return (
-    <div className="free">
+    <div className={wide ? 'free mt-0' : 'free'}>
       <div className="free__icon">
         <ToothMark size={56} star="#C98A00" />
       </div>
@@ -282,12 +297,23 @@ export function UpdatedAt({ at, timeZone }: { at: number; timeZone: string }) {
   return <p className="updated">Agenda atualizada às {clockTime(nowIn(timeZone, new Date(at)))}</p>;
 }
 
-/** The purple card: the appointment in progress, or the next one (AD-014). */
-export function TodayCard({ card, workplaces }: { card: Card; workplaces: Workplaces }) {
+/**
+ * The purple card: the appointment in progress, or the next one (AD-014). `wide` in the desktop's
+ * today panel: more padding, larger actions (capture 20).
+ */
+export function TodayCard({
+  card,
+  workplaces,
+  wide = false,
+}: {
+  card: Card;
+  workplaces: Workplaces;
+  wide?: boolean;
+}) {
   const { appointment, badge } = card;
   const phone = appointment.patientPhone;
   return (
-    <article className="now-card">
+    <article className={wide ? 'now-card p-5' : 'now-card'}>
       <div className="now-card__head">
         <span className="now-card__badge">{badge}</span>
         <span className="now-card__range">
@@ -301,15 +327,29 @@ export function TodayCard({ card, workplaces }: { card: Card; workplaces: Workpl
       {phone === null ? (
         <p className="now-card__place">sem telefone</p>
       ) : (
-        <ContactLinks name={appointment.patientName} phone={phone} look="now-card" />
+        <ContactLinks
+          name={appointment.patientName}
+          phone={phone}
+          look={wide ? 'desk-card' : 'now-card'}
+        />
       )}
     </article>
   );
 }
 
 /** A missed appointment's tag on its row (AD-023). */
-export function FaltouTag({ appointment }: { appointment: Appointment }) {
-  return appointment.status === 'missed' ? <span className="faltou-tag">Faltou</span> : null;
+export function FaltouTag({
+  appointment,
+  inCard = false,
+}: {
+  appointment: Appointment;
+  /** Under a week card's place, at its start (capture 35). */
+  inCard?: boolean;
+}) {
+  if (appointment.status !== 'missed') {
+    return null;
+  }
+  return <span className={inCard ? 'faltou-tag mt-1 self-start' : 'faltou-tag'}>Faltou</span>;
 }
 
 /** "Sem mais consultas hoje." with what comes next (AD-017). */

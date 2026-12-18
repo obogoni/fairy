@@ -144,6 +144,31 @@ test('the desktop shows the header, today on the left and the week on the right'
   }
 });
 
+// FRY-80: hovering keeps each name's and card's colour, as desktop.css's :hover rules did.
+test('a later name, a card and an ended card keep their colour under the pointer (FRY-80 criterion 8)', async ({
+  page,
+}) => {
+  desktopOnly();
+  await monday(page);
+  await open(page);
+
+  const INDIGO = 'rgb(42, 30, 92)';
+  const look = (locator: ReturnType<typeof today>) =>
+    locator.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [style.color, style.textDecorationLine];
+    });
+  const later = today(page).getByRole('link', { name: 'Juliana Rocha', exact: true });
+  await later.hover();
+  expect(await look(later)).toEqual([INDIGO, 'none']);
+
+  const cards = page.getByRole('region', { name: 'Seg 30 · hoje' }).getByTestId('week-card');
+  await cards.nth(1).hover();
+  expect(await look(cards.nth(1))).toEqual([INDIGO, 'none']);
+  await cards.nth(0).hover();
+  expect(await look(cards.nth(0))).toEqual([MUTED, 'none']);
+});
+
 test('the header offers Cancelados and Agendar', async ({ page }) => {
   await monday(page);
   for (const path of ['/', '/semana', '/semana?de=2026-12-14']) {

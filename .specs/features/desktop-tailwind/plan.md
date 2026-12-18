@@ -30,7 +30,7 @@ None - no third party is touched.
 This reuses Siso's theme, the legacy layer (ADR 0026) and `--border-width-1\.5` (AD-047). No rule that changes an outcome moves: what Hoje and the week show stays in `hoje.ts`, `week.ts` and their unit and e2e tests.
 
 1. `desktop.tsx` (exists) - the body, today's panel, later rows, week, columns, cards and free line carry theme utilities
-2. `parts.tsx` (exists) - `TodayCard`, `ContactLinks` and `FreeDay` take a desktop variant holding `desktop.css`'s overrides; `waitingClass.desk` holds utilities
+2. `parts.tsx` (exists) - `TodayCard`, `ContactLinks`, `FreeDay` and `FaltouTag` take a desktop variant holding `desktop.css`'s overrides and `agenda.css`'s rule on a week card's tag; `waitingClass.desk` holds utilities
 3. `legacy.css` (exists) - loses its `desktop.css` line
 4. out: the same screens, pixel for pixel
 
@@ -48,7 +48,7 @@ flowchart LR
 | domain | none |
 | stored data | nothing to migrate |
 | readers | the desktop's Hoje and Semana, and every desktop screen drawn over them (Consulta, Cancelados, the assistant's panel) |
-| shared code | `TodayCard` (callers: `desktop.tsx`, `phone.tsx`), `ContactLinks` (callers: `TodayCard`, phone rows, Consulta), `FreeDay` (callers: `desktop.tsx`, `phone.tsx`, `month-view.tsx`) gain an optional desktop variant; without it they render as today. `waitingClass.desk` is read only by `AgendaWaiting`. The e2e helpers in `agenda-desktop.spec.ts`, `agenda-reads.spec.ts`, `assistant-box.spec.ts`, `changes-cancelar.spec.ts` and `changes-arquivar.spec.ts` change how they find the same elements |
+| shared code | `TodayCard` (callers: `desktop.tsx`, `phone.tsx`), `ContactLinks` (callers: `TodayCard`, phone rows, Consulta), `FreeDay` (callers: `desktop.tsx`, `phone.tsx`, `month-view.tsx`) and `FaltouTag` (callers: `phone.tsx`, `month-view.tsx`, `desktop.tsx`, `desktop-month.tsx`) gain an optional desktop variant; `agenda.css`'s `.desk__card .faltou-tag` becomes `FaltouTag`'s `inCard`; without it they render as today. `waitingClass.desk` is read only by `AgendaWaiting`. The e2e helpers in `agenda-desktop.spec.ts`, `agenda-reads.spec.ts`, `assistant-box.spec.ts`, `changes-cancelar.spec.ts` and `changes-arquivar.spec.ts` change how they find the same elements |
 
 Data: none - styling only.
 
@@ -79,7 +79,7 @@ None - utilities on elements and optional props, which a later ticket can change
 
 3. The system SHALL have no `src/client/features/agenda/desktop.css` and no line for it in `legacy.css`
 4. The body, today's panel, the later block and its rows (time, name block, name, place), the week (and its loading state), each day column (and today's), its name (and today's), its free line, and each card (time, name, place, and the ended card) SHALL be styled by theme utilities on the element
-5. WHERE the today card, its "Ligar" and "WhatsApp" and the free day sit in the desktop's today panel THEN they SHALL take a desktop variant: the card's 20 px padding, the actions' 16 px text, the free day's 0 top margin; on the phone they SHALL render as today
+5. WHERE the today card, its "Ligar" and "WhatsApp" and the free day sit in the desktop's today panel THEN they SHALL take a desktop variant: the card's 20 px padding, the actions' 16 px text, the free day's 0 top margin; a week card's "Faltou" tag SHALL sit at the card's start, 4 px under its place; on the phone they SHALL render as today
 6. WHILE the desktop page loads or its read failed THEN its loading and failure wrappers SHALL be styled by theme utilities read from `waitingClass.desk`
 7. The "Depois, hoje" title SHALL keep `eyebrow` with a 4 px bottom margin by utility
 8. WHEN a pointer hovers a later row's name, a week card or an ended card THEN its colour SHALL stay as before, with no underline
