@@ -17,6 +17,8 @@ import {
   type Dentist,
   expect,
   isDesktop,
+  locaisNames,
+  locaisRows,
   nameFirstWorkplace,
   openForm,
   phoneOnly,
@@ -26,7 +28,6 @@ import {
 
 // S4 - archive a workplace
 
-const locais = (page: Page) => page.locator('.locais__name');
 const archiveSheet = (page: Page) =>
   page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: /^Arquivar / }) });
 
@@ -40,7 +41,7 @@ async function archivedAt(id: string): Promise<unknown> {
 async function ajustes(page: Page): Promise<void> {
   await page.goto('/ajustes');
   await expect(page.getByRole('heading', { name: 'Locais' })).toBeVisible();
-  await expect(locais(page).first()).toBeVisible();
+  await expect(locaisNames(page).first()).toBeVisible();
 }
 
 test('Arquivar warns with the future appointments and archives only when confirmed', async ({
@@ -93,7 +94,7 @@ test('Arquivar warns with the future appointments and archives only when confirm
   // Manter local: nothing changes.
   await sheet.getByRole('button', { name: 'Manter local' }).click();
   await expect(archiveSheet(page)).toHaveCount(0);
-  await expect(locais(page)).toHaveText([
+  await expect(locaisNames(page)).toHaveText([
     'Clínica Bela Vista',
     'Odonto Centro',
     'Consultório Jardins',
@@ -111,7 +112,7 @@ test('Arquivar warns with the future appointments and archives only when confirm
   await archiveSheet(page).getByRole('button', { name: 'Arquivar mesmo assim' }).click();
 
   await expect(archiveSheet(page)).toHaveCount(0);
-  await expect(locais(page)).toHaveText(['Clínica Bela Vista', 'Consultório Jardins']);
+  await expect(locaisNames(page)).toHaveText(['Clínica Bela Vista', 'Consultório Jardins']);
   expect(await archivedAt(odonto)).not.toBeNull();
 
   // Gone from the booking form's and the edit form's Local.
@@ -153,7 +154,7 @@ test('a place with nothing ahead still asks before archiving', async ({ page }) 
   await page.getByRole('button', { name: 'Arquivar Consultório Jardins' }).click();
   await archiveSheet(page).getByRole('button', { name: 'Arquivar', exact: true }).click();
   await expect(archiveSheet(page)).toHaveCount(0);
-  await expect(locais(page)).toHaveText(['Clínica Bela Vista', 'Odonto Centro']);
+  await expect(locaisNames(page)).toHaveText(['Clínica Bela Vista', 'Odonto Centro']);
   expect(await archivedAt(jardins)).not.toBeNull();
   await page.goto('/');
   await agendaShown(page);
@@ -275,19 +276,19 @@ test('a name taken only by an archived place is added with the next colour', asy
   await ajustes(page);
   await page.getByRole('button', { name: 'Arquivar Odonto Centro' }).click();
   await archiveSheet(page).getByRole('button', { name: 'Arquivar mesmo assim' }).click();
-  await expect(locais(page)).toHaveText(['Clínica Bela Vista', 'Consultório Jardins']);
+  await expect(locaisNames(page)).toHaveText(['Clínica Bela Vista', 'Consultório Jardins']);
 
   await page.getByLabel('Nome do novo local').fill('Odonto Centro');
   await page.getByRole('button', { name: 'Adicionar' }).click();
 
-  await expect(locais(page)).toHaveText([
+  await expect(locaisNames(page)).toHaveText([
     'Clínica Bela Vista',
     'Consultório Jardins',
     'Odonto Centro',
   ]);
   await expect(page.getByRole('alert')).toHaveCount(0);
   // The fourth colour: positions count every place, the archived one too.
-  await expect(page.locator('.locais__item').nth(2).getByTestId('workplace-dot')).toHaveCSS(
+  await expect(locaisRows(page).nth(2).getByTestId('workplace-dot')).toHaveCSS(
     'background-color',
     'rgb(194, 65, 122)',
   );
@@ -340,7 +341,7 @@ test('a failed archive says so and archives nothing', async ({ page }) => {
   await page.getByRole('button', { name: 'Arquivar Odonto Centro' }).click();
   await expect(line).toBeVisible();
   await expect(archiveSheet(page)).toHaveCount(0);
-  await expect(locais(page)).toHaveText([
+  await expect(locaisNames(page)).toHaveText([
     'Clínica Bela Vista',
     'Odonto Centro',
     'Consultório Jardins',
@@ -357,7 +358,7 @@ test('a failed archive says so and archives nothing', async ({ page }) => {
   await expect(archiveSheet(page)).toBeVisible();
   expect(await archivedAt(odonto)).toBeNull();
   await archiveSheet(page).getByRole('button', { name: 'Manter local' }).click();
-  await expect(locais(page)).toHaveText([
+  await expect(locaisNames(page)).toHaveText([
     'Clínica Bela Vista',
     'Odonto Centro',
     'Consultório Jardins',

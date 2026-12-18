@@ -135,3 +135,13 @@ test('Dia encerrado', async ({ page }) => {
 
   await shoot(page, 'dia-encerrado');
 });
+
+// The header's "Hoje" shows only off this week (AD-043); pictured so FRY-86 keeps its look.
+test('Outra semana', async ({ page }) => {
+  desktopOnly();
+  await monday(page);
+  await open(page, '/semana?de=2026-12-07');
+  await expect(page.getByRole('link', { name: 'Hoje', exact: true })).toBeVisible();
+
+  await shoot(page, 'outra-semana');
+});

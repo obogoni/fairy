@@ -657,10 +657,6 @@
   color: var(--muted);
 }
 
-.desk-assist__line.error {
-  color: var(--danger);
-}
-
 /* The conversation as a side panel (captures 23 to 25). */
 .assist-panel.panel__dialog {
   padding: 20px 24px 24px;

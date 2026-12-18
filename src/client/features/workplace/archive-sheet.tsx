@@ -1,5 +1,6 @@
 import { ArchiveMark } from '../../common/brand.js';
 import { Sheet, SheetActions, SheetOverlay, SheetText } from '../../common/sheets.js';
+import { Button, errorClass } from '../../common/ui.js';
 import { futureLine } from './archive-text.js';
 
 /**
@@ -35,17 +36,17 @@ export function ArchiveSheet({
           Para voltar a usar, adicione de novo pelo nome.
         </SheetText>
         {failed ? (
-          <p role="alert" className="error">
+          <p role="alert" className={errorClass}>
             Não foi possível arquivar. Tente de novo.
           </p>
         ) : null}
         <SheetActions>
-          <button type="button" className="button button--dark" disabled={busy} onClick={onArchive}>
+          <Button variant="dark" type="button" disabled={busy} onClick={onArchive}>
             {futureAppointments === 0 ? 'Arquivar' : 'Arquivar mesmo assim'}
-          </button>
-          <button type="button" className="button button--outline" disabled={busy} onClick={onKeep}>
+          </Button>
+          <Button variant="outline" type="button" disabled={busy} onClick={onKeep}>
             Manter local
-          </button>
+          </Button>
         </SheetActions>
       </Sheet>
     </SheetOverlay>

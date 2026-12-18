@@ -3,6 +3,14 @@ import { type SubmitEvent, useState } from 'react';
 import type { Workplace } from '../../../shared/workplace.js';
 import { PlaceDot } from '../../common/place.js';
 import { useSingleFlight } from '../../common/single-flight.js';
+import {
+  Button,
+  Card,
+  errorClass,
+  eyebrowClass,
+  hiddenClass,
+  inputClass,
+} from '../../common/ui.js';
 import { WORKPLACES_KEY } from '../../common/workplaces.js';
 import { archiveWorkplace, isSignedOut } from './api.js';
 import { ArchiveSheet } from './archive-sheet.js';
@@ -73,16 +81,16 @@ export function LocaisSection({ workplaces }: { workplaces: Workplace[] }) {
   }
 
   return (
-    <section className="card settings__section settings__section--locais">
-      <h2 className="eyebrow">Locais</h2>
-      <ul className="locais">
+    <Card look="locais">
+      <h2 className={eyebrowClass.heading}>Locais</h2>
+      <ul className="m-0 list-none p-0">
         {workplaces.map((workplace) => (
-          <li key={workplace.id} className="locais__item">
+          <li key={workplace.id} className="flex min-h-11 items-center gap-2.5">
             <PlaceDot workplace={workplace} large />
-            <span className="locais__name">{workplace.name}</span>
+            <span className="grow text-16 font-semibold">{workplace.name}</span>
             <button
               type="button"
-              className="locais__archive"
+              className="shrink-0 cursor-pointer border-none bg-transparent px-1 py-3 font-body text-14 font-bold text-link underline hover:text-indigo"
               disabled={archive.isPending}
               aria-label={`Arquivar ${workplace.name}`}
               onClick={() => {
@@ -94,13 +102,13 @@ export function LocaisSection({ workplaces }: { workplaces: Workplace[] }) {
           </li>
         ))}
       </ul>
-      <form className="locais__add" onSubmit={submit} noValidate>
-        <label htmlFor="novo-local" className="visually-hidden">
+      <form className="flex gap-2 pt-1.5" onSubmit={submit} noValidate>
+        <label htmlFor="novo-local" className={hiddenClass}>
           Nome do novo local
         </label>
         <input
           id="novo-local"
-          className="input"
+          className={`${inputClass.normal} min-w-0 grow`}
           type="text"
           autoComplete="off"
           placeholder="Nome do novo local"
@@ -111,17 +119,17 @@ export function LocaisSection({ workplaces }: { workplaces: Workplace[] }) {
             setName(event.target.value);
           }}
         />
-        <button type="submit" className="button-small" disabled={add.pending}>
+        <Button variant="small" type="submit" disabled={add.pending}>
           Adicionar
-        </button>
+        </Button>
       </form>
       {error === null ? null : (
-        <p id="novo-local-erro" role="alert" className="error">
+        <p id="novo-local-erro" role="alert" className={errorClass}>
           {error}
         </p>
       )}
       {archiveError !== null && asking === null ? (
-        <p role="alert" className="error">
+        <p role="alert" className={errorClass}>
           {archiveError}
         </p>
       ) : null}
@@ -140,6 +148,6 @@ export function LocaisSection({ workplaces }: { workplaces: Workplace[] }) {
           }}
         />
       )}
-    </section>
+    </Card>
   );
 }

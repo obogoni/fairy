@@ -5,6 +5,7 @@ import { ChevronMark } from '../../common/brand.js';
 import { appointmentPath } from '../../common/paths.js';
 import { Place } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
+import { eyebrowClass, Steps } from '../../common/ui.js';
 import {
   dayBack,
   dayCount,
@@ -78,14 +79,10 @@ export function MonthLegend({ wide = false }: { wide?: boolean }) {
 function MonthSteps({ month }: { month: string }) {
   const steps = monthSteps(month);
   return (
-    <div className="steps">
-      <Link className="steps__step" to={steps.previous} aria-label="Mês anterior">
-        <ChevronMark direction="left" />
-      </Link>
-      <Link className="steps__step" to={steps.next} aria-label="Próximo mês">
-        <ChevronMark direction="right" />
-      </Link>
-    </div>
+    <Steps
+      previous={{ to: steps.previous, label: 'Mês anterior' }}
+      next={{ to: steps.next, label: 'Próximo mês' }}
+    />
   );
 }
 
@@ -184,14 +181,10 @@ export function Mes({ ready, de }: { ready: Ready; de: string | null }) {
 function DaySteps({ day }: { day: string }) {
   const steps = daySteps(day);
   return (
-    <div className="steps">
-      <Link className="steps__step" to={steps.previous} aria-label="Dia anterior">
-        <ChevronMark direction="left" />
-      </Link>
-      <Link className="steps__step" to={steps.next} aria-label="Próximo dia">
-        <ChevronMark direction="right" />
-      </Link>
-    </div>
+    <Steps
+      previous={{ to: steps.previous, label: 'Dia anterior' }}
+      next={{ to: steps.next, label: 'Próximo dia' }}
+    />
   );
 }
 
@@ -202,7 +195,10 @@ function DayShell({ day, children }: { day: string; children: ReactNode }) {
     <Shell
       title={dayTitle(day)}
       back={
-        <Link className="back -ml-1 inline-flex min-h-7 gap-0.5 text-15" to={back.to}>
+        <Link
+          className="-ml-1 inline-flex min-h-7 items-center gap-0.5 text-15 font-bold no-underline"
+          to={back.to}
+        >
           <ChevronMark direction="left" className="size-4.5" />
           {back.label}
         </Link>
@@ -301,7 +297,7 @@ function DayOf({ ready, day }: { ready: Ready; day: string }) {
   }
   return (
     <DayShell day={day}>
-      <p className="eyebrow">{dayCount(view.rows.length)}</p>
+      <p className={eyebrowClass.line}>{dayCount(view.rows.length)}</p>
       <ul className="rows" aria-label="Consultas">
         {view.rows.map((row) => (
           <DayRow key={row.appointment.id} row={row} day={day} workplaces={workplaces} />

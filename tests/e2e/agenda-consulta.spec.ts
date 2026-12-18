@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { COLOURS, monday, open, consulta, card } from './agenda-support.js';
 import { expect, phoneOnly, seed, test } from './support.js';
@@ -59,6 +60,9 @@ test('an appointment without a phone shows sem telefone and no links', async ({ 
   await expect(page.getByText('Abre o telefone')).toHaveCount(0);
 });
 
+/** The way back: the screen's first link, over the patient's name. */
+const back = (page: Page) => consulta(page).getByRole('link').first();
+
 test('the back link reads Hoje for today and Semana for another day', async ({ page }) => {
   phoneOnly();
   const { who, ids } = await monday(page);
@@ -69,17 +73,17 @@ test('the back link reads Hoje for today and Semana for another day', async ({ p
   });
 
   await open(page, `/consulta/${ids['Juliana Rocha'] ?? ''}?dia=2026-11-30`);
-  await expect(page.locator('.back')).toHaveText('Hoje');
-  await expect(page.locator('.back')).toHaveAttribute('href', '/');
-  await page.locator('.back').click();
+  await expect(back(page)).toHaveText('Hoje');
+  await expect(back(page)).toHaveAttribute('href', '/');
+  await back(page).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoje');
 
   await open(page, `/consulta/${tuesday}?dia=2026-12-01`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paulo Mendes');
-  await expect(page.locator('.back')).toHaveText('Semana');
-  await expect(page.locator('.back')).toHaveAttribute('href', '/semana?de=2026-12-01');
-  await page.locator('.back').click();
+  await expect(back(page)).toHaveText('Semana');
+  await expect(back(page)).toHaveAttribute('href', '/semana?de=2026-12-01');
+  await back(page).click();
   await expect(page).toHaveURL(/\/semana\?de=2026-12-01$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Semana');
 });

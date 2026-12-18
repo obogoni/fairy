@@ -5,6 +5,7 @@ import { agendaPath, appointmentPath } from '../../common/paths.js';
 import { Place } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
 import { type PeriodNav, Topbar } from '../../common/topbar.js';
+import { eyebrowClass, pageClass } from '../../common/ui.js';
 import { Cancelados } from './cancelados.js';
 import {
   AgendaWaiting,
@@ -66,7 +67,7 @@ export function DesktopWaiting({ target, base }: { target: Target; base: Base })
     }
   }
   return (
-    <div className="page">
+    <div className={pageClass}>
       <Topbar view={month ? 'mes' : 'semana'} period={period} />
       <AgendaWaiting reads={base.reads} at="desk" />
     </div>
@@ -127,7 +128,7 @@ function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
           ))}
           {view.later.length === 0 ? null : (
             <div className="flex flex-col gap-2 rounded-24 bg-white p-4">
-              <p className="eyebrow mb-1">Depois, hoje</p>
+              <p className={`${eyebrowClass.line} mb-1`}>Depois, hoje</p>
               {view.later.map((appointment) => {
                 const workplace = workplaces.get(appointment.workplaceId);
                 return (

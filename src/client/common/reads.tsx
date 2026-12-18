@@ -1,3 +1,5 @@
+import { Button, screenClass } from './ui.js';
+
 /** A read as a screen waits on it: TanStack Query's result, as much as the screens need. */
 export interface Read {
   isPending: boolean;
@@ -28,19 +30,19 @@ export function retryAll(reads: Read[]): void {
 /** A page that is still loading, or could not load: never shown as empty. */
 export function LoadState({ reads }: { reads: Read[] }) {
   return (
-    <main className="screen">
+    <main className={screenClass.plain}>
       {stateOf(reads) === 'failed' ? (
-        <div role="alert" className="stack-16">
+        <div role="alert" className="flex flex-col gap-4">
           <p>Não foi possível carregar.</p>
-          <button
+          <Button
+            variant="primary"
             type="button"
-            className="button button--primary"
             onClick={() => {
               retryAll(reads);
             }}
           >
             Tentar de novo
-          </button>
+          </Button>
         </div>
       ) : (
         <p role="status">Carregando…</p>

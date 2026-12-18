@@ -93,7 +93,29 @@ export function today(page: Page): Locator {
 
 /** The week's label: over the title on the phone, in the header on the desktop. */
 export function weekLabel(page: Page): Locator {
-  return page.locator(isDesktop() ? '.topbar__label' : '.agenda__line');
+  return isDesktop() ? deskLabel(page) : page.locator('.agenda__line');
+}
+
+/**
+ * The week's or month's label in the desktop header, by its role: also behind a side panel or the
+ * booking form, where the page is inert.
+ */
+export function deskLabel(scope: Page | Locator): Locator {
+  return scope
+    .getByRole('banner', { includeHidden: true })
+    .getByRole('heading', { level: 1, includeHidden: true });
+}
+
+/** The desktop header, with its "Cancelados": the phone's top row is a banner too. */
+export function deskHeader(page: Page): Locator {
+  return page
+    .getByRole('banner', { includeHidden: true })
+    .filter({ has: page.getByRole('link', { name: 'Cancelados', includeHidden: true }) });
+}
+
+/** The desktop page around its header, inert while a side panel shows. */
+export function deskPage(page: Page): Locator {
+  return page.getByRole('banner', { includeHidden: true }).locator('xpath=..');
 }
 
 /** The day headings of the week on screen, in order. */

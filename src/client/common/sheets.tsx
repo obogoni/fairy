@@ -5,6 +5,7 @@ import { NoSignalMark, SavedMark, SessionMark, WarningMark } from './brand.js';
 import { formDay, timeRange } from './format.js';
 import { Place } from './place.js';
 import { signInUrl } from './session.js';
+import { Button } from './ui.js';
 
 /** The tone's icon disc, and what each tone adds to it: whole class names (AD-046). */
 const iconClass = 'flex size-14 items-center justify-center rounded-28';
@@ -118,17 +119,12 @@ export function OverlapSheet({
         Nada foi salvo ainda. Você pode manter as duas consultas ou ajustar o horário.
       </SheetText>
       <SheetActions>
-        <button
-          type="button"
-          className="button button--primary"
-          disabled={busy}
-          onClick={onConfirm}
-        >
+        <Button variant="primary" type="button" disabled={busy} onClick={onConfirm}>
           Salvar mesmo assim
-        </button>
-        <button type="button" className="button button--outline" disabled={busy} onClick={onBack}>
+        </Button>
+        <Button variant="outline" type="button" disabled={busy} onClick={onBack}>
           {backLabel}
-        </button>
+        </Button>
       </SheetActions>
     </Sheet>
   );
@@ -157,12 +153,12 @@ export function AlreadySavedSheet({
         workplace={workplace}
       />
       <SheetActions>
-        <button type="button" className="button button--primary" onClick={onShow}>
+        <Button variant="primary" type="button" onClick={onShow}>
           Ver na agenda
-        </button>
-        <button type="button" className="button button--outline" onClick={onCorrect}>
+        </Button>
+        <Button variant="outline" type="button" onClick={onCorrect}>
           Corrigir esta consulta
-        </button>
+        </Button>
       </SheetActions>
     </Sheet>
   );
@@ -186,12 +182,12 @@ export function NotConfirmedSheet({
         O que você digitou continua aqui. Tentar de novo é seguro: nunca cria a consulta duas vezes.
       </SheetText>
       <SheetActions>
-        <button type="button" className="button button--dark" disabled={busy} onClick={onRetry}>
+        <Button variant="dark" type="button" disabled={busy} onClick={onRetry}>
           Tentar de novo
-        </button>
-        <button type="button" className="button button--outline" disabled={busy} onClick={onBack}>
+        </Button>
+        <Button variant="outline" type="button" disabled={busy} onClick={onBack}>
           Voltar ao formulário
-        </button>
+        </Button>
       </SheetActions>
     </Sheet>
   );
@@ -206,9 +202,9 @@ export function SessionEndedSheet({ returnTo }: { returnTo: string }) {
         Depois de entrar com a mesma conta, o formulário volta com o que você digitou.
       </SheetText>
       <SheetActions>
-        <a className="button button--primary" href={signInUrl(returnTo)}>
+        <Button variant="primary" href={signInUrl(returnTo)}>
           Entrar com Google
-        </a>
+        </Button>
       </SheetActions>
     </Sheet>
   );

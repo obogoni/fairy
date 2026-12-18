@@ -15,6 +15,12 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
+/*
+ * `hover:` is the plain `:hover` the stylesheets wrote, on a touch screen too. Tailwind's own waits
+ * for `(hover: hover)`, so a tapped control would lose the colour it has today (AD-052).
+ */
+@custom-variant hover (&:hover);
+
 /* `static`: every variable is on :root, where the stylesheets' `var(--indigo)` aliases read it. */
 @theme static {
   --*: initial;
@@ -80,6 +86,10 @@
   --leading-150: 1.5;
   --leading-12px: 12px;
   --leading-18px: 18px;
+
+  /* The logo's tightening and the eyebrow's spacing (FRY-86). */
+  --tracking-logo: -0.02em;
+  --tracking-eyebrow: 0.06em;
 
   --border-width-1\.5: 1.5px;
   --outline-width-2\.5: 2.5px;

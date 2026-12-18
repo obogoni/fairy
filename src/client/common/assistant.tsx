@@ -22,6 +22,7 @@ import { appointmentPath, editPath } from './paths.js';
 import { signedOut } from './session.js';
 import { questionText, tappedLabel } from './assistant-rules.js';
 import { sendTurn } from './assistant-turn.js';
+import { hiddenClass } from './ui.js';
 
 /** One line of the conversation as the dentist sees it. */
 export type Shown =
@@ -393,7 +394,7 @@ export function AssistantScope({ children }: { children?: ReactNode }) {
   return (
     <AssistantContext.Provider value={assistant}>
       {children ?? <Outlet />}
-      <p className="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="announcer">
+      <p className={hiddenClass} aria-live="polite" aria-atomic="true" data-testid="announcer">
         {announcement}
       </p>
     </AssistantContext.Provider>

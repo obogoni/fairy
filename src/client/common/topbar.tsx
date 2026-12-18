@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ChevronMark, PlusMark, SettingsMark, ToothMark } from './brand.js';
+import { labelClass, optionClass, stepClass } from './ui.js';
 
 /** The week or month the agenda shows: its label, where the arrows lead, and whether it holds today. */
 export interface PeriodNav {
@@ -44,7 +45,7 @@ export function Topbar({
   }, [focusLabel, hasLabel, location.key]);
   const option = (option: DeskView, to: string, name: string) => (
     <Link
-      className="switch__option"
+      className={view === option ? optionClass.desk.on : optionClass.desk.off}
       to={view === option ? here : to}
       aria-current={view === option ? 'page' : undefined}
     >
@@ -52,31 +53,38 @@ export function Topbar({
     </Link>
   );
   return (
-    <header className="topbar">
-      <Link className="topbar__logo" to="/" aria-label="Siso, ir para a agenda">
+    <header className="hidden md:flex md:flex-wrap md:items-center md:gap-4">
+      <Link
+        className="flex items-center gap-2 font-title text-24 font-bold text-indigo no-underline"
+        to="/"
+        aria-label="Siso, ir para a agenda"
+      >
         <ToothMark size={32} />
         <span>siso</span>
       </Link>
       {view === undefined ? null : (
         <>
-          <nav className="switch topbar__switch" aria-label="Visão">
+          <nav
+            className="ml-3 grid auto-cols-29 grid-flow-col gap-1 rounded-24 bg-mist p-1"
+            aria-label="Visão"
+          >
             {option('semana', '/semana', 'Semana')}
             {option('mes', '/mes', 'Mês')}
           </nav>
           {period === undefined ? null : (
-            <div className="topbar__week">
-              <Link className="steps__step" to={period.previous} aria-label={STEPS[view].previous}>
+            <div className="flex items-center gap-2">
+              <Link className={stepClass} to={period.previous} aria-label={STEPS[view].previous}>
                 <ChevronMark direction="left" />
               </Link>
-              <h1 ref={label} className="topbar__label" tabIndex={-1}>
+              <h1 ref={label} className="m-0 font-title text-24 font-semibold" tabIndex={-1}>
                 {period.label}
               </h1>
-              <Link className="steps__step" to={period.next} aria-label={STEPS[view].next}>
+              <Link className={stepClass} to={period.next} aria-label={STEPS[view].next}>
                 <ChevronMark direction="right" />
               </Link>
               {period.current ? null : (
                 <Link
-                  className="topbar__hoje"
+                  className="flex min-h-11 items-center rounded-22 bg-white px-4.5 text-16 font-bold text-indigo no-underline"
                   to={STEPS[view].home}
                   state={{ focus: 'week-label' }}
                 >
@@ -87,15 +95,23 @@ export function Topbar({
           )}
         </>
       )}
-      <div className="topbar__spacer" />
-      <Link className="topbar__cancelados" to="/cancelados">
+      <div className="grow" />
+      <Link className={labelClass} to="/cancelados">
         Cancelados
       </Link>
-      <Link className="topbar__agendar" to="/agendar" state={{ from: here }}>
+      <Link
+        className="flex min-h-12 items-center gap-2 rounded-24 bg-indigo px-5.5 text-16 font-bold text-white no-underline"
+        to="/agendar"
+        state={{ from: here }}
+      >
         <PlusMark />
         Agendar
       </Link>
-      <Link className="topbar__settings" to="/ajustes" aria-label="Ajustes">
+      <Link
+        className="flex size-12 items-center justify-center rounded-24 bg-white"
+        to="/ajustes"
+        aria-label="Ajustes"
+      >
         <SettingsMark />
       </Link>
     </header>

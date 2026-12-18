@@ -26,6 +26,7 @@ import {
   PlusMark,
 } from '../../common/brand.js';
 import { whenLine } from '../../common/format.js';
+import { errorClass, hiddenClass } from '../../common/ui.js';
 
 type Workplaces = ReadonlyMap<string, Workplace>;
 
@@ -177,7 +178,7 @@ function Compose() {
             }}
           />
           {check.tooLong ? (
-            <p className="error" role="alert">
+            <p className={errorClass} role="alert">
               {TOO_LONG}
             </p>
           ) : null}
@@ -216,7 +217,7 @@ function Mine({ children }: { children: ReactNode }) {
   return (
     <div className="thread__mine">
       <p className="thread__bubble">
-        <span className="visually-hidden">Você: </span>
+        <span className={hiddenClass}>Você: </span>
         {children}
       </p>
     </div>
@@ -490,7 +491,7 @@ function ReplyBox({
       }}
     >
       <div className="reply__row">
-        <label htmlFor="resposta" className="visually-hidden">
+        <label htmlFor="resposta" className={hiddenClass}>
           Sua resposta
         </label>
         <input
@@ -514,7 +515,7 @@ function ReplyBox({
         </button>
       </div>
       {check.tooLong ? (
-        <p className="error" role="alert">
+        <p className={errorClass} role="alert">
           {TOO_LONG}
         </p>
       ) : null}
@@ -717,7 +718,7 @@ export function DesktopAssistantBar() {
         }}
       >
         <AssistantMark size={40} />
-        <label htmlFor="pedido-mesa" className="visually-hidden">
+        <label htmlFor="pedido-mesa" className={hiddenClass}>
           Pedido ao assistente
         </label>
         <textarea
@@ -750,7 +751,7 @@ export function DesktopAssistantBar() {
         </button>
       </form>
       {check.tooLong ? (
-        <p className="error desk-assist__line" role="alert">
+        <p className={`desk-assist__line ${errorClass}`} role="alert">
           {TOO_LONG}
         </p>
       ) : null}

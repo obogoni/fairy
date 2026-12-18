@@ -3,6 +3,7 @@ import { bookingDurations, normalisePhone, PATIENT_NAME_MAX } from '../../../sha
 import { addDays, parseDay } from '../../../shared/local-date.js';
 import { normaliseTypedName } from '../../../shared/text.js';
 import { type Workplace, WORKPLACE_PALETTE, workplaceColor } from '../../../shared/workplace.js';
+import { errorClass, hiddenClass } from '../../common/ui.js';
 
 /** What the booking form and the edit form both ask for. */
 export interface Fields {
@@ -140,7 +141,7 @@ export function AppointmentFields({
           </button>
           <input
             ref={dateInput}
-            className="visually-hidden"
+            className={hiddenClass}
             type="date"
             aria-label="Data da consulta"
             tabIndex={-1}
@@ -234,7 +235,7 @@ function onDark(color: string): string {
 
 function FieldError({ message }: { message: string | undefined }) {
   return message === undefined ? null : (
-    <p role="alert" className="error">
+    <p role="alert" className={errorClass}>
       {message}
     </p>
   );
