@@ -1,4 +1,4 @@
-import { open } from './agenda-support.js';
+import { deskWeek, open } from './agenda-support.js';
 import {
   assistantMonday,
   bar,
@@ -272,7 +272,7 @@ test('Enviar sends the request and shows it while reading', async ({ page }) => 
     const box = await panel.boundingBox();
     expect(box?.width).toBe(440);
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBe(page.viewportSize()?.width);
-    await expect(page.locator('.desk__week')).toBeVisible();
+    await expect(deskWeek(page)).toBeVisible();
   }
   turns.release();
   await expect(panel.getByText('Em qual local?')).toBeVisible();

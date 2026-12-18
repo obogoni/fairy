@@ -1,5 +1,7 @@
 import {
   COLOURS,
+  deskWeek,
+  endedCards,
   MUTED,
   monday,
   open,
@@ -61,19 +63,17 @@ test('the desktop shows the header, today on the left and the week on the right'
       'https://wa.me/5511900000001',
     );
     await expect(left.getByText('Depois, hoje')).toBeVisible();
-    const later = left.locator('.desk__later-row');
-    await expect(later.locator('.desk__later-time')).toHaveText(['11:30', '14:00', '15:30']);
-    await expect(later.locator('.desk__later-name')).toHaveText([
-      'Juliana Rocha',
-      'Marcos Pereira',
-      'Beatriz Alves',
-    ]);
-    await expect(later.locator('.desk__later-place')).toHaveText([
-      'Odonto Centro',
-      'Consultório Jardins',
-      'Consultório Jardins',
-    ]);
-    await expect(later.getByTestId('workplace-dot').first()).toHaveCSS(
+    // Each later row: its time, its patient and its place, in order.
+    await expect(left).toContainText(
+      [
+        'Depois, hoje',
+        '11:30Juliana RochaOdonto Centro',
+        '14:00Marcos PereiraConsultório Jardins',
+        '15:30Beatriz AlvesConsultório Jardins',
+      ].join(''),
+    );
+    const juliana = left.getByRole('link', { name: 'Juliana Rocha', exact: true }).locator('..');
+    await expect(juliana.getByTestId('workplace-dot')).toHaveCSS(
       'background-color',
       COLOURS[1] ?? '',
     );
@@ -97,33 +97,32 @@ test('the desktop shows the header, today on the left and the week on the right'
       'Sáb 5',
     ]);
     const todayColumn = week.getByRole('region', { name: 'Seg 30 · hoje' });
-    await expect(todayColumn).toHaveClass(/desk__day--today/);
-    await expect(week.locator('.desk__day--today')).toHaveCount(1);
+    // Today's column is the only one in Siso's mist.
+    const MIST = 'rgb(236, 230, 255)';
+    expect(
+      await week
+        .getByRole('region')
+        .evaluateAll((days) => days.map((day) => getComputedStyle(day).backgroundColor)),
+    ).toEqual([
+      MIST,
+      'rgba(0, 0, 0, 0)',
+      'rgba(0, 0, 0, 0)',
+      'rgba(0, 0, 0, 0)',
+      'rgba(0, 0, 0, 0)',
+      'rgba(0, 0, 0, 0)',
+    ]);
     const tuesday = week.getByRole('region', { name: 'Ter 1' });
     expect(
       await todayColumn.evaluate((element) => getComputedStyle(element).backgroundColor),
     ).not.toBe(await tuesday.evaluate((element) => getComputedStyle(element).backgroundColor));
     const cards = todayColumn.getByTestId('week-card');
-    await expect(cards.locator('.desk__card-time')).toHaveText([
-      '08:30',
-      '10:00',
-      '11:30',
-      '14:00',
-      '15:30',
-    ]);
-    await expect(cards.locator('.desk__card-name')).toHaveText([
-      'Ana Souza',
-      'Carlos Lima',
-      'Juliana Rocha',
-      'Marcos Pereira',
-      'Beatriz Alves',
-    ]);
-    await expect(cards.locator('.desk__card-place')).toHaveText([
-      'Clínica Bela Vista',
-      'Clínica Bela Vista',
-      'Odonto Centro',
-      'Consultório Jardins',
-      'Consultório Jardins',
+    // Each card: its time, its patient and its place, and nothing else.
+    await expect(cards).toHaveText([
+      /^08:30Ana SouzaClínica Bela Vista$/,
+      /^10:00Carlos LimaClínica Bela Vista$/,
+      /^11:30Juliana RochaOdonto Centro$/,
+      /^14:00Marcos PereiraConsultório Jardins$/,
+      /^15:30Beatriz AlvesConsultório Jardins$/,
     ]);
     // The workplace's colour is the card's left edge.
     const edge = (index: number) =>
@@ -131,10 +130,10 @@ test('the desktop shows the header, today on the left and the week on the right'
     expect(await edge(0)).toContain(COLOURS[0]);
     expect(await edge(2)).toContain(COLOURS[1]);
     expect(await edge(3)).toContain(COLOURS[2]);
-    await expect(cards.nth(0)).toHaveClass(/desk__card--ended/);
-    expect(await colour(cards.nth(0).locator('.desk__card-name'))).toBe(MUTED);
-    expect(await colour(cards.nth(1).locator('.desk__card-name'))).not.toBe(MUTED);
-    await expect(week.locator('.desk__card--ended')).toHaveCount(1);
+    // The ended one is greyed: the only card drawn in muted.
+    expect(await colour(cards.nth(0).getByText('Ana Souza', { exact: true }))).toBe(MUTED);
+    expect(await colour(cards.nth(1).getByText('Carlos Lima', { exact: true }))).not.toBe(MUTED);
+    await expect.poll(() => endedCards(week)).toBe(1);
     await expect(tuesday.getByTestId('week-card')).toHaveText([
       /09:00.*Paulo Mendes.*Odonto Centro/,
     ]);
@@ -142,6 +141,31 @@ test('the desktop shows the header, today on the left and the week on the right'
       await expect(week.getByRole('region', { name: day })).toHaveText(`${day}Livre`);
     }
   }
+});
+
+// FRY-80: hovering keeps each name's and card's colour, as desktop.css's :hover rules did.
+test('a later name, a card and an ended card keep their colour under the pointer (FRY-80 criterion 8)', async ({
+  page,
+}) => {
+  desktopOnly();
+  await monday(page);
+  await open(page);
+
+  const INDIGO = 'rgb(42, 30, 92)';
+  const look = (locator: ReturnType<typeof today>) =>
+    locator.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [style.color, style.textDecorationLine];
+    });
+  const later = today(page).getByRole('link', { name: 'Juliana Rocha', exact: true });
+  await later.hover();
+  expect(await look(later)).toEqual([INDIGO, 'none']);
+
+  const cards = page.getByRole('region', { name: 'Seg 30 · hoje' }).getByTestId('week-card');
+  await cards.nth(1).hover();
+  expect(await look(cards.nth(1))).toEqual([INDIGO, 'none']);
+  await cards.nth(0).hover();
+  expect(await look(cards.nth(0))).toEqual([MUTED, 'none']);
 });
 
 test('the header offers Cancelados and Agendar', async ({ page }) => {
@@ -201,7 +225,7 @@ test('once every appointment has ended the left panel says so', async ({ page })
   await expect(left.getByText('Agenda atualizada às 18:00')).toBeVisible();
   await expect(page.getByText('Mais cedo')).toHaveCount(0);
   // The ended ones stay in the week, greyed.
-  await expect(page.getByRole('main').locator('.desk__card--ended')).toHaveCount(5);
+  await expect.poll(() => endedCards(page.getByRole('main'))).toBe(5);
 });
 
 test('Semana stays selected, and Hoje shows only off this week and returns to it', async ({
@@ -280,7 +304,7 @@ test("the side panel shows the appointment's week behind it and closes three way
   await expect(panel).toContainText('Segunda, 30 nov · 11:30 – 12:30 · 60 min');
   await expect(behind).toHaveAttribute('inert', '');
   await expect(behind.locator('.topbar__label')).toHaveText('30 nov – 5 dez');
-  await expect(behind.locator('.desk__week')).toContainText('Marcos Pereira');
+  await expect(deskWeek(behind)).toContainText('Marcos Pereira');
   // On the right, over the dimmed page.
   const box = await panel.boundingBox();
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBe(1280);
@@ -307,8 +331,10 @@ test("the side panel shows the appointment's week behind it and closes three way
   await page.goto(`/consulta/${later}?dia=2026-12-10`);
   await expect(panel.getByRole('heading', { level: 1 })).toHaveText('Lúcia Freitas');
   await expect(behind.locator('.topbar__label')).toHaveText('7 – 12 dez');
-  await expect(behind.locator('.desk__week')).toContainText('Lúcia Freitas');
-  await expect(behind.locator('.desk__today')).toContainText('Carlos Lima');
+  await expect(deskWeek(behind)).toContainText('Lúcia Freitas');
+  await expect(
+    behind.getByRole('complementary', { name: 'Hoje', includeHidden: true }),
+  ).toContainText('Carlos Lima');
   await panel.getByRole('link', { name: 'Semana' }).click();
   await expect(panel).toHaveCount(0);
   await expect(page).toHaveURL(/\/semana\?de=2026-12-10$/);
@@ -323,21 +349,21 @@ test('a narrow desktop scrolls the week sideways, not the page', async ({ page }
     localDate: '2026-12-06',
     localStart: '10:00',
   });
-  const measure = () =>
-    page.evaluate(() => {
-      const week = document.querySelector('.desk__week');
-      const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
-      return {
-        columns: [...document.querySelectorAll('.desk__day')].map(
-          (day) => day.getBoundingClientRect().width,
-        ),
-        weekScrolls: (week?.scrollWidth ?? 0) > (week?.clientWidth ?? 0),
-        pageWidth: document.documentElement.scrollWidth,
-        window: window.innerWidth,
-        header: box('.topbar'),
-        left: box('.desk__today'),
-      };
-    });
+  const week = page.getByRole('main');
+  const measure = async () => ({
+    columns: await week
+      .getByRole('region')
+      .evaluateAll((days) => days.map((day) => day.getBoundingClientRect().width)),
+    weekScrolls: await week.evaluate((element) => element.scrollWidth > element.clientWidth),
+    left: await today(page).evaluate(
+      (element): DOMRect | undefined => element.getBoundingClientRect().toJSON() as DOMRect,
+    ),
+    ...(await page.evaluate(() => ({
+      pageWidth: document.documentElement.scrollWidth,
+      window: window.innerWidth,
+      header: document.querySelector('.topbar')?.getBoundingClientRect(),
+    }))),
+  });
 
   // 1440 px: seven days fit, as capture 20 draws them.
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -364,8 +390,8 @@ test('a narrow desktop scrolls the week sideways, not the page', async ({ page }
   expect(sizes.left?.left).toBeGreaterThanOrEqual(0);
   expect(sizes.left?.right ?? 0).toBeLessThan(800);
 
-  await page.locator('.desk__week').evaluate((week) => {
-    week.scrollLeft = week.scrollWidth;
+  await week.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth;
   });
   await expect(page.getByRole('region', { name: 'Dom 6' })).toBeInViewport();
   const after = await measure();
@@ -385,13 +411,13 @@ test('767 px is the phone layout and 768 px the desktop one', async ({ page }) =
   await expect(page.locator('.agenda__bar')).toBeVisible();
   await expect(page.locator('.assist-bar')).toBeVisible();
   await expect(page.locator('.topbar')).toHaveCount(0);
-  await expect(page.locator('.desk__week')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Seg 30 · hoje' })).toHaveCount(0);
 
   await page.setViewportSize({ width: 768, height: 900 });
   await expect(page.locator('.topbar')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('30 nov – 5 dez');
-  await expect(page.locator('.desk__today')).toBeVisible();
-  await expect(page.locator('.desk__week')).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Hoje' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Seg 30 · hoje' })).toBeVisible();
   await expect(page.locator('.agenda__bar')).toHaveCount(0);
   await expect(page.locator('.assist-bar')).toHaveCount(0);
 });

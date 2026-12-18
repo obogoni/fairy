@@ -172,9 +172,7 @@ test('Desfazer in the message brings the appointment back', async ({ page }) => 
   const { ids } = await monday(page);
   const id = ids['Juliana Rocha'] ?? '';
   await cancelFromScreen(page, id);
-  await expect(
-    today(page).locator('.now-card, .row, .desk__later-row').filter({ hasText: 'Juliana Rocha' }),
-  ).toHaveCount(0);
+  await expect(today(page).getByText('Juliana Rocha', { exact: true })).toHaveCount(0);
 
   await cancelledMessage(page).getByRole('button', { name: 'Desfazer' }).click();
 

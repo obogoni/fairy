@@ -120,6 +120,19 @@ export const card = (page: Page) => today(page).locator('.now-card');
  */
 export const loader = (scope: Page | Locator) => scope.getByRole('status');
 
+/** The desktop's week: the page's `main`, also behind a panel that makes the page inert. */
+export const deskWeek = (scope: Page | Locator) => scope.getByRole('main', { includeHidden: true });
+
+/** How many week cards are drawn in muted, as an ended appointment's card is. */
+export function endedCards(scope: Page | Locator): Promise<number> {
+  return scope
+    .getByTestId('week-card')
+    .evaluateAll(
+      (cards, muted) => cards.filter((card) => getComputedStyle(card).color === muted).length,
+      MUTED,
+    );
+}
+
 /** The month grid's weekday heads, "Seg" to "Dom", by their text. */
 export const monthHeads = (grid: Locator) => grid.getByText(/^(Seg|Ter|Qua|Qui|Sex|Sáb|Dom)$/);
 

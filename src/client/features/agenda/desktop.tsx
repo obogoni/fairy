@@ -119,25 +119,33 @@ function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
     );
     const days = week.data === undefined ? undefined : weekDays(week.data, monday, now);
     body = (
-      <div className="desk__body">
-        <aside className="desk__today" aria-label="Hoje">
-          {view.kind === 'free' ? <FreeDay /> : null}
+      <div className="flex items-start gap-6">
+        <aside className="flex max-w-80 grow basis-70 flex-col gap-3" aria-label="Hoje">
+          {view.kind === 'free' ? <FreeDay wide /> : null}
           {view.cards.map((card) => (
-            <TodayCard key={card.appointment.id} card={card} workplaces={workplaces} />
+            <TodayCard key={card.appointment.id} card={card} workplaces={workplaces} wide />
           ))}
           {view.later.length === 0 ? null : (
-            <div className="desk__later">
-              <p className="eyebrow desk__later-title">Depois, hoje</p>
+            <div className="flex flex-col gap-2 rounded-24 bg-white p-4">
+              <p className="eyebrow mb-1">Depois, hoje</p>
               {view.later.map((appointment) => {
                 const workplace = workplaces.get(appointment.workplaceId);
                 return (
-                  <div key={appointment.id} className="desk__later-row">
-                    <span className="desk__later-time">{appointment.localStart}</span>
-                    <span className="desk__later-who">
-                      <Link className="desk__later-name" to={appointmentPath(appointment)}>
+                  <div
+                    key={appointment.id}
+                    className="flex items-center gap-3 rounded-18 bg-lavender px-3 py-2.5"
+                  >
+                    <span className="w-11 shrink-0 text-15 font-bold">
+                      {appointment.localStart}
+                    </span>
+                    <span className="min-w-0 grow">
+                      <Link
+                        className="block text-15 font-bold text-indigo no-underline wrap-anywhere"
+                        to={appointmentPath(appointment)}
+                      >
                         {appointment.patientName}
                       </Link>
-                      <span className="desk__later-place">
+                      <span className="flex items-center gap-1.5 text-12 text-muted">
                         <Place workplace={workplace} />
                       </span>
                     </span>
@@ -151,12 +159,12 @@ function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
           {view.kind === 'day' ? null : after}
         </aside>
         {days === undefined ? (
-          <main className="desk__week desk__week--loading">
+          <main className="flex min-w-0 grow-999 basis-160 justify-center gap-2 overflow-x-auto pt-45">
             <AgendaWaiting reads={[week]} at="week" />
           </main>
         ) : (
           <main
-            className="desk__week"
+            className="grid min-w-0 grow-999 basis-160 gap-2 overflow-x-auto"
             style={{
               gridTemplateColumns: `repeat(${String(days.length)}, minmax(var(--week-column-min), 1fr))`,
             }}
@@ -166,20 +174,33 @@ function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
               return (
                 <section
                   key={day.day}
-                  className={day.isToday ? 'desk__day desk__day--today' : 'desk__day'}
+                  className={
+                    day.isToday
+                      ? 'flex min-w-0 flex-col gap-2 rounded-22 bg-mist p-3'
+                      : 'flex min-w-0 flex-col gap-2 rounded-22 p-3'
+                  }
                   aria-labelledby={id}
                 >
-                  <p id={id} className="desk__day-name">
+                  <p
+                    id={id}
+                    className={day.isToday ? 'text-15 font-bold text-link' : 'text-15 font-bold'}
+                  >
                     {day.isToday ? `${day.label} · hoje` : day.label}
                   </p>
-                  {day.rows.length === 0 ? <p className="desk__free">Livre</p> : null}
+                  {day.rows.length === 0 ? (
+                    <p className="rounded-16 border-1.5 border-dashed border-border p-3.5 text-center text-14 text-muted">
+                      Livre
+                    </p>
+                  ) : null}
                   {day.rows.map(({ appointment, status }) => {
                     const workplace = workplaces.get(appointment.workplaceId);
                     return (
                       <Link
                         key={appointment.id}
                         className={
-                          status === 'ended' ? 'desk__card desk__card--ended' : 'desk__card'
+                          status === 'ended'
+                            ? 'flex flex-col gap-0.5 rounded-16 bg-white px-3 py-2.5 text-muted no-underline'
+                            : 'flex flex-col gap-0.5 rounded-16 bg-white px-3 py-2.5 text-indigo no-underline'
                         }
                         to={appointmentPath(appointment)}
                         data-testid="week-card"
@@ -187,10 +208,12 @@ function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
                           boxShadow: `inset 4px 0 0 ${workplaceColor(workplace?.position ?? 1)}`,
                         }}
                       >
-                        <span className="desk__card-time">{appointment.localStart}</span>
-                        <span className="desk__card-name">{appointment.patientName}</span>
-                        <span className="desk__card-place">{workplace?.name}</span>
-                        <FaltouTag appointment={appointment} />
+                        <span className="text-13 font-bold">{appointment.localStart}</span>
+                        <span className="text-15 leading-125 font-bold wrap-anywhere">
+                          {appointment.patientName}
+                        </span>
+                        <span className="text-12 text-muted">{workplace?.name}</span>
+                        <FaltouTag appointment={appointment} inCard />
                       </Link>
                     );
                   })}
