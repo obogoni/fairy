@@ -91,6 +91,30 @@ test('Não confirmado', async ({ page }) => {
   await shoot(page, 'nao-confirmado');
 });
 
+test('Recusado', async ({ page }) => {
+  await monday(page);
+  await page.route('**/appointments', async (route) => {
+    await (route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 409,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'workplace_archived',
+            title: 'workplace_archived',
+            status: 409,
+          }),
+        })
+      : route.continue());
+  });
+  await open(page);
+  await openForm(page);
+  await fill(page, 'Fernanda Dias', '17:00');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Não foi possível salvar. Confira os campos.')).toBeVisible();
+
+  await shoot(page, 'recusado');
+});
+
 test('Sessão expirada', async ({ page }) => {
   const { who } = await monday(page);
   await open(page);

@@ -6,7 +6,6 @@ import { parseDay, todayIn } from '../../../shared/local-date.js';
 import type { Workplace } from '../../../shared/workplace.js';
 import { APPOINTMENTS_KEY, appointmentsQuery, storeChanged } from '../../common/appointments.js';
 import { useAssistant } from '../../common/assistant.js';
-import { AssistantMark } from '../../common/brand.js';
 import { changeLine, editDay, formatPhone } from '../../common/format.js';
 import { appointmentPath, editPath, originOf } from '../../common/paths.js';
 import { type MoveMark, moveMark, sameMove } from '../../common/proposal.js';
@@ -19,6 +18,7 @@ import { clearEditDraft, readAnyEditDraft, writeEditDraft } from './draft.js';
 import { UnsavedSheet } from './unsaved-sheet.js';
 import { edited, startEdit } from './proposal.js';
 import { AppointmentFields, type Errors, type Fields, validate } from './fields.js';
+import { AssistedLine } from './assisted-line.js';
 import { FormShell, requestOf, useFormSend } from './form-shell.js';
 
 /**
@@ -284,22 +284,17 @@ function EditForm({
       }
       banner={
         mark === undefined ? undefined : (
-          <div className="assisted">
-            <AssistantMark />
-            <p className="assisted__text">Remarcação pedida na mensagem. Confira e salve.</p>
-            {sameMove(moveMark(assistant.conversation?.proposal), mark) ? (
-              <button
-                type="button"
-                className="assisted__link"
-                onClick={() => {
-                  // The edit stays as it is, in the tab, for "Abrir consulta" (MC-29).
-                  assistant.back(originOf(location.state), true);
-                }}
-              >
-                Ver conversa
-              </button>
-            ) : null}
-          </div>
+          <AssistedLine
+            text="Remarcação pedida na mensagem. Confira e salve."
+            onSeeConversation={
+              sameMove(moveMark(assistant.conversation?.proposal), mark)
+                ? () => {
+                    // The edit stays as it is, in the tab, for "Abrir consulta" (MC-29).
+                    assistant.back(originOf(location.state), true);
+                  }
+                : undefined
+            }
+          />
         )
       }
       onSubmit={(event) => {

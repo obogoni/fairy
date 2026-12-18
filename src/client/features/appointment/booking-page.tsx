@@ -6,7 +6,6 @@ import { todayIn } from '../../../shared/local-date.js';
 import type { Workplace } from '../../../shared/workplace.js';
 import { APPOINTMENTS_KEY } from '../../common/appointments.js';
 import { fromAssistant, useAssistant } from '../../common/assistant.js';
-import { AssistantMark } from '../../common/brand.js';
 import { editDay, summaryParts } from '../../common/format.js';
 import { agendaPath, bookingDayOf, editPath, originOf } from '../../common/paths.js';
 import { bookingMark, type ProposalMark, sameProposal } from '../../common/proposal.js';
@@ -27,6 +26,7 @@ import {
 import { AppointmentFields, type Errors, validate } from './fields.js';
 import { UnsavedSheet } from './unsaved-sheet.js';
 import { FormShell, requestOf, useFormSend } from './form-shell.js';
+import { AssistedLine } from './assisted-line.js';
 import { originOf as bookingOrigin, proposalDraft, startForm, typed } from './proposal.js';
 
 /**
@@ -205,7 +205,7 @@ function BookingForm({
       summary={
         summary === null ? null : (
           <>
-            <strong>{summary.day}</strong>
+            <strong className="text-indigo">{summary.day}</strong>
             {summary.rest}
           </>
         )
@@ -214,22 +214,17 @@ function BookingForm({
       onClose={close}
       banner={
         form.proposal === undefined ? undefined : (
-          <div className="assisted">
-            <AssistantMark />
-            <p className="assisted__text">Preenchido pelo assistente. Confira e salve.</p>
-            {sameProposal(bookingMark(assistant.conversation?.proposal), form.proposal) ? (
-              <button
-                type="button"
-                className="assisted__link"
-                onClick={() => {
-                  // The draft stays as it is, in the tab, for "Abrir consulta" (AC 14, 29).
-                  assistant.back(origin, true);
-                }}
-              >
-                Ver conversa
-              </button>
-            ) : null}
-          </div>
+          <AssistedLine
+            text="Preenchido pelo assistente. Confira e salve."
+            onSeeConversation={
+              sameProposal(bookingMark(assistant.conversation?.proposal), form.proposal)
+                ? () => {
+                    // The draft stays as it is, in the tab, for "Abrir consulta" (AC 14, 29).
+                    assistant.back(origin, true);
+                  }
+                : undefined
+            }
+          />
         )
       }
       cover={

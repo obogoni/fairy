@@ -145,7 +145,7 @@ describe('a class that exists nowhere fails (criterion 11)', () => {
     },
   );
 
-  it.each(['md:agenda__head', 'max-md:chip', 'hover:row'])(
+  it.each(['md:agenda__head', 'max-md:thread__mine', 'hover:row'])(
     '%s, a legacy class under a variant, which nothing styles (review F1)',
     async (name) => {
       expect(await findings(inClassName(name))).toEqual([
@@ -218,6 +218,52 @@ describe('a class that exists nowhere fails (criterion 11)', () => {
     'topbar__week',
     'visually-hidden',
   ])('%s, a class styles.css no longer holds', async (name) => {
+    expect(await findings(inClassName(name))).toEqual([
+      `better-tailwindcss/no-unknown-classes: Unknown class detected: ${name}`,
+    ]);
+  });
+
+  // appointment.css is converted and deleted (appointment-tailwind plan, criterion 11).
+  it.each([
+    'dot',
+    'dot--small',
+    'booking__backdrop',
+    'booking__form',
+    'booking__fields',
+    'booking__head',
+    'booking__title',
+    'booking__close',
+    'booking__field',
+    'booking__label',
+    'booking__optional',
+    'booking__input',
+    'booking__select',
+    'booking__group',
+    'booking__pair',
+    'chips',
+    'chips--wrap',
+    'chip',
+    'booking__footer',
+    'booking__summary',
+    'booking__refused',
+    'booking__layer',
+    'booking__layer--sheet',
+    'booking__layer--cover',
+    'booking__compact',
+    'booking__box',
+    'booking__dim',
+    'assisted',
+    'assisted__text',
+    'assisted__link',
+    'unsaved-layer',
+    'unsaved',
+    'unsaved__title',
+    'unsaved__text',
+    'unsaved__actions',
+    'unsaved__button',
+    'unsaved__button--primary',
+    'unsaved__note',
+  ])('%s, a class of appointment.css', async (name) => {
     expect(await findings(inClassName(name))).toEqual([
       `better-tailwindcss/no-unknown-classes: Unknown class detected: ${name}`,
     ]);

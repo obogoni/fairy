@@ -89,10 +89,10 @@ test('Agendar opens Nova consulta with Paciente focused and empty', async ({ pag
   await expect(page.getByRole('button', { name: 'Salvar' })).toBeVisible();
   if (test.info().project.name === 'desktop') {
     // A dialog over the agenda.
-    await expect(page.locator('.booking__backdrop')).toBeVisible();
-    await expect(page.locator('.booking__form')).toHaveCSS('width', '480px');
+    await expect(page.getByTestId('agenda-backdrop')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Nova consulta' })).toHaveCSS('width', '480px');
   } else {
-    await expect(page.locator('.booking__backdrop')).toBeHidden();
+    await expect(page.getByTestId('agenda-backdrop')).toBeHidden();
   }
 
   await fill(page, 'Fernanda Dias', '14:30');
@@ -122,13 +122,39 @@ test("Duração offers five lengths with the tenant's default selected", async (
   await expect(page.getByLabel('Duração')).toHaveValue('120');
 });
 
+test('a focused field thickens its lilac border and keeps its padding (AD-054)', async ({
+  page,
+}) => {
+  await dentist(page, ['Clínica Bela Vista']);
+  await openForm(page);
+  const patient = page.getByLabel('Paciente');
+  await expect(patient).toBeFocused();
+  await expect(patient).toHaveCSS('border-top-width', '2px');
+  await expect(patient).toHaveCSS('border-top-color', 'rgb(124, 92, 255)');
+  await expect(patient).toHaveCSS('outline-style', 'none');
+  await expect(patient).toHaveCSS('padding-left', '16px');
+
+  const duration = page.getByLabel('Duração');
+  // Unfocused: the plain border colour (its 1.5 px reads as 1 px at this scale).
+  await expect(duration).toHaveCSS('border-top-color', 'rgb(217, 210, 242)');
+  await duration.focus();
+  await expect(duration).toHaveCSS('border-top-width', '2px');
+  await expect(duration).toHaveCSS('border-top-color', 'rgb(124, 92, 255)');
+  await expect(duration).toHaveCSS('padding-left', '12px');
+  await expect(patient).toHaveCSS('border-top-color', 'rgb(217, 210, 242)');
+  await expect(patient).toHaveCSS('padding-left', '16px');
+});
+
 test('Local preselects the last workplace saved in this tab, else the first', async ({ page }) => {
   await dentist(page);
   await openForm(page);
   const chips = page.getByRole('group', { name: 'Local' }).getByRole('button');
   await expect(chips).toHaveText(['Clínica Bela Vista', 'Odonto Centro', 'Consultório Jardins']);
   await expect(chips.nth(0)).toHaveAttribute('aria-pressed', 'true');
-  await expect(chips.nth(2).locator('.dot')).toHaveCSS('background-color', 'rgb(19, 138, 130)');
+  await expect(chips.nth(2).getByTestId('workplace-dot')).toHaveCSS(
+    'background-color',
+    'rgb(19, 138, 130)',
+  );
 
   await fill(page, 'Fernanda Dias', '09:00');
   await chips.nth(1).click();
@@ -390,7 +416,7 @@ test('the booking dialog sits over the agenda page', async ({ page }) => {
   await openForm(page);
 
   // The page behind is inert, so it is read by its text, not by its roles.
-  const behind = page.locator('.booking__backdrop');
+  const behind = page.getByTestId('agenda-backdrop');
   await expect(behind).toHaveAttribute('inert', '');
   await expect(behind).toHaveAttribute('aria-hidden', 'true');
   await expect(behind.locator('h1')).toHaveText('30 nov – 5 dez');
@@ -411,7 +437,7 @@ test('the booking dialog sits over the agenda page', async ({ page }) => {
   await page.goto('/semana?de=2026-12-14');
   await agendaShown(page);
   await openForm(page);
-  await expect(page.locator('.booking__backdrop h1')).toHaveText('14 – 19 dez');
+  await expect(page.getByTestId('agenda-backdrop').locator('h1')).toHaveText('14 – 19 dez');
 });
 
 // S3 - overlaps

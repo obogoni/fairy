@@ -9,6 +9,7 @@ import {
   requestBox,
   sendRequest,
   stubTurns,
+  assistedLine,
 } from './assistant-support.js';
 import { desktopOnly, expect, isDesktop, phoneOnly, test } from './support.js';
 
@@ -364,7 +365,7 @@ test('Preencher sem o assistente abandons the turn', async ({ page }) => {
   await expect.poll(() => turns.answered).toBe(1);
   await expect(page.getByLabel('Paciente')).toHaveValue('');
   await expect(page.getByLabel('Início')).toHaveValue('');
-  await expect(page.locator('.assisted')).toHaveCount(0);
+  await expect(assistedLine(page)).toHaveCount(0);
   await expect(page).toHaveURL(/\/agendar$/);
 
   await page.getByRole('button', { name: 'Fechar' }).click();
@@ -406,7 +407,7 @@ test('a new request from the desktop bar starts a new conversation', async ({ pa
   await requestBox(page).fill(WRITTEN);
   await requestBox(page).press('Enter');
   await expect(page).toHaveURL(/\/agendar$/);
-  await expect(page.locator('.assisted')).toBeVisible();
+  await expect(assistedLine(page)).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
   await expect(conversation(page)).toHaveCount(0);
@@ -525,7 +526,7 @@ test('nothing of the conversation is kept in storage or the address', async ({ p
   await replySend(page).click();
   await expect(page).toHaveURL(/\/agendar$/);
   // Nova consulta writes the draft once it has read the session and the workplaces.
-  await expect(page.locator('.assisted')).toBeVisible();
+  await expect(assistedLine(page)).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => sessionStorage.getItem('fairy.booking-draft')))
     .not.toBeNull();

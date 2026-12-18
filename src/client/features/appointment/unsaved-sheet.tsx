@@ -23,35 +23,39 @@ export function UnsavedSheet({
 }): ReactNode {
   const text = unsavedLine(draft, today, place, kind);
   return (
-    <div className="unsaved-layer">
+    <div className="fixed inset-0 z-20 bg-scrim md:flex md:items-center md:justify-center md:bg-transparent md:p-8">
       <section
-        className="unsaved"
+        className="absolute inset-x-0 bottom-0 box-border flex max-h-dvh flex-col gap-3.5 overflow-y-auto rounded-t-28 bg-lavender px-5 pt-6 pb-7 md:static md:w-120 md:max-w-full md:gap-4 md:rounded-32 md:p-7 md:shadow-sheet"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="sem-salvar"
         aria-describedby="sem-salvar-texto"
       >
-        <h2 id="sem-salvar" className="unsaved__title">
+        <h2 id="sem-salvar" className="m-0 font-title text-22 font-semibold">
           {kind === 'edit'
             ? 'Você tem uma alteração sem salvar'
             : 'Você tem uma consulta sem salvar'}
         </h2>
-        <p id="sem-salvar-texto" className="unsaved__text">
+        <p id="sem-salvar-texto" className="text-16 leading-145">
           {text.line}
         </p>
-        <div className="unsaved__actions">
+        <div className="flex flex-col gap-2">
           <button
             type="button"
-            className="unsaved__button unsaved__button--primary"
+            className="min-h-13 cursor-pointer rounded-26 border-none bg-lilac px-5 font-body text-16 font-bold text-white"
             onClick={onSwitch}
           >
             Trocar pela do pedido
           </button>
-          <button type="button" className="unsaved__button" onClick={onKeep}>
+          <button
+            type="button"
+            className="min-h-13 cursor-pointer rounded-26 border-1.5 border-border bg-white px-5 font-body text-16 font-bold text-indigo"
+            onClick={onKeep}
+          >
             {text.keep}
           </button>
         </div>
-        <p className="unsaved__note">{text.note}</p>
+        <p className="text-13 leading-150 text-muted">{text.note}</p>
       </section>
     </div>
   );
