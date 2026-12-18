@@ -1,7 +1,7 @@
 # styles.css's classes on Siso's Tailwind theme (FRY-86)
 
 **Approved**: 2026-12-18 - user: "pre-approved in /goal"
-**Settled mid-build:** none
+**Settled mid-build:** `hover:` is the plain `:hover` on a touch screen too (AD-052); a hidden text keeps margin 0 beside `sr-only` (AD-053); the arrows are a `Steps` component and the other shared strings are `*Class` constants in `common/ui.tsx`
 **Review:** <written when the review is sent>
 **Fix pass:** <written when the fix pass is made>
 **Break the plan:** not owed - no third-party write and no `Landing` door: classes become utilities and three small components through the legacy layer (ADR 0026), the theme gains two letter spacings from today's CSS, and e2e locators change how they find the same elements
@@ -28,10 +28,10 @@ None - no third party is touched.
 
 This reuses Siso's theme, the legacy layer (ADR 0026) and the `Toast` pattern of FRY-71 (a component with its variants as props). No rule that changes an outcome moves.
 
-1. `common/ui.tsx` (new) - `Button` (`variant`: `primary`, `dark`, `outline`, `google`, `danger`, `small`; a `<button>`, an `<a href>` or a router `Link` by its props), `Field` (label, control and note; `small`), `Card` (white, 24 px radius; its padding and gap by `look`)
+1. `common/ui.tsx` (new) - `Button` (`variant`: `primary`, `dark`, `outline`, `google`, `danger`, `small`; a `<button>`, an `<a href>` or a router `Link` by its props), `Field` (label, control and note; `small`), `Card` (white, 24 px radius; its padding and gap by `look`), `Steps` (the two round arrows), and the shared class strings as `*Class` constants (screen, page, title, lead, label, error, eyebrow, input, select, back, step, the switch's option, hidden)
 2. Entrar, Acesso recusado, Primeiro uso, Ajustes and its sections, the sheets, `reads.tsx` and `form-shell.tsx` (exist) - use them and theme utilities
 3. `topbar.tsx`, `parts.tsx`, `phone-shell.tsx`, `month-view.tsx`, `phone.tsx`, `cancelados.tsx`, `desktop.tsx`, `desktop-month.tsx`, `desktop-frame.tsx`, `assistant.tsx`, `common/assistant.tsx`, `fields.tsx` (exist) - their `page`, `topbar*`, `switch*`, `steps*`, `back`, `eyebrow`, `title`, `note`, `error`, `visually-hidden` classes become utilities; the selected tab's look is chosen in JSX
-4. `siso.css` (exists) - gains `--tracking-logo: -0.02em` and `--tracking-eyebrow: 0.06em`; `styles.css` (exists) keeps its `:root` aliases and element rules only; `assistant.css` (exists) loses its rule on `.error`
+4. `siso.css` (exists) - gains `--tracking-logo: -0.02em`, `--tracking-eyebrow: 0.06em` and a `hover` variant that is the plain `:hover` (AD-052); `styles.css` (exists) keeps its `:root` aliases and element rules only; `assistant.css` (exists) loses its rule on `.error`
 5. out: the same screens, pixel for pixel
 
 ```mermaid

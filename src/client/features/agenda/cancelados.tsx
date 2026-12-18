@@ -5,6 +5,7 @@ import { longDate } from '../../common/format.js';
 import { Place } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
 import { OverlapSheet, SheetOverlay, TapFailure, TapRefused } from '../../common/sheets.js';
+import { backClass, Steps } from '../../common/ui.js';
 import { AgendaWaiting } from './parts.js';
 import { canceladosPath } from './rules.js';
 import { useCancelledRows, type Ready } from './use-agenda.js';
@@ -89,7 +90,7 @@ export function Cancelados({ ready, day }: { ready: Ready; day: string }) {
 
   return (
     <>
-      <Link className="back" to="/">
+      <Link className={backClass} to="/">
         <ChevronMark direction="left" />
         Hoje
       </Link>
@@ -98,22 +99,10 @@ export function Cancelados({ ready, day }: { ready: Ready; day: string }) {
           <p className="agenda__line">{longDate(day)}</p>
           <h1 className="agenda__title">Cancelados</h1>
         </div>
-        <div className="steps">
-          <Link
-            className="steps__step"
-            to={canceladosPath(addDays(day, -1))}
-            aria-label="Cancelados do dia anterior"
-          >
-            <ChevronMark direction="left" />
-          </Link>
-          <Link
-            className="steps__step"
-            to={canceladosPath(addDays(day, 1))}
-            aria-label="Cancelados do próximo dia"
-          >
-            <ChevronMark direction="right" />
-          </Link>
-        </div>
+        <Steps
+          previous={{ to: canceladosPath(addDays(day, -1)), label: 'Cancelados do dia anterior' }}
+          next={{ to: canceladosPath(addDays(day, 1)), label: 'Cancelados do próximo dia' }}
+        />
       </div>
       {content}
       {change.state.name === 'overlap' ? (

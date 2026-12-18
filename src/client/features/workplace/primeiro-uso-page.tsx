@@ -3,6 +3,15 @@ import { type SubmitEvent, useState } from 'react';
 import { Navigate } from 'react-router';
 import { ToothMark } from '../../common/brand.js';
 import { LoadState } from '../../common/reads.js';
+import {
+  Button,
+  errorClass,
+  Field,
+  inputClass,
+  leadClass,
+  screenClass,
+  titleClass,
+} from '../../common/ui.js';
 import { WORKPLACES_KEY, workplacesQuery } from '../../common/workplaces.js';
 import { useCreateWorkplace } from './use-create-workplace.js';
 
@@ -41,18 +50,15 @@ export function PrimeiroUsoPage() {
   }
 
   return (
-    <form className="screen screen--split" onSubmit={submit} noValidate>
-      <div className="primeiro-uso__body">
+    <form className={screenClass.split} onSubmit={submit} noValidate>
+      <div className="flex flex-col gap-5 pt-18">
         <ToothMark size={48} />
-        <h1 className="title">Onde você atende?</h1>
-        <p className="lead">Dê um nome ao seu primeiro local. Só isso e sua semana já abre.</p>
-        <div className="field">
-          <label className="field__label" htmlFor="local">
-            Nome do local
-          </label>
+        <h1 className={titleClass.page}>Onde você atende?</h1>
+        <p className={leadClass}>Dê um nome ao seu primeiro local. Só isso e sua semana já abre.</p>
+        <Field label="Nome do local" htmlFor="local">
           <input
             id="local"
-            className="input input--large"
+            className={inputClass.large}
             type="text"
             autoFocus
             autoComplete="off"
@@ -64,19 +70,19 @@ export function PrimeiroUsoPage() {
             }}
           />
           {error === null ? (
-            <p id="local-nota" className="note">
+            <p id="local-nota" className="text-14 leading-150 text-muted">
               Outros locais você adiciona depois, em Ajustes.
             </p>
           ) : (
-            <p id="local-erro" role="alert" className="error">
+            <p id="local-erro" role="alert" className={errorClass}>
               {error}
             </p>
           )}
-        </div>
+        </Field>
       </div>
-      <button type="submit" className="button button--primary" disabled={add.pending}>
+      <Button variant="primary" type="submit" disabled={add.pending}>
         Continuar
-      </button>
+      </Button>
     </form>
   );
 }

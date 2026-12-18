@@ -2,15 +2,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { Settings, UpdateSettingsRequest } from '../../../shared/settings.js';
 import { SETTINGS_KEY } from '../../common/settings.js';
+import { Card, errorClass, eyebrowClass, Field, selectClass } from '../../common/ui.js';
 import { isSignedOut, updateSettings } from './api.js';
 import { durationChoices, timeZoneChoices } from './settings-options.js';
 
-type Field = keyof Settings;
+type Choice = keyof Settings;
 
 /** AGENDA on Ajustes: each choice saves at once; a failed save puts the old value back. */
 export function AgendaSection({ settings }: { settings: Settings }) {
   const queryClient = useQueryClient();
-  const [failed, setFailed] = useState<Field | null>(null);
+  const [failed, setFailed] = useState<Choice | null>(null);
   const save = useMutation({
     mutationFn: updateSettings,
     onMutate: (change: UpdateSettingsRequest) => {
@@ -38,21 +39,18 @@ export function AgendaSection({ settings }: { settings: Settings }) {
   });
 
   const failure = (
-    <p className="error" role="alert">
+    <p className={errorClass} role="alert">
       Não foi possível salvar. Tente de novo.
     </p>
   );
 
   return (
-    <section className="card settings__section settings__section--agenda">
-      <h2 className="eyebrow">Agenda</h2>
-      <div className="field field--small">
-        <label className="field__label" htmlFor="duracao">
-          Duração padrão
-        </label>
+    <Card look="agenda">
+      <h2 className={eyebrowClass.heading}>Agenda</h2>
+      <Field label="Duração padrão" htmlFor="duracao" small>
         <select
           id="duracao"
-          className="select"
+          className={selectClass}
           value={settings.defaultDurationMinutes}
           onChange={(event) => {
             const choice = durationChoices.find(
@@ -73,16 +71,13 @@ export function AgendaSection({ settings }: { settings: Settings }) {
         {failed === 'defaultDurationMinutes' ? (
           failure
         ) : (
-          <p className="hint">Vale para as próximas consultas.</p>
+          <p className="text-13 text-muted">Vale para as próximas consultas.</p>
         )}
-      </div>
-      <div className="field field--small">
-        <label className="field__label" htmlFor="fuso">
-          Fuso horário
-        </label>
+      </Field>
+      <Field label="Fuso horário" htmlFor="fuso" small>
         <select
           id="fuso"
-          className="select"
+          className={selectClass}
           value={settings.timeZone}
           onChange={(event) => {
             const choice = timeZoneChoices.find((option) => option.value === event.target.value);
@@ -101,9 +96,11 @@ export function AgendaSection({ settings }: { settings: Settings }) {
         {failed === 'timeZone' ? (
           failure
         ) : (
-          <p className="hint">Só muda o que é "hoje" e "agora". Horários marcados não mudam.</p>
+          <p className="text-13 text-muted">
+            Só muda o que é "hoje" e "agora". Horários marcados não mudam.
+          </p>
         )}
-      </div>
-    </section>
+      </Field>
+    </Card>
   );
 }

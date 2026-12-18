@@ -12,6 +12,7 @@ import { CloseMark } from '../../common/brand.js';
 import { formatPhone, formDay } from '../../common/format.js';
 import { NotConfirmedSheet, OverlapSheet, SessionEndedSheet } from '../../common/sheets.js';
 import { useSingleFlight } from '../../common/single-flight.js';
+import { Button, errorClass } from '../../common/ui.js';
 import type { SaveOutcome } from './api.js';
 import type { Fields } from './fields.js';
 
@@ -239,13 +240,13 @@ export function FormShell({
               <p className="booking__summary">{summary}</p>
             )}
             {send.refused ? (
-              <p role="alert" className="error booking__refused">
+              <p role="alert" className={`${errorClass} booking__refused`}>
                 Não foi possível salvar. Confira os campos.
               </p>
             ) : null}
-            <button type="submit" className="button button--primary" disabled={saving}>
+            <Button variant="primary" type="submit" disabled={saving}>
               {submitLabel}
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}

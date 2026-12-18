@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router';
 import { appointmentPath } from '../../common/paths.js';
 import { Place } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
+import { eyebrowClass } from '../../common/ui.js';
 import { DesktopFrame, Panel } from './desktop-frame.js';
 import {
   chosenCount,
@@ -165,7 +166,7 @@ export function DesktopMonth({
         >
           <p className="m-0 text-14 font-bold text-link">{chosenKicker(chosen.day, now.day)}</p>
           <h2 className="m-0 font-title text-24 font-semibold">{chosenTitle(chosen.day)}</h2>
-          <p className="eyebrow mb-1.5">{chosenCount(day.rows.length)}</p>
+          <p className={`${eyebrowClass.line} mb-1.5`}>{chosenCount(day.rows.length)}</p>
           {day.rows.length === 0 ? (
             <ChosenFree day={chosen.day} />
           ) : (

@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { useAssistant } from '../../common/assistant.js';
 import { type DeskView, type PeriodNav, Topbar } from '../../common/topbar.js';
+import { pageClass } from '../../common/ui.js';
 import { DesktopAssistantBar, DesktopAssistantPanel } from './assistant.js';
 import { CancelledMessage } from './toast-view.js';
 import type { Ready } from './use-agenda.js';
@@ -37,7 +38,7 @@ export function DesktopFrame({
   }
   return (
     <>
-      <div className="page" inert={shown !== null}>
+      <div className={pageClass} inert={shown !== null}>
         <Topbar view={view} period={period} />
         <DesktopAssistantBar />
         {body}

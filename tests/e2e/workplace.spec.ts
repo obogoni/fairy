@@ -207,6 +207,57 @@ test('a double tap on Continuar sends once', async ({ page }) => {
   expect(await storedWorkplaces(identity)).toEqual(['Clínica Bela Vista']);
 });
 
+test('a button and the field look as before under the pointer, in focus and disabled (FRY-86 criterion 10)', async ({
+  page,
+}) => {
+  const INDIGO = 'rgb(42, 30, 92)';
+  const LILAC = 'rgb(124, 92, 255)';
+  const WHITE = 'rgb(255, 255, 255)';
+  const look = (locator: ReturnType<Page['getByRole']>) =>
+    locator.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        color: style.color,
+        border: style.borderTopColor,
+        outline: style.outlineStyle,
+        opacity: style.opacity,
+        cursor: style.cursor,
+      };
+    });
+
+  await page.goto('/entrar');
+  const google = page.getByRole('link', { name: 'Entrar com Google' });
+  await google.hover();
+  expect((await look(google)).color).toBe(INDIGO);
+
+  await newDentist(page);
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/workplaces', async (route) => {
+    if (route.request().method() === 'POST') {
+      await held;
+    }
+    await route.continue();
+  });
+
+  const field = page.getByLabel('Nome do local');
+  await field.focus();
+  expect(await look(field)).toMatchObject({ border: LILAC, outline: 'none' });
+
+  const button = page.getByRole('button', { name: 'Continuar' });
+  await button.hover();
+  expect(await look(button)).toMatchObject({ color: WHITE, opacity: '1', cursor: 'pointer' });
+
+  await field.fill('Clínica Bela Vista');
+  await button.click();
+  await expect(button).toBeDisabled();
+  expect(await look(button)).toMatchObject({ opacity: '0.6', cursor: 'default' });
+  release();
+  await agendaShown(page);
+});
+
 test('Ajustes shows Locais with Arquivar, Agenda and Conta', async ({ page }) => {
   await onAjustes(page, ['Clínica Bela Vista', 'Odonto Centro', 'Consultório Jardins']);
 

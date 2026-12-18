@@ -55,3 +55,5 @@ Why: [ADR 0025](../adr/0025-tailwind-with-a-siso-only-theme.md) and [ADR 0026](.
 - A class name is written whole. Never build one from pieces (`` `month__day--${shade}` ``): map each case to its full string, so lint and search find every use.
 - Class strings live where lint reads them: `className`, `cx()`, or a `const` named `className`, `classes` or ending in `Class` (`const dayClass = { busy: '…' }`). Lint reads a variable's declaration only, so a class assigned later is never checked: pick it in one expression.
 - A class string written a third time becomes a component with its variants as props, as `Toast` in `features/agenda/toast-view.tsx` did.
+- What every slice draws alike lives in `src/client/common/ui.tsx`: `Button`, `Field`, `Card`, `Steps`, and `*Class` constants such as `errorClass` and `hiddenClass` (text read aloud, never seen: `sr-only` keeps a `-1px` margin otherwise, AD-053).
+- `hover:` is the plain `:hover`, on a touch screen too, as the stylesheets wrote it (AD-052).

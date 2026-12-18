@@ -7,8 +7,8 @@ export default {
   extends: ['stylelint-config-recommended'],
   plugins: ['stylelint-value-no-unknown-custom-properties'],
   rules: {
-    // Tailwind's theme block in siso.css (ADR 0025).
-    'at-rule-no-unknown': [true, { ignoreAtRules: ['theme'] }],
+    // Tailwind's theme block (ADR 0025) and its hover variant (AD-052) in siso.css.
+    'at-rule-no-unknown': [true, { ignoreAtRules: ['theme', 'custom-variant'] }],
     'csstools/value-no-unknown-custom-properties': [
       true,
       {

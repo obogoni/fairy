@@ -128,7 +128,7 @@ describe('a class that exists nowhere fails (criterion 11)', () => {
   });
 
   it('passes for a class a remaining stylesheet defines', async () => {
-    expect(await findings(inClassName('agenda__head error'))).toEqual([]);
+    expect(await findings(inClassName('agenda__head row'))).toEqual([]);
   });
 
   // month.css is converted and its test hook gone (month-tailwind plan, criterion 10).
@@ -141,7 +141,7 @@ describe('a class that exists nowhere fails (criterion 11)', () => {
     },
   );
 
-  it.each(['md:agenda__head', 'max-md:error', 'hover:row'])(
+  it.each(['md:agenda__head', 'max-md:chip', 'hover:row'])(
     '%s, a legacy class under a variant, which nothing styles (review F1)',
     async (name) => {
       expect(await findings(inClassName(name))).toEqual([
@@ -149,6 +149,75 @@ describe('a class that exists nowhere fails (criterion 11)', () => {
       ]);
     },
   );
+
+  // styles.css keeps only its aliases and element rules (styles-tailwind plan, criterion 11).
+  it.each([
+    'back',
+    'button',
+    'button--danger',
+    'button--dark',
+    'button--google',
+    'button--outline',
+    'button--primary',
+    'button-small',
+    'card',
+    'entrar__brand',
+    'entrar__tagline',
+    'error',
+    'eyebrow',
+    'field',
+    'field__label',
+    'field--small',
+    'hint',
+    'input',
+    'input--large',
+    'lead',
+    'locais',
+    'locais__add',
+    'locais__archive',
+    'locais__item',
+    'locais__name',
+    'logo',
+    'note',
+    'note--center',
+    'page',
+    'primeiro-uso__body',
+    'refusal',
+    'refusal__icon',
+    'refusal__next',
+    'refusal__next-body',
+    'refusal__next-title',
+    'screen',
+    'screen--split',
+    'select',
+    'settings',
+    'settings__section',
+    'settings__section--agenda',
+    'settings__section--locais',
+    'settings__text',
+    'stack-16',
+    'steps',
+    'steps__step',
+    'switch',
+    'switch__option',
+    'title',
+    'title--settings',
+    'topbar',
+    'topbar__agendar',
+    'topbar__cancelados',
+    'topbar__hoje',
+    'topbar__label',
+    'topbar__logo',
+    'topbar__settings',
+    'topbar__spacer',
+    'topbar__switch',
+    'topbar__week',
+    'visually-hidden',
+  ])('%s, a class styles.css no longer holds', async (name) => {
+    expect(await findings(inClassName(name))).toEqual([
+      `better-tailwindcss/no-unknown-classes: Unknown class detected: ${name}`,
+    ]);
+  });
 
   it('fails for the toast classes, whose stylesheet is gone', async () => {
     expect(await findings(inClassName('toast'))).toEqual([
@@ -188,7 +257,7 @@ describe('the legacy allow-list', () => {
   it('holds whole class names from selectors, never words from comments or values', () => {
     const names = legacyClasses();
     expect(names).toContain('agenda__head');
-    expect(names).toContain('error');
+    expect(names).toContain('row');
     for (const word of ['md', 'css', 'tsx', 'toast', 'booking', 'primeiro-uso']) {
       expect(names).not.toContain(word);
     }

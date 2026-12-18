@@ -3,11 +3,11 @@ import { Link, Navigate } from 'react-router';
 import type { Appointment } from '../../../shared/appointment.js';
 import { parseDay } from '../../../shared/local-date.js';
 import { useAssistant } from '../../common/assistant.js';
-import { ChevronMark } from '../../common/brand.js';
 import { longDate } from '../../common/format.js';
 import { appointmentPath } from '../../common/paths.js';
 import { Place, PlaceDot } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
+import { eyebrowClass, Steps } from '../../common/ui.js';
 import { PhoneAssistantBar, PhoneAssistantSheet } from './assistant.js';
 import { Cancelados } from './cancelados.js';
 import {
@@ -222,7 +222,7 @@ function Hoje({ ready }: { ready: Ready }) {
           ))}
           {view.later.length === 0 ? null : (
             <>
-              <p className="eyebrow">Depois</p>
+              <p className={eyebrowClass.line}>Depois</p>
               <ul className="rows" aria-label="Depois">
                 {view.later.map((appointment) => (
                   <Row key={appointment.id} appointment={appointment} workplaces={workplaces} />
@@ -323,14 +323,10 @@ function Semana({ ready, de }: { ready: Ready; de: string | null }) {
 function WeekSteps({ monday }: { monday: string }) {
   const steps = weekSteps(monday);
   return (
-    <div className="steps">
-      <Link className="steps__step" to={steps.previous} aria-label="Semana anterior">
-        <ChevronMark direction="left" />
-      </Link>
-      <Link className="steps__step" to={steps.next} aria-label="Próxima semana">
-        <ChevronMark direction="right" />
-      </Link>
-    </div>
+    <Steps
+      previous={{ to: steps.previous, label: 'Semana anterior' }}
+      next={{ to: steps.next, label: 'Próxima semana' }}
+    />
   );
 }
 

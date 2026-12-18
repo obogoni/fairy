@@ -27,6 +27,7 @@ import { agendaPath, appointmentPath, editPath, originOf } from '../../common/pa
 import { PlaceDot } from '../../common/place.js';
 import { type Read, retryAll, stateOf } from '../../common/reads.js';
 import { TapFailure, TapRefused } from '../../common/sheets.js';
+import { backClass, optionClass } from '../../common/ui.js';
 import {
   appointmentLine,
   type Card,
@@ -55,12 +56,16 @@ export type View = 'hoje' | 'semana' | 'mes';
 /** "Hoje | Semana | Mês": the phone's tabs (month-screens 01). */
 export function ViewSwitch({ selected }: { selected: View }) {
   const tab = (view: View, to: string, name: string) => (
-    <Link className="switch__option" to={to} aria-current={selected === view ? 'page' : undefined}>
+    <Link
+      className={selected === view ? optionClass.phone.on : optionClass.phone.off}
+      to={to}
+      aria-current={selected === view ? 'page' : undefined}
+    >
       {name}
     </Link>
   );
   return (
-    <nav className="switch grid-cols-3" aria-label="Visão">
+    <nav className="grid grid-cols-3 gap-1 rounded-24 bg-mist p-1" aria-label="Visão">
       {tab('hoje', '/', 'Hoje')}
       {tab('semana', '/semana', 'Semana')}
       {tab('mes', '/mes', 'Mês')}
@@ -373,7 +378,7 @@ export function Consulta({
     return (
       <>
         <h1 className="consulta__missing">Consulta não encontrada.</h1>
-        <Link className="back" to="/">
+        <Link className={backClass} to="/">
           Ver agenda
         </Link>
       </>
@@ -390,7 +395,7 @@ export function Consulta({
       now={now}
       header={
         <>
-          <Link className="back" to={back.to}>
+          <Link className={backClass} to={back.to}>
             <ChevronMark direction="left" />
             {back.label}
           </Link>

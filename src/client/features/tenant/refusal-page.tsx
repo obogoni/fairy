@@ -3,6 +3,7 @@ import { Navigate } from 'react-router';
 import type { RefusalReason } from '../../../shared/session.js';
 import { LockMark } from '../../common/brand.js';
 import { refusalQuery } from '../../common/session.js';
+import { Button, Card, labelClass, leadClass, screenClass, titleClass } from '../../common/ui.js';
 
 interface RefusalText {
   title: string;
@@ -41,7 +42,7 @@ export function RefusalPage() {
   const refusal = useQuery(refusalQuery());
   if (refusal.isPending) {
     return (
-      <main className="screen">
+      <main className={screenClass.plain}>
         <p role="status">Carregando…</p>
       </main>
     );
@@ -51,25 +52,25 @@ export function RefusalPage() {
   }
   const text = TEXTS[refusal.data.reason];
   return (
-    <main className="screen screen--split">
-      <div className="refusal">
-        <div className="refusal__icon">
+    <main className={screenClass.split}>
+      <div className="flex flex-col gap-5 pt-24">
+        <div className="flex size-18 items-center justify-center rounded-36 bg-sun-soft">
           <LockMark />
         </div>
-        <h1 className="title">{text.title}</h1>
-        <p className="lead">
+        <h1 className={titleClass.page}>{text.title}</h1>
+        <p className={leadClass}>
           {text.before}
-          <strong>{refusal.data.email}</strong>
+          <strong className="text-indigo">{refusal.data.email}</strong>
           {text.after}
         </p>
-        <div className="card refusal__next">
-          <p className="refusal__next-title">O que fazer agora</p>
-          <p className="refusal__next-body">{text.next}</p>
-        </div>
+        <Card look="next">
+          <p className={labelClass}>O que fazer agora</p>
+          <p className="text-15 leading-150 text-muted">{text.next}</p>
+        </Card>
       </div>
-      <a className="button button--primary" href="/auth/google">
+      <Button variant="primary" href="/auth/google">
         Entrar com outra conta
-      </a>
+      </Button>
     </main>
   );
 }
