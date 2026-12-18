@@ -7,6 +7,5 @@
  */
 @import './features/agenda/agenda.css' layer(legacy);
 @import './features/agenda/assistant.css' layer(legacy);
-@import './features/agenda/desktop-month.css' layer(legacy);
 @import './features/appointment/appointment.css' layer(legacy);
 @import './styles.css' layer(legacy);

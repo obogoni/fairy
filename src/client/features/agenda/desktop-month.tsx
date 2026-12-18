@@ -18,45 +18,60 @@ import { MonthLegend, WEEKDAY_HEADS } from './month-view.js';
 import { AgendaWaiting, Consulta, FaltouTag, type Workplaces } from './parts.js';
 import { type Ready, useMonthRows } from './use-agenda.js';
 
-/** A day of the desktop month, by its shade: whole class names, so lint finds each (AD-046). */
-const dayClass = {
-  free: 'dmonth__day dmonth__day--free',
-  light: 'dmonth__day dmonth__day--light',
-  busy: 'dmonth__day dmonth__day--busy',
-  full: 'dmonth__day dmonth__day--full',
+/**
+ * A day of the desktop month, what each shade adds to it, and the outline of the chosen day and of
+ * today: whole class names (AD-046). Below 1100 px a cell's sides narrow, so its count stays whole.
+ */
+const dayClass =
+  'box-border flex h-23 min-w-0 flex-col items-start justify-between rounded-16 border-1.5 px-3 py-2.5 text-left font-body no-underline max-lg:px-2';
+const dayShadeClass = {
+  free: 'border-dashed border-border bg-transparent text-muted',
+  light: 'border-mist bg-mist text-indigo',
+  busy: 'border-lilac-light bg-lilac-light text-indigo',
+  full: 'border-link bg-link text-white',
+} as const;
+const markClass = {
+  chosen: 'outline-3 outline-offset-2 outline-indigo',
+  today: 'outline-3 outline-offset-2 outline-sun',
+  none: '',
 } as const;
 
 /** The month's grid on the desktop (month-screens 04): each day links to itself, chosen. */
 function Grid({ weeks, chosen }: { weeks: MonthWeek[]; chosen: string }) {
   return (
-    <section className="dmonth__grid" aria-label="Dias do mês">
-      <div className="dmonth__heads" aria-hidden="true">
+    <section className="flex flex-col gap-2" aria-label="Dias do mês">
+      <div
+        className="grid grid-cols-7 gap-2 text-center text-13 font-bold text-muted"
+        aria-hidden="true"
+      >
         {WEEKDAY_HEADS.map((head) => (
           <span key={head}>{head}</span>
         ))}
       </div>
-      <div className="dmonth__days">
+      <div className="grid grid-cols-7 gap-2">
         {weeks.flat().map((cell, index) => {
           if (cell === null) {
             return <span key={`vazio-${String(index)}`} aria-hidden="true" />;
           }
           const isChosen = cell.day === chosen;
-          let markClass = '';
+          let mark: keyof typeof markClass = 'none';
           if (isChosen) {
-            markClass = ' dmonth__day--chosen';
+            mark = 'chosen';
           } else if (cell.isToday) {
-            markClass = ' dmonth__day--today';
+            mark = 'today';
           }
           return (
             <Link
               key={cell.day}
-              className={`${dayClass[cell.shade]}${markClass}`}
+              className={`${dayClass} ${dayShadeClass[cell.shade]} ${markClass[mark]}`}
               to={monthDayPath(cell.day)}
               aria-label={cell.label}
               aria-current={isChosen ? 'true' : undefined}
             >
-              <span className="dmonth__date">{cell.date}</span>
-              <span className="dmonth__count">{countLabel(cell.count)}</span>
+              <span className="text-16 font-bold">{cell.date}</span>
+              <span className="text-13 leading-120 font-bold opacity-85">
+                {countLabel(cell.count)}
+              </span>
             </Link>
           );
         })}
@@ -64,6 +79,9 @@ function Grid({ weeks, chosen }: { weeks: MonthWeek[]; chosen: string }) {
     </section>
   );
 }
+
+/** A row of the chosen day, greyed once it has ended: its colour is added by status. */
+const rowClass = 'flex items-center gap-3 rounded-18 bg-lavender px-3 py-2.5 no-underline';
 
 /** A row of the chosen day: start, patient, place; it opens the appointment over the month. */
 function ChosenRow({
@@ -79,14 +97,14 @@ function ChosenRow({
   return (
     <li>
       <Link
-        className={status === 'ended' ? 'dmonth__row dmonth__row--ended' : 'dmonth__row'}
+        className={`${rowClass} ${status === 'ended' ? 'text-muted' : 'text-indigo'}`}
         to={appointmentPath(appointment)}
         state={{ backDay: day }}
       >
-        <span className="dmonth__row-time">{appointment.localStart}</span>
-        <span className="dmonth__row-who">
-          <span className="dmonth__row-name">{appointment.patientName}</span>
-          <span className="dmonth__row-place">
+        <span className="w-11 shrink-0 text-15 font-bold">{appointment.localStart}</span>
+        <span className="min-w-0 grow">
+          <span className="block text-15 font-bold wrap-anywhere">{appointment.patientName}</span>
+          <span className="flex items-center gap-1.5 text-13 text-muted">
             <Place workplace={workplaces.get(appointment.workplaceId)} />
           </span>
         </span>
@@ -100,11 +118,11 @@ function ChosenRow({
 function ChosenFree({ day }: { day: string }) {
   const location = useLocation();
   return (
-    <div className="dmonth__free">
-      <p className="dmonth__free-title">Dia livre</p>
-      <p className="dmonth__free-text">Nenhuma consulta, em nenhum local.</p>
+    <div className="flex flex-col items-center gap-2.5 rounded-18 border-1.5 border-dashed border-border px-2 py-5 text-center">
+      <p className="m-0 font-title text-20 font-semibold">Dia livre</p>
+      <p className="m-0 text-14 text-muted">Nenhuma consulta, em nenhum local.</p>
       <Link
-        className="dmonth__free-action"
+        className="flex min-h-11 items-center rounded-22 bg-lilac px-5 text-15 font-bold text-white no-underline"
         to="/agendar"
         state={{ from: `${location.pathname}${location.search}`, day }}
       >
@@ -139,15 +157,19 @@ export function DesktopMonth({
   } else {
     const day = dayView(rows.data, chosen.day, now);
     body = (
-      <div className="dmonth">
-        <aside className="dmonth__chosen" aria-label="Dia escolhido">
-          <p className="dmonth__kicker">{chosenKicker(chosen.day, now.day)}</p>
-          <h2 className="dmonth__title">{chosenTitle(chosen.day)}</h2>
-          <p className="eyebrow dmonth__count-line">{chosenCount(day.rows.length)}</p>
+      <div className="flex flex-wrap items-start gap-6">
+        {/* Content-box, as the source: its padding adds to the 280 px (month-screens 05). */}
+        <aside
+          className="box-content flex max-w-80 grow basis-70 flex-col gap-2 rounded-24 bg-white px-4 pt-5 pb-4"
+          aria-label="Dia escolhido"
+        >
+          <p className="m-0 text-14 font-bold text-link">{chosenKicker(chosen.day, now.day)}</p>
+          <h2 className="m-0 font-title text-24 font-semibold">{chosenTitle(chosen.day)}</h2>
+          <p className="eyebrow mb-1.5">{chosenCount(day.rows.length)}</p>
           {day.rows.length === 0 ? (
             <ChosenFree day={chosen.day} />
           ) : (
-            <ul className="dmonth__rows" aria-label="Consultas">
+            <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Consultas">
               {day.rows.map((row) => (
                 <ChosenRow
                   key={row.appointment.id}
@@ -159,11 +181,11 @@ export function DesktopMonth({
             </ul>
           )}
         </aside>
-        <main className="dmonth__month">
+        <main className="flex min-w-0 grow-999 basis-160 flex-col gap-2 rounded-24 bg-white p-4">
           <Grid weeks={monthWeeks(rows.data, chosen.month, now.day)} chosen={chosen.day} />
-          <div className="dmonth__foot">
+          <div className="flex flex-wrap items-center gap-4 px-1 pt-1.5">
             <MonthLegend wide />
-            <p className="dmonth__help">Clique num dia para ver as consultas ao lado.</p>
+            <p className="m-0 text-13 text-muted">Clique num dia para ver as consultas ao lado.</p>
           </div>
         </main>
       </div>

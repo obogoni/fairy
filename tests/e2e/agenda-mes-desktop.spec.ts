@@ -7,6 +7,7 @@ import {
   loader,
   monthHeads,
   monthShape,
+  MUTED,
   open,
 } from './agenda-support.js';
 import { setStatus } from './changes-support.js';
@@ -511,4 +512,25 @@ test('at 768 px the month fits without a sideways scroll, every count whole (cri
     );
   expect(cut).toEqual([]);
   await expect(cell(page, 'Ter 1, 3 consultas')).toContainText('3 consultas');
+});
+
+// FRY-82: hovering keeps each day's and each row's colour, as desktop-month.css's :hover rules did.
+test('a day and an ended row keep their colour under the pointer (FRY-82 criterion 9)', async ({
+  page,
+}) => {
+  desktopOnly();
+  await december(page);
+  await open(page, `/mes/dia?dia=${TODAY}`);
+
+  const look = async (locator: ReturnType<typeof grid>) => {
+    await locator.hover();
+    return locator.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [style.color, style.textDecorationLine];
+    });
+  };
+  expect(await look(cell(page, 'Qua 23, livre'))).toEqual([MUTED, 'none']);
+  expect(await look(cell(page, 'Sex 18, 7 consultas'))).toEqual(['rgb(255, 255, 255)', 'none']);
+  expect(await look(cell(page, 'Ter 1, 3 consultas'))).toEqual(['rgb(42, 30, 92)', 'none']);
+  expect(await look(rows(page).first())).toEqual([MUTED, 'none']);
 });

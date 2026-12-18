@@ -4,6 +4,7 @@ import { setStatus } from '../e2e/changes-support.js';
 import {
   type Dentist,
   dentist,
+  desktopOnly,
   expect,
   isDesktop,
   phoneOnly,
@@ -87,4 +88,37 @@ test('Mês: a free day', async ({ page }) => {
   await expect(page.getByText('Dia livre', { exact: true })).toBeVisible();
 
   await shoot(page, 'mes-dia-livre');
+});
+
+// Undrawn desktop states, pictured so the desktop month keeps its look through FRY-82.
+test('Mês: today chosen', async ({ page }) => {
+  desktopOnly();
+  await december(page);
+  await open(page, `/mes/dia?dia=${TODAY}`);
+  await expect(
+    page.getByRole('complementary', { name: 'Dia escolhido' }).getByText('5 consultas'),
+  ).toBeVisible();
+
+  await shoot(page, 'mes-hoje');
+});
+
+test('Mês: a day with a missed appointment', async ({ page }) => {
+  desktopOnly();
+  await december(page);
+  await open(page, '/mes/dia?dia=2026-12-08');
+  await expect(page.getByText('Faltou', { exact: true })).toBeVisible();
+
+  await shoot(page, 'mes-dia-faltou');
+});
+
+test('Mês: a narrow desktop', async ({ page }) => {
+  desktopOnly();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await december(page);
+  await open(page, `/mes/dia?dia=${BUSY}`);
+  // The month wraps under the chosen day: its narrow cells are the picture.
+  await grid(page).scrollIntoViewIfNeeded();
+  await expect(grid(page)).toBeInViewport();
+
+  await shoot(page, 'mes-estreito');
 });

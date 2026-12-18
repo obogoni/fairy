@@ -49,6 +49,8 @@ export const ARBITRARY = 'Arbitrary values are outside Siso: use a theme value.'
 export const MODIFIER =
   'Opacity and line-height modifiers are outside Siso: use a theme colour, size or leading.';
 export const LEADING = 'Line heights come from the theme: use a leading-* that siso.css names.';
+export const LG_UP =
+  'lg tightens the desktop at its narrow widths only: write max-lg: beside the class (AD-051).';
 export const LEGACY_VARIANT =
   'A variant on a legacy class styles nothing: style the element with theme utilities.';
 
@@ -89,6 +91,8 @@ export function sisoTailwind(dir = root) {
             { pattern: `${VARIANTS}-?leading-(?!(?:${leadings})$)`, message: LEADING },
             // The allow-list is checked without the variant, so `md:agenda__head` passed it.
             { pattern: `^(?:[\\w-]+:)+(?:${legacy.join('|')})$`, message: LEGACY_VARIANT },
+            // `lg:` alone would style from 1100 px up, a second phone/desktop split (AD-051).
+            { pattern: '(?:^|:)lg:', message: LG_UP },
           ],
         },
       ],

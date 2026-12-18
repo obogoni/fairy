@@ -6,6 +6,7 @@ import {
   ARBITRARY,
   LEADING,
   LEGACY_VARIANT,
+  LG_UP,
   legacyClasses,
   MODIFIER,
   TEST_HOOKS,
@@ -47,7 +48,8 @@ async function findings(code: string): Promise<string[]> {
 const inClassName = (classes: string) => `export const A = () => <p className="${classes}" />;\n`;
 
 describe('a value outside Siso fails at its class (criterion 9)', () => {
-  it.each(['bg-red-500', 'text-19', 'rounded-lg', 'shadow-md', 'font-sans', 'lg:p-4'])(
+  // `xl:` stands for a breakpoint the theme lacks; `lg` joined it in FRY-82 (AD-051).
+  it.each(['bg-red-500', 'text-19', 'rounded-lg', 'shadow-md', 'font-sans', 'xl:p-4'])(
     '%s',
     async (name) => {
       expect(await findings(inClassName(name))).toEqual([
@@ -55,6 +57,13 @@ describe('a value outside Siso fails at its class (criterion 9)', () => {
       ]);
     },
   );
+
+  // AD-051: `lg` only narrows the desktop, written `max-lg:`; `max-lg:px-2` passes below.
+  it.each(['lg:p-4', 'md:lg:p-4', 'hover:lg:p-4'])('%s, lg upwards', async (name) => {
+    expect(await findings(inClassName(name))).toEqual([
+      `better-tailwindcss/no-restricted-classes: ${LG_UP}`,
+    ]);
+  });
 
   it.each(['leading-7', 'md:leading-6'])(
     '%s, a line height the theme does not name',
@@ -82,6 +91,7 @@ describe('a value outside Siso fails at its class (criterion 9)', () => {
       'font-body',
       'font-bold',
       'md:p-4',
+      'max-lg:px-2',
       'p-4.5',
       'left-1/2',
       'md:-translate-x-1/2',
