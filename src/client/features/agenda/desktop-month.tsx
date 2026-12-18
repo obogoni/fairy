@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import { appointmentPath } from '../../common/paths.js';
-import { Place } from '../../common/place.js';
+import { PlaceLine } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
 import { eyebrowClass } from '../../common/ui.js';
 import { DesktopFrame, Panel } from './desktop-frame.js';
@@ -105,9 +105,7 @@ function ChosenRow({
         <span className="w-11 shrink-0 text-15 font-bold">{appointment.localStart}</span>
         <span className="min-w-0 grow">
           <span className="block text-15 font-bold wrap-anywhere">{appointment.patientName}</span>
-          <span className="flex items-center gap-1.5 text-13 text-muted">
-            <Place workplace={workplaces.get(appointment.workplaceId)} />
-          </span>
+          <PlaceLine workplace={workplaces.get(appointment.workplaceId)} />
         </span>
         <FaltouTag appointment={appointment} />
       </Link>

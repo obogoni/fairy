@@ -6,7 +6,7 @@ import {
   asOwner,
   expect,
   invite,
-  locaisNames,
+  expectLocaisNames,
   locaisRows,
   nameFirstWorkplace,
   newIdentity,
@@ -265,11 +265,7 @@ test('Ajustes shows Locais with Arquivar, Agenda and Conta', async ({ page }) =>
 
   await expect(page.getByRole('link', { name: 'Agenda', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Locais' })).toBeVisible();
-  await expect(locaisNames(page)).toHaveText([
-    'Clínica Bela Vista',
-    'Odonto Centro',
-    'Consultório Jardins',
-  ]);
+  await expectLocaisNames(page, ['Clínica Bela Vista', 'Odonto Centro', 'Consultório Jardins']);
   // "Arquivar" on each row (capture 18).
   await expect(locaisRows(page)).toHaveText([
     'Clínica Bela VistaArquivar',
@@ -327,7 +323,7 @@ test('Locais lists workplaces in creation order with their colours', async ({ pa
   await onAjustes(page, names);
 
   await page.reload();
-  await expect(locaisNames(page)).toHaveText(names);
+  await expectLocaisNames(page, names);
   const colours = [
     'rgb(124, 92, 255)',
     'rgb(201, 138, 0)',
@@ -348,16 +344,12 @@ test('Adicionar and Enter add a workplace last', async ({ page }) => {
 
   await field.fill('Odonto Centro');
   await page.getByRole('button', { name: 'Adicionar' }).click();
-  await expect(locaisNames(page)).toHaveText(['Clínica Bela Vista', 'Odonto Centro']);
+  await expectLocaisNames(page, ['Clínica Bela Vista', 'Odonto Centro']);
   await expect(field).toHaveValue('');
 
   await field.fill('Consultório Jardins');
   await field.press('Enter');
-  await expect(locaisNames(page)).toHaveText([
-    'Clínica Bela Vista',
-    'Odonto Centro',
-    'Consultório Jardins',
-  ]);
+  await expectLocaisNames(page, ['Clínica Bela Vista', 'Odonto Centro', 'Consultório Jardins']);
   await expect(field).toHaveValue('');
   await expect(page.getByTestId('workplace-dot').nth(2)).toHaveCSS(
     'background-color',
@@ -379,7 +371,7 @@ test('Adicionar with a taken name says so', async ({ page }) => {
 
   await expect(page.getByText('Já existe um local com esse nome.')).toBeVisible();
   await expect(field).toHaveValue(' odonto  CENTRO ');
-  await expect(locaisNames(page)).toHaveText(['Clínica Bela Vista', 'Odonto Centro']);
+  await expectLocaisNames(page, ['Clínica Bela Vista', 'Odonto Centro']);
   expect(await storedWorkplaces(identity)).toEqual(['Clínica Bela Vista', 'Odonto Centro']);
 });
 
@@ -433,7 +425,7 @@ test('Ajustes says when it is loading and when it could not load', async ({ page
   await page.unrouteAll();
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(page.getByRole('heading', { name: 'Locais' })).toBeVisible();
-  await expect(locaisNames(page)).toHaveText(['Clínica Bela Vista']);
+  await expectLocaisNames(page, ['Clínica Bela Vista']);
 
   // A failed workplaces load is never an empty Locais either.
   await page.route('**/workplaces', (route) => route.fulfill(problem(503, 'service_unavailable')));

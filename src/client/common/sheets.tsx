@@ -3,7 +3,7 @@ import type { Appointment } from '../../shared/appointment.js';
 import type { Workplace } from '../../shared/workplace.js';
 import { NoSignalMark, SavedMark, SessionMark, WarningMark } from './brand.js';
 import { formDay, timeRange } from './format.js';
-import { Place } from './place.js';
+import { PlaceLine } from './place.js';
 import { signInUrl } from './session.js';
 import { Button } from './ui.js';
 
@@ -81,9 +81,7 @@ function Row({
       <p className="w-24 shrink-0 text-15 font-bold">{when}</p>
       <div className="min-w-0 grow">
         <p className="text-16 font-bold">{appointment.patientName}</p>
-        <p className="flex items-center gap-1.5 text-13 text-muted">
-          <Place workplace={workplace} />
-        </p>
+        <PlaceLine workplace={workplace} as="p" />
       </div>
     </div>
   );
