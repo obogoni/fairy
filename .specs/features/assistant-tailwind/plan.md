@@ -33,7 +33,7 @@ This reuses Siso's theme, the legacy layer (ADR 0026), `common/ui.tsx` (`Button`
 2. `features/agenda/assistant.tsx` (exists) - every `assist-bar*`, `assist-layer*`, `assist-sheet*`, `assist__*`, `thread*`, `reply*`, `desk-assist*` and `assist-panel` class becomes utilities, with `md:` where phone and desktop differ. Descendant rules (`.thread__dots span`, `.thread__alert svg`, `.thread__card-place .thread__dot`) move onto the element they style. A class string written a third time becomes a `*Class` constant or a small component in that file, or in `common/ui.tsx` if another feature draws the same thing
 3. `features/agenda/assistant.tsx` (exists) - the elements the e2e tests must find and that have no role, label or text get a `data-testid` named after them (AD-050, AD-055). No role is added, so the aria baselines stay unchanged
 4. `assistant.css` (exists) deleted, its line removed from `legacy.css`, its classes gone from the lint's legacy allow-list
-5. the e2e and screen specs (exists) - `tests/e2e/*.spec.ts`, `tests/screens/assistant.spec.ts` and `tests/e2e/assistant-support.ts`: every locator by one of its classes finds the same element by role, label, text or test id
+5. the e2e and screen specs (exists) - `tests/e2e/*.spec.ts`, `tests/screens/assistant.spec.ts` and `tests/e2e/assistant-support.ts`: every locator by one of its classes finds the same element by role, label, text or test id. Each slice rewrites the locators of the classes it removes, so its tests run green before its commit: S4's criteria close in S1 and S2
 6. out: the same screens, pixel for pixel, except a focused reply box or desktop bar
 
 ```mermaid
