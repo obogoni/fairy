@@ -21,7 +21,7 @@ import { AjustesPage } from './features/workplace/ajustes-page.js';
 import { HasWorkplace } from './features/workplace/has-workplace.js';
 import { PrimeiroUsoPage } from './features/workplace/primeiro-uso-page.js';
 import './siso.css';
-import './styles.css';
+import './legacy.css';
 
 /** Any API call answering 401 means the session ended: show Entrar (SignedIn reacts to it). */
 function onApiError(error: unknown): void {

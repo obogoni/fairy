@@ -117,11 +117,21 @@ describe('a class that exists nowhere fails (criterion 11)', () => {
     ]);
   });
 
-  it('passes for a class a remaining stylesheet defines, and for a test hook', async () => {
-    expect(await findings(inClassName('agenda__head error month__empty'))).toEqual([]);
+  it('passes for a class a remaining stylesheet defines', async () => {
+    expect(await findings(inClassName('agenda__head error'))).toEqual([]);
   });
 
-  it.each(['md:agenda__head', 'max-md:error', 'hover:month__empty'])(
+  // month.css is converted and its test hook gone (month-tailwind plan, criterion 10).
+  it.each(['month__day', 'legend', 'switch--three', 'month__empty'])(
+    '%s, a class of a converted stylesheet',
+    async (name) => {
+      expect(await findings(inClassName(name))).toEqual([
+        `better-tailwindcss/no-unknown-classes: Unknown class detected: ${name}`,
+      ]);
+    },
+  );
+
+  it.each(['md:agenda__head', 'max-md:error', 'hover:row'])(
     '%s, a legacy class under a variant, which nothing styles (review F1)',
     async (name) => {
       expect(await findings(inClassName(name))).toEqual([

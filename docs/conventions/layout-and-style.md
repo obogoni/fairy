@@ -46,9 +46,10 @@ tests/e2e/              Playwright
 
 ## Styling
 
-Why: [ADR 0025](../adr/0025-tailwind-with-a-siso-only-theme.md). `pnpm lint` enforces what a rule can check; the rest is review.
+Why: [ADR 0025](../adr/0025-tailwind-with-a-siso-only-theme.md) and [ADR 0026](../adr/0026-legacy-stylesheets-in-a-layer-below-utilities.md). `pnpm lint` enforces what a rule can check; the rest is review.
 
 - Style with Tailwind utilities on the element. New UI adds no stylesheet. The legacy stylesheets under `src/client/` are converted one per ticket, with zero screenshot diffs.
+- The legacy stylesheets load only through `src/client/legacy.css`, into a `legacy` layer below the utilities, so a utility on an element beats a legacy rule on it. A converted element keeps a shared legacy class it still needs (`row`, `back`) and overrides it with utilities beside it. Converting a stylesheet deletes it and its line in `legacy.css`.
 - Siso's values live only in the theme, `src/client/siso.css`: colours by name (`bg-indigo`, `text-sun`), sizes, radii and line heights by their value (`text-15`, `rounded-22`, `leading-135`). A value outside it, an arbitrary value (`p-[13px]`), `!important` or an opacity modifier (`bg-indigo/40`) fails lint. A value Siso lacks is added to the theme, not worked around.
 - Phone first: the phone's class, then `md:` beside it for 768 px and up (`gap-3 md:gap-4`). There is one breakpoint.
 - A class name is written whole. Never build one from pieces (`` `month__day--${shade}` ``): map each case to its full string, so lint and search find every use.

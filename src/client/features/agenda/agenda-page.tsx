@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Navigate, Outlet, useLocation, useParams, useSearchParams } from 'react-router';
-import './agenda.css';
 import type { ShowBackdrop } from '../../common/backdrop.js';
 import { originOf } from '../../common/paths.js';
 import { stateOf } from '../../common/reads.js';

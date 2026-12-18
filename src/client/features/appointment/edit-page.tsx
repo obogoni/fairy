@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { Appointment } from '../../../shared/appointment.js';
 import { parseDay, todayIn } from '../../../shared/local-date.js';
-import './appointment.css';
 import type { Workplace } from '../../../shared/workplace.js';
 import { APPOINTMENTS_KEY, appointmentsQuery, storeChanged } from '../../common/appointments.js';
 import { useAssistant } from '../../common/assistant.js';

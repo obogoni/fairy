@@ -1,0 +1,16 @@
+/*
+ * The stylesheets not yet converted to Siso's theme (ADR 0025), in the order the bundle held them
+ * before they were layered, so their cascade among themselves is unchanged. The `legacy` layer sits
+ * below Tailwind's utilities (siso.css), so a utility on an element beats a legacy rule on it, and
+ * a converted element can override a shared class such as `.row` (AD-048). A converted stylesheet
+ * is deleted and its line removed.
+ */
+@import './features/agenda/agenda.css' layer(legacy);
+@import './features/agenda/desktop.css' layer(legacy);
+@import './common/place.css' layer(legacy);
+@import './common/brand.css' layer(legacy);
+@import './common/sheets.css' layer(legacy);
+@import './features/agenda/assistant.css' layer(legacy);
+@import './features/agenda/desktop-month.css' layer(legacy);
+@import './features/appointment/appointment.css' layer(legacy);
+@import './styles.css' layer(legacy);

@@ -1,5 +1,14 @@
 import type { Page } from '@playwright/test';
-import { APPOINTMENTS, fail, failure, hold, loader, open } from './agenda-support.js';
+import {
+  APPOINTMENTS,
+  fail,
+  failure,
+  hold,
+  loader,
+  monthHeads,
+  monthShape,
+  open,
+} from './agenda-support.js';
 import { setStatus } from './changes-support.js';
 import { dentist, type Dentist, desktopOnly, expect, pinClock, seed, test } from './support.js';
 
@@ -14,7 +23,6 @@ const label = (page: Page) => header(page).getByRole('heading', { level: 1 });
 const hoje = (page: Page) => header(page).getByRole('link', { name: 'Hoje', exact: true });
 const grid = (page: Page) => page.getByRole('region', { name: 'Dias do mês' });
 const cell = (page: Page, name: string) => grid(page).getByRole('link', { name, exact: true });
-const cells = (page: Page) => grid(page).locator('.dmonth__days > *');
 const chosen = (page: Page) => page.getByRole('complementary', { name: 'Dia escolhido' });
 
 /** `count` appointments on `localDate`, at 08:00, 09:00 and on, named `<prefix> 1`, `<prefix> 2`... */
@@ -97,7 +105,7 @@ test('the month is laid out Monday to Sunday with only its own days (criterion 2
   await dentist(page, ['Clínica Bela Vista']);
 
   await open(page, '/mes?de=2026-12');
-  await expect(grid(page).locator('.dmonth__heads span')).toHaveText([
+  await expect(monthHeads(grid(page))).toHaveText([
     'Seg',
     'Ter',
     'Qua',
@@ -107,17 +115,17 @@ test('the month is laid out Monday to Sunday with only its own days (criterion 2
     'Dom',
   ]);
   // The 1st under "Ter", 5 rows.
-  await expect(cells(page)).toHaveCount(35);
-  await expect(cells(page).nth(0)).not.toHaveAttribute('aria-label');
-  await expect(cells(page).nth(1)).toHaveAttribute('aria-label', 'Ter 1, livre');
+  const days = grid(page).getByRole('link');
+  await expect(days.first()).toHaveAccessibleName('Ter 1, livre');
+  expect(await monthShape(grid(page))).toEqual({ firstUnder: 'Ter', weeks: 5 });
 
   await open(page, '/mes?de=2027-02');
-  await expect(cells(page)).toHaveCount(28);
-  await expect(cells(page).nth(0)).toHaveAttribute('aria-label', 'Seg 1, livre');
+  await expect(days.first()).toHaveAccessibleName('Seg 1, livre');
+  expect(await monthShape(grid(page))).toEqual({ firstUnder: 'Seg', weeks: 4 });
 
   await open(page, '/mes?de=2026-08');
-  await expect(cells(page)).toHaveCount(42);
-  await expect(cells(page).nth(5)).toHaveAttribute('aria-label', 'Sáb 1, livre');
+  await expect(days.first()).toHaveAccessibleName('Sáb 1, livre');
+  expect(await monthShape(grid(page))).toEqual({ firstUnder: 'Sáb', weeks: 6 });
 });
 
 test('each day shows its count and shade, with the legend and no patient name (criteria 3, 4)', async ({
@@ -231,7 +239,7 @@ test('the chosen day has the índigo outline, today the yellow one (criterion 8)
 
   // A month without today outlines only the chosen day.
   await open(page, '/mes?de=2027-01');
-  await expect(grid(page).locator('.dmonth__day--today')).toHaveCount(0);
+  await expect(grid(page).getByRole('link', { name: /, hoje$/ })).toHaveCount(0);
   expect(await style(page, 'Sex 1, livre', 'outline-color')).toBe('rgb(42, 30, 92)');
 });
 
@@ -303,9 +311,9 @@ test('a clicked day lists its appointments on the left, greyed when ended, tagge
   await open(page, '/mes');
   await cell(page, 'Sex 18, 2 consultas').click();
   await expect(page).toHaveURL(/\/mes\/dia\?dia=2026-12-18$/);
-  await expect(chosen(page).locator('.dmonth__kicker')).toHaveText('Dia escolhido');
+  await expect(chosen(page).getByText('Dia escolhido', { exact: true })).toBeVisible();
   await expect(chosen(page).getByRole('heading', { level: 2 })).toHaveText('Sexta, 18 de dezembro');
-  await expect(chosen(page).locator('.dmonth__count-line')).toHaveText('2 consultas');
+  await expect(chosen(page).getByText('2 consultas', { exact: true })).toBeVisible();
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).nth(0)).toContainText('08:00');
   await expect(rows(page).nth(0)).toContainText('Tiago Nunes');
@@ -316,8 +324,8 @@ test('a clicked day lists its appointments on the left, greyed when ended, tagge
 
   // Today: "Hoje" over its title; the ended one greyed, the missed one tagged.
   await cell(page, 'Seg 14, 3 consultas, hoje').click();
-  await expect(chosen(page).locator('.dmonth__kicker')).toHaveText('Hoje');
-  await expect(chosen(page).locator('.dmonth__count-line')).toHaveText('3 consultas');
+  await expect(chosen(page).getByText('Hoje', { exact: true })).toBeVisible();
+  await expect(chosen(page).getByText('3 consultas', { exact: true })).toBeVisible();
   await expect(rows(page)).toHaveText([
     /08:00.*Cedo 1/,
     /09:00.*Paulo Mendes.*Faltou/,
@@ -405,11 +413,11 @@ test('a free day shows "Dia livre", and "Agendar consulta" books on it over the 
 
   await open(page, '/mes');
   await cell(page, 'Qua 23, livre').click();
-  await expect(chosen(page).locator('.dmonth__kicker')).toHaveText('Dia escolhido');
+  await expect(chosen(page).getByText('Dia escolhido', { exact: true })).toBeVisible();
   await expect(chosen(page).getByRole('heading', { level: 2 })).toHaveText(
     'Quarta, 23 de dezembro',
   );
-  await expect(chosen(page).locator('.dmonth__count-line')).toHaveText('Sem consultas');
+  await expect(chosen(page).getByText('Sem consultas', { exact: true })).toBeVisible();
   await expect(chosen(page).getByText('Dia livre')).toBeVisible();
   await expect(chosen(page).getByText('Nenhuma consulta, em nenhum local.')).toBeVisible();
   await expect(chosen(page)).not.toContainText('Próxima');
@@ -492,11 +500,14 @@ test('at 768 px the month fits without a sideways scroll, every count whole (cri
     expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(768);
   }
-  // No count is cut: each fits its cell.
+  // No count is cut: each line of a day fits its cell.
   const cut = await grid(page)
-    .locator('.dmonth__count')
-    .evaluateAll((spans) =>
-      spans.filter((span) => span.scrollWidth > span.clientWidth + 1).map((s) => s.textContent),
+    .getByRole('link')
+    .evaluateAll((links) =>
+      links
+        .flatMap((link) => [...link.children])
+        .filter((line) => line.scrollWidth > line.clientWidth + 1)
+        .map((line) => line.textContent),
     );
   expect(cut).toEqual([]);
   await expect(cell(page, 'Ter 1, 3 consultas')).toContainText('3 consultas');

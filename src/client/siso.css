@@ -3,14 +3,15 @@
  * one and from nothing else: `--*: initial` drops Tailwind's own palette and scales, so a value
  * outside Siso is an unknown class that `pnpm lint` fails on.
  *
- * Sizes, radii, border widths and line heights are named by their value, so a drawing's px maps to
- * a class by its number: 15 px text is `text-15`, a 22 px radius `rounded-22`, a 1.5 px border
- * `border-1.5`, 18 px padding `p-4.5`. Until Siso's scale is designed, a value joins only from the
- * CSS in use (AD-045).
+ * Sizes, radii, border and outline widths and line heights are named by their value, so a
+ * drawing's px maps to a class by its number: 15 px text is `text-15`, a 22 px radius `rounded-22`,
+ * a 1.5 px border `border-1.5`, 18 px padding `p-4.5`. Until Siso's scale is designed, a value
+ * joins only from the CSS in use (AD-045).
  *
- * No Preflight while legacy stylesheets remain: its reset would restyle their elements.
+ * No Preflight while legacy stylesheets remain: its reset would restyle their elements. They load
+ * through legacy.css into the `legacy` layer, below the utilities, so a utility beats them (AD-048).
  */
-@layer theme, base, components, utilities;
+@layer theme, base, legacy, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
@@ -77,6 +78,7 @@
   --leading-18px: 18px;
 
   --border-width-1\.5: 1.5px;
+  --outline-width-2\.5: 2.5px;
 
   --radius-3: 3px;
   --radius-4: 4px;

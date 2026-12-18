@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { APPOINTMENTS, fail, failure, hold, loader, open } from './agenda-support.js';
+import { APPOINTMENTS, fail, failure, hold, loader, monthShape, open } from './agenda-support.js';
 import { setStatus } from './changes-support.js';
 import { dentist, type Dentist, expect, phoneOnly, pinClock, seed, test } from './support.js';
 
@@ -126,6 +126,36 @@ test('"Mês" opens the month: counts, shades, today and no patient name (criteri
   await expect(title(page)).toHaveText('Hoje');
 });
 
+// FRY-79: hovering keeps each day's and each row's colour, as month.css's :hover rules did.
+test('a day of the month and a row of a day keep their colour under the pointer (FRY-79 criterion 12)', async ({
+  page,
+}) => {
+  phoneOnly();
+  await december(page);
+  await open(page, '/mes');
+
+  const colour = (label: string) =>
+    day(page, label).evaluate((element) => getComputedStyle(element).color);
+  for (const [label, expected] of [
+    ['Qua 23, livre', 'rgb(91, 84, 128)'],
+    ['Sex 18, 7 consultas', 'rgb(255, 255, 255)'],
+    ['Ter 1, 3 consultas', 'rgb(42, 30, 92)'],
+  ] as const) {
+    await day(page, label).hover();
+    expect(await colour(label)).toBe(expected);
+  }
+
+  await open(page, '/mes/dia?dia=2026-12-18');
+  const row = page.getByRole('list', { name: 'Consultas' }).getByRole('link').first();
+  await row.hover();
+  expect(
+    await row.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [style.color, style.textDecorationLine];
+    }),
+  ).toEqual(['rgb(42, 30, 92)', 'none']);
+});
+
 test('the arrows move a month, and a bad month opens this one (criteria 2, 4, 6, 8)', async ({
   page,
 }) => {
@@ -151,7 +181,7 @@ test('the arrows move a month, and a bad month opens this one (criteria 2, 4, 6,
   await open(page, '/mes?de=2027-02');
   await expect(grid(page).getByRole('link')).toHaveCount(28);
   await expect(grid(page).getByRole('link').first()).toHaveAccessibleName('Seg 1, livre');
-  await expect(grid(page).locator('.month__empty')).toHaveCount(0);
+  expect(await monthShape(grid(page))).toEqual({ firstUnder: 'Seg', weeks: 4 });
 
   await open(page, '/mes?de=2026-13');
   await expect(title(page)).toHaveText('Dezembro');

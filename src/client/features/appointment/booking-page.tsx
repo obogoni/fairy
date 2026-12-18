@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { v7 as uuidv7 } from 'uuid';
 import { todayIn } from '../../../shared/local-date.js';
-import './appointment.css';
 import type { Workplace } from '../../../shared/workplace.js';
 import { APPOINTMENTS_KEY } from '../../common/appointments.js';
 import { fromAssistant, useAssistant } from '../../common/assistant.js';

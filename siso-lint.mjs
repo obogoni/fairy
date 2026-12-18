@@ -9,9 +9,9 @@ export const THEME = 'src/client/siso.css';
 
 /**
  * Class names with no stylesheet rule that a test finds the element by. Each says why it stays.
- * - `month__empty`: tests/e2e/agenda-mes.spec.ts counts the month grid's empty cells by it.
+ * None today: tests find elements by role, label or text.
  */
-export const TEST_HOOKS = ['month__empty'];
+export const TEST_HOOKS = [];
 
 /**
  * Every class a legacy stylesheet defines, read from its selectors with comments and strings
