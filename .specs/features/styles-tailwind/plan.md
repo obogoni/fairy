@@ -3,7 +3,7 @@
 **Approved**: 2026-12-18 - user: "pre-approved in /goal"
 **Settled mid-build:** `hover:` is the plain `:hover` on a touch screen too (AD-052); a hidden text keeps margin 0 beside `sr-only` (AD-053); the arrows are a `Steps` component and the other shared strings are `*Class` constants in `common/ui.tsx`
 **Review:** sent at 6b2aa9d
-**Fix pass:** <written when the fix pass is made>
+**Fix pass:** done - no changes needed (review: no findings; notes listed in the report)
 **Break the plan:** not owed - no third-party write and no `Landing` door: classes become utilities and three small components through the legacy layer (ADR 0026), the theme gains two letter spacings from today's CSS, and e2e locators change how they find the same elements
 
 ## Problem
