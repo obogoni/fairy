@@ -20,6 +20,8 @@
   --*: initial;
 
   --breakpoint-md: 768px;
+  /* The desktop's narrow widths, where the month's cells tighten (AD-051). */
+  --breakpoint-lg: 1100px;
   --spacing: 4px;
 
   --font-title: Fredoka, sans-serif;
