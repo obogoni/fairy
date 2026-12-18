@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-17 - user: "pre-approved in /goal"
 **Settled mid-build:** none
-**Review:** <written when the review is sent>
+**Review:** sent at 728fbee
 **Fix pass:** <written when the fix pass is made>
 **Break the plan:** not owed - no third-party write and no `Landing` door: three stylesheets become utilities through the legacy layer (ADR 0026), the theme gains three values from today's CSS, and e2e locators change how they find the same elements
 
