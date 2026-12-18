@@ -11,6 +11,7 @@ import {
 } from '../e2e/agenda-support.js';
 import {
   dentist,
+  desktopOnly,
   expect,
   invite,
   newIdentity,
@@ -112,4 +113,25 @@ test('Carregando', async ({ page }) => {
   await expect(loader(page)).toBeVisible();
 
   await shoot(page, 'carregando');
+});
+
+// Neither desktop state is drawn; each is pictured so the desktop keeps its look through FRY-80.
+test('Semana carregando', async ({ page }) => {
+  desktopOnly();
+  await monday(page);
+  await hold(page, '**/appointments?from=2026-11-30&to=2026-12-06');
+  await page.goto('/');
+  await expect(today(page).getByText('Carlos Lima', { exact: true })).toBeVisible();
+  await expect(loader(page.getByRole('main'))).toBeVisible();
+
+  await shoot(page, 'semana-carregando');
+});
+
+test('Dia encerrado', async ({ page }) => {
+  desktopOnly();
+  await monday(page, '18:00');
+  await open(page);
+  await expect(today(page).getByText('Sem mais consultas hoje.')).toBeVisible();
+
+  await shoot(page, 'dia-encerrado');
 });
