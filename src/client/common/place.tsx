@@ -27,3 +27,21 @@ export function Place({ workplace }: { workplace: Workplace | undefined }) {
     </>
   );
 }
+
+/**
+ * The place line under a patient's name: the dot and the workplace's name in small muted text.
+ * `as` keeps each caller's element, since a sheet's line is a paragraph and a row's a span.
+ */
+export function PlaceLine({
+  workplace,
+  as: Element = 'span',
+}: {
+  workplace: Workplace | undefined;
+  as?: 'p' | 'span';
+}) {
+  return (
+    <Element className="flex items-center gap-1.5 text-13 text-muted">
+      <Place workplace={workplace} />
+    </Element>
+  );
+}

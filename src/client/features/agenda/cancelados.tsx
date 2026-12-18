@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { addDays } from '../../../shared/local-date.js';
 import { ChevronMark, InfoMark } from '../../common/brand.js';
 import { longDate } from '../../common/format.js';
-import { Place } from '../../common/place.js';
+import { PlaceLine } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
 import { OverlapSheet, SheetOverlay, TapFailure, TapRefused } from '../../common/sheets.js';
 import { backClass, Steps } from '../../common/ui.js';
@@ -51,9 +51,7 @@ export function Cancelados({ ready, day }: { ready: Ready; day: string }) {
                     <span className="text-16 font-bold wrap-anywhere">
                       {appointment.patientName}
                     </span>
-                    <span className="flex items-center gap-1.5 text-13 text-muted">
-                      <Place workplace={workplace} />
-                    </span>
+                    <PlaceLine workplace={workplace} />
                   </span>
                   <button
                     type="button"
