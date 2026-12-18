@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { COLOURS, open, runClock } from './agenda-support.js';
 import {
+  actions,
   assistantMonday,
   bar,
   conversation,
@@ -190,7 +191,7 @@ test('nothing found offers another request and the form', async ({ page }) => {
     'Ela não pede para marcar, mudar ou cancelar.',
   );
   await expect(said.getByTestId('assistant-mark')).toBeVisible();
-  await expect(panel.locator('.assist__foot').getByRole('button')).toHaveText([
+  await expect(actions(page).getByRole('button')).toHaveText([
     'Fazer outro pedido',
     'Agendar pelo formulário',
   ]);
@@ -229,7 +230,7 @@ test('an unavailable assistant keeps the request and tries again', async ({ page
     );
     await expect(alert.locator('.thread__alert-body')).toHaveText(UNAVAILABLE_TEXT);
     await expect(panel.locator('.thread__mine')).toHaveText([`Você: ${WRITTEN}`]);
-    await expect(panel.locator('.assist__foot').getByRole('button')).toHaveText([
+    await expect(actions(page).getByRole('button')).toHaveText([
       'Agendar pelo formulário',
       'Tentar de novo',
     ]);
@@ -307,9 +308,7 @@ test('the daily cap keeps the request and offers the form only', async ({ page }
   );
   await expect(alert).not.toContainText(/\d/);
   await expect(panel.locator('.thread__pasted-text')).toHaveText(PASTED);
-  await expect(panel.locator('.assist__foot').getByRole('button')).toHaveText([
-    'Agendar pelo formulário',
-  ]);
+  await expect(actions(page).getByRole('button')).toHaveText(['Agendar pelo formulário']);
 });
 
 test('a turn answered 401 signs out', async ({ page }) => {

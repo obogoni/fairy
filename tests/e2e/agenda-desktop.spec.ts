@@ -15,6 +15,7 @@ import {
   deskLabel,
   deskPage,
 } from './agenda-support.js';
+import { bar } from './assistant-support.js';
 import { agendar, desktopOnly, expect, isDesktop, seed, test } from './support.js';
 
 // S4 - today and the week on one desktop page
@@ -414,7 +415,7 @@ test('767 px is the phone layout and 768 px the desktop one', async ({ page }) =
   await open(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoje');
   await expect(page.locator('.agenda__bar')).toBeVisible();
-  await expect(page.locator('.assist-bar')).toBeVisible();
+  await expect(bar(page)).toBeVisible();
   await expect(deskHeader(page)).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Seg 30 · hoje' })).toHaveCount(0);
 
@@ -424,5 +425,5 @@ test('767 px is the phone layout and 768 px the desktop one', async ({ page }) =
   await expect(page.getByRole('complementary', { name: 'Hoje' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Seg 30 · hoje' })).toBeVisible();
   await expect(page.locator('.agenda__bar')).toHaveCount(0);
-  await expect(page.locator('.assist-bar')).toHaveCount(0);
+  await expect(bar(page)).toHaveCount(0);
 });

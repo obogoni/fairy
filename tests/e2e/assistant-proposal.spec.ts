@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { open } from './agenda-support.js';
 import {
+  actions,
   assistantMonday,
   bar,
   bookings,
@@ -164,7 +165,7 @@ test('after the hand-off the conversation offers Abrir consulta', async ({ page 
   await expect(ready.locator('.thread__sub')).toHaveText(
     'Quinta, 3 dez · 15:00 – 16:00 · Odonto Centro',
   );
-  await expect(panel.locator('.assist__foot').getByRole('button')).toHaveText(['Abrir consulta']);
+  await expect(actions(page).getByRole('button')).toHaveText(['Abrir consulta']);
 
   await panel.getByRole('button', { name: 'Abrir consulta' }).click();
   await expect(page).toHaveURL(/\/agendar$/);
