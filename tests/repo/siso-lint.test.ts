@@ -6,6 +6,7 @@ import {
   ARBITRARY,
   LEADING,
   LEGACY_VARIANT,
+  LG_UP,
   legacyClasses,
   MODIFIER,
   TEST_HOOKS,
@@ -56,6 +57,13 @@ describe('a value outside Siso fails at its class (criterion 9)', () => {
       ]);
     },
   );
+
+  // AD-051: `lg` only narrows the desktop, written `max-lg:`; `max-lg:px-2` passes below.
+  it.each(['lg:p-4', 'md:lg:p-4', 'hover:lg:p-4'])('%s, lg upwards', async (name) => {
+    expect(await findings(inClassName(name))).toEqual([
+      `better-tailwindcss/no-restricted-classes: ${LG_UP}`,
+    ]);
+  });
 
   it.each(['leading-7', 'md:leading-6'])(
     '%s, a line height the theme does not name',

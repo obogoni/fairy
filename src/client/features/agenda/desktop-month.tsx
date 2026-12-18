@@ -80,6 +80,9 @@ function Grid({ weeks, chosen }: { weeks: MonthWeek[]; chosen: string }) {
   );
 }
 
+/** A row of the chosen day, greyed once it has ended: its colour is added by status. */
+const rowClass = 'flex items-center gap-3 rounded-18 bg-lavender px-3 py-2.5 no-underline';
+
 /** A row of the chosen day: start, patient, place; it opens the appointment over the month. */
 function ChosenRow({
   row,
@@ -94,11 +97,7 @@ function ChosenRow({
   return (
     <li>
       <Link
-        className={
-          status === 'ended'
-            ? 'flex items-center gap-3 rounded-18 bg-lavender px-3 py-2.5 text-muted no-underline'
-            : 'flex items-center gap-3 rounded-18 bg-lavender px-3 py-2.5 text-indigo no-underline'
-        }
+        className={`${rowClass} ${status === 'ended' ? 'text-muted' : 'text-indigo'}`}
         to={appointmentPath(appointment)}
         state={{ backDay: day }}
       >
