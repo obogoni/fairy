@@ -267,6 +267,7 @@ describe('a hover: copy of a class in the same string fails (FRY-90, criteria 4-
     'bg-mist hover:bg-mist',
     'underline hover:underline',
     'text-15 text-white hover:text-white',
+    'text-danger-deep hover:text-danger-deep',
   ])('%s', async (classes) => {
     expect(await findings(inClassName(classes))).toEqual([USELESS]);
   });
@@ -305,6 +306,10 @@ describe('a hover: copy of a class in the same string fails (FRY-90, criteria 4-
     // Q2: md: makes the text índigo from 768 px, where the hover copy turns it white again.
     'text-white md:text-indigo hover:text-white',
     'md:text-white md:hover:text-white text-indigo',
+    // Review F1: a colour with a hyphen is still the same kind as text-white.
+    'text-white md:text-lilac-light hover:text-white',
+    'text-danger-deep md:text-white hover:text-danger-deep',
+    'bg-sun-soft md:bg-white hover:bg-sun-soft',
   ])('%s passes', async (classes) => {
     expect(await findings(inClassName(classes))).toEqual([]);
   });

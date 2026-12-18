@@ -69,9 +69,12 @@ function parseClass(name) {
   return { utility, variants, hover, all: [...parts].sort().join(':') };
 }
 
-/** `text-white` → `text`, `border-1.5` → `border`, `underline` → `underline`. */
-const prefixOf = (utility) =>
-  utility.includes('-', 1) ? utility.slice(0, utility.lastIndexOf('-')) : utility;
+/**
+ * The kind of a utility, its first part: `text-white` and `text-lilac-light` → `text`,
+ * `-translate-x-1/2` → `translate`, `underline` → `underline`. Broad on purpose: two kinds read
+ * as one only silence a copy, never fail correct code.
+ */
+const prefixOf = (utility) => utility.replace(/^-/, '').split('-')[0];
 
 /**
  * The `hover:` classes in `classes` that only repeat a class beside them (FRY-90). A copy stays

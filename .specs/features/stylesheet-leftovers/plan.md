@@ -3,7 +3,7 @@
 **Approved**: 2026-12-18 - user: "No. You can go ahead. Plan approved."
 **Settled mid-build:** the e2e locator rule (AD-050) gets a bullet in `docs/conventions/tests-and-ci.md`, in S3 - asked where to record it, user chose "This PR, in S3 (Recommended)"
 **Review:** sent at 18afab6
-**Fix pass:** <written when the fix pass is made>
+**Fix pass:** done - F1: the rule reads a class's kind as its first `-` part, so a hyphenated colour (`text-lilac-light`) is the same kind as `text-white` and Q2's case passes; the probe's inputs are tests. Notes listed in the report, not fixed
 **Break the plan:** not owed - no third-party write and no `Landing` door: one component replaces three copies of a class string, `pnpm lint` gains a check, and an e2e helper changes how it finds the same names
 
 ## Problem
@@ -112,7 +112,7 @@ The dot and workplace name under a patient come from one component in the three 
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
 | Which classes the `hover:` check covers | Any class repeated under `hover:` (`bg-`, `border-`, `underline`, `text-` size or colour), not only `text-X` | Every such copy does nothing for the same reason, and one rule is simpler than a list of prefixes | y |
-| A `hover:` copy that does matter because another variant changes the class in between (`text-white md:text-indigo hover:text-white`) | The check stays silent when the string also holds a class of the same prefix (the class without its last `-` part: `text`, `bg`) under any variant other than the base's and `hover:` | Lint never fails correct code (Must never, row 2); a rare useless copy it misses costs nothing | y |
+| A `hover:` copy that does matter because another variant changes the class in between (`text-white md:text-indigo hover:text-white`) | The check stays silent when the string also holds a class of the same prefix (the class's first `-` part: `text`, `bg`, so `text-lilac-light` is `text`) under any variant other than the base's and `hover:` | Lint never fails correct code (Must never, row 2); a rare useless copy it misses costs nothing | y |
 
 **Open questions:** none - all resolved or logged above.
 
