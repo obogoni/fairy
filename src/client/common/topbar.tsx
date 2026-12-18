@@ -100,7 +100,7 @@ export function Topbar({
         Cancelados
       </Link>
       <Link
-        className="flex min-h-12 items-center gap-2 rounded-24 bg-indigo px-5.5 text-16 font-bold text-white no-underline hover:text-white"
+        className="flex min-h-12 items-center gap-2 rounded-24 bg-indigo px-5.5 text-16 font-bold text-white no-underline"
         to="/agendar"
         state={{ from: here }}
       >

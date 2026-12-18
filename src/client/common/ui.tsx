@@ -10,12 +10,12 @@ import { ChevronMark } from './brand.js';
 /** Each look whole: the danger button's height, radius and size differ from the rest. */
 const buttonClass = {
   primary:
-    'box-border flex min-h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-28 border-none bg-lilac font-body text-17 font-bold text-white no-underline hover:text-white disabled:cursor-default disabled:opacity-60',
+    'box-border flex min-h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-28 border-none bg-lilac font-body text-17 font-bold text-white no-underline disabled:cursor-default disabled:opacity-60',
   dark: 'box-border flex min-h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-28 border-none bg-indigo font-body text-17 font-bold text-white no-underline disabled:cursor-default disabled:opacity-60',
   outline:
     'box-border flex min-h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-28 border-1.5 border-border bg-transparent font-body text-17 font-bold text-indigo no-underline disabled:cursor-default disabled:opacity-60',
   google:
-    'box-border flex min-h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-28 border-1.5 border-border bg-white font-body text-17 font-bold text-indigo no-underline hover:text-indigo disabled:cursor-default disabled:opacity-60',
+    'box-border flex min-h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-28 border-1.5 border-border bg-white font-body text-17 font-bold text-indigo no-underline disabled:cursor-default disabled:opacity-60',
   danger:
     'box-border flex min-h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-24 border-1.5 border-danger-border bg-white font-body text-15 font-bold text-danger no-underline disabled:cursor-default disabled:opacity-60',
   // "Adicionar" beside an input: its own size, and no disabled look (it had none).
@@ -25,12 +25,11 @@ const buttonClass = {
 
 type ButtonLook = { variant: keyof typeof buttonClass; children: ReactNode };
 
-/** A button, a link to another site (`href`) or a link inside the app (`to`), drawn alike. */
+/** A button, or a link (`href`) drawn as one. */
 export function Button(
   props: ButtonLook &
     (
       | { href: string }
-      | { to: To; state?: unknown }
       | (Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children'> & {
           type: 'button' | 'submit';
         })
@@ -41,13 +40,6 @@ export function Button(
       <a className={buttonClass[props.variant]} href={props.href}>
         {props.children}
       </a>
-    );
-  }
-  if ('to' in props) {
-    return (
-      <Link className={buttonClass[props.variant]} to={props.to} state={props.state}>
-        {props.children}
-      </Link>
     );
   }
   const { variant, children, ...button } = props;
