@@ -7,8 +7,8 @@ export default {
   extends: ['stylelint-config-recommended'],
   plugins: ['stylelint-value-no-unknown-custom-properties'],
   rules: {
-    // Tailwind's theme block and static utilities in siso.css (ADR 0025, AD-049).
-    'at-rule-no-unknown': [true, { ignoreAtRules: ['theme', 'utility'] }],
+    // Tailwind's theme block in siso.css (ADR 0025).
+    'at-rule-no-unknown': [true, { ignoreAtRules: ['theme'] }],
     'csstools/value-no-unknown-custom-properties': [
       true,
       {

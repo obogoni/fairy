@@ -3,7 +3,7 @@
 **Approved**: 2026-12-17 - user: "pre-approved in /goal"
 **Settled mid-build:** none
 **Review:** sent at 67ec3d7
-**Fix pass:** done - no changes needed (review: no findings; notes listed in the report)
+**Fix pass:** done - no changes needed (review: no findings; notes listed in the report). Then the-judge on PR #78: F1 moved today's outline from a static `@utility` into the theme (`--outline-width-2\.5`, AD-049); F2 gave `Shell` a `back` prop beside the text `line`
 **Break the plan:** round 1 - critical: 1, high: 1 - C1 the ticket's 11 e2e locators are exactly the 10 `dmonth__` ones and `.month__empty`, and the plan converted none: all 11 now find their elements by role and text (S3, criteria 14-18), and `month__empty` leaves the code and `TEST_HOOKS`. H1 `desktop-month.css` respaces the shared legend (`.dmonth__foot .legend`), which a utility on the legend would now beat: `MonthLegend` takes a desktop variant and that one rule leaves `desktop-month.css` (criteria 6, 10)
 
 ## Problem
@@ -28,7 +28,7 @@ When this ships, the dentist sees Mês, a day of the month and the legend exactl
 | A rule in an earlier cascade layer loses to one in a later layer, whatever their specificity; rules inside one layer keep their order and specificity | doc | [CSS Cascade 5, cascade layers](https://www.w3.org/TR/css-cascade-5/#cascade-layering) |
 | Vite inlines `@import '<file>' layer(legacy)` into one `@layer legacy { }` block, keeping each file's rules unchanged and in import order | sandbox | 2026-12-17: `pnpm build` with `src/client/legacy.css` importing the ten stylesheets; a script split the bundle before and after into top-level rules. 441 legacy and font rules identical and in the same order, and the theme and utilities identical. Order of layers in the bundle: `properties, theme, base, legacy, components, utilities` |
 | With no lazy route, the client's CSS is one bundle, and today it holds agenda, desktop, place, brand, sheets, assistant, month, desktop-month and appointment, then the theme and utilities, then styles.css | sandbox | 2026-12-17: each rule of the built bundle mapped back to its file; `grep -rn "lazy(\|import(" src/client` finds none |
-| Tailwind 4.3.5 has no theme key for outline width (`themeKeys` for outlines is `--outline-offset` only), so `outline-2.5` is unknown; a static `@utility outline-2\.5` in `siso.css` makes it, and lint accepts it | sandbox | 2026-12-17: `node_modules/tailwindcss/dist/lib.js`; `pnpm lint` on a scratch file; the built CSS holds `.outline-2\.5{outline-width:2.5px;outline-style:solid}` |
+| Tailwind 4.3.5 resolves `outline-<n>` against `--outline-width` in the theme, so `--outline-width-2\.5: 2.5px` makes `outline-2.5`, which lint accepts. Its docs do not list the namespace | sandbox | 2026-12-17: `node_modules/tailwindcss/dist/lib.js` (`e.resolve(…, ["--outline-width"])`); `pnpm lint` and the built CSS. A first reading of `themeKeys` alone missed it; the-judge on PR #78 (F1) found it |
 
 ## Shape
 
@@ -36,15 +36,15 @@ This reuses Siso's theme, the lint rules of FRY-71 and `--border-width-1\.5` (AD
 
 1. `main.tsx` (exists) - imports `siso.css`, then `legacy.css` (door 1) in place of `styles.css`
 2. `legacy.css` (door 1) - imports each remaining stylesheet into `layer(legacy)`, in today's bundle order; the feature components no longer import their stylesheet
-3. `siso.css` (exists) - orders the layers `theme, base, legacy, components, utilities`, and gains a static outline utility (door 2)
+3. `siso.css` (exists) - orders the layers `theme, base, legacy, components, utilities`, and gains `--outline-width-2\.5`
 4. `month-view.tsx` (exists) - the grid, days, legend, help, way back and rows carry theme utilities, and keep a shared class where they override it (`row`, `back`)
-5. `parts.tsx` (exists) `ViewSwitch` - three columns by utility; `phone-shell.tsx` (exists) `Shell` - its head aligns to the bottom when the line is a way back; `brand.tsx` (exists) `ChevronMark` - takes a class; `desktop-month.tsx` (exists) - draws `MonthLegend` in its desktop variant, and `desktop-month.css` (exists) loses its `.dmonth__foot .legend` rule
+5. `parts.tsx` (exists) `ViewSwitch` - three columns by utility; `phone-shell.tsx` (exists) `Shell` - takes a way back as its own `back` prop beside the text `line`, and aligns its head to the bottom under one; `brand.tsx` (exists) `ChevronMark` - takes a class; `desktop-month.tsx` (exists) - draws `MonthLegend` in its desktop variant, and `desktop-month.css` (exists) loses its `.dmonth__foot .legend` rule
 6. out: the same screens, pixel for pixel
 
 ```mermaid
 flowchart LR
     A["1. main.tsx (exists)"] --> B["2. legacy.css (door 1)"]
-    A --> C["3. siso.css (exists), outline utility (door 2)"]
+    A --> C["3. siso.css (exists)"]
     D["4. month-view.tsx (exists)"] --> E["5. parts.tsx, phone-shell.tsx, brand.tsx, desktop-month.tsx (exists)"]
     B --> F["6. out: the same screens"]
     C --> F
@@ -73,7 +73,6 @@ None - nothing consumed outside.
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
 | 1. Legacy stylesheets load from one file into a cascade layer below Tailwind's utilities | `src/client/legacy.css`: `@import './features/agenda/agenda.css' layer(legacy);` one line per stylesheet, in today's bundle order; `siso.css`: `@layer theme, base, legacy, components, utilities;`. A converted stylesheet is deleted and its line removed | Wrapping each file in `@layer legacy { }`: Prettier reindents about 3,000 lines. Dropping the legacy class from a converted element and copying its rules into utilities: `a { color }` and `a:hover` in `styles.css` still beat every link's colour utility. Moving only `a` and `a:hover` into a layer: links whose class sets a colour but no `:hover` would change colour on hover |
-| 2. A value Tailwind's theme cannot name becomes a static custom utility named by its value | `@utility outline-2\.5 { outline-style: solid; outline-width: 2.5px; }` in `siso.css` | A ring (`box-shadow`) instead of the outline: it draws differently, so pixels change |
 
 - Nothing else in this change is hard to reverse
 
@@ -121,7 +120,7 @@ None - nothing consumed outside.
 **Acceptance Criteria**
 
 19. The convention `docs/conventions/layout-and-style.md#styling` SHALL say that legacy stylesheets load through `legacy.css` into a layer below utilities, that a converted stylesheet's line is removed there, and that a utility on an element beats a shared legacy class on it
-20. The decisions log `.specs/STATE.md` SHALL record the legacy layer (AD-048) and the static utility named by its value (AD-049)
+20. The decisions log `.specs/STATE.md` SHALL record the legacy layer (AD-048) and the outline width named by its value (AD-049)
 
 ## Out of scope
 

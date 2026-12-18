@@ -19,7 +19,7 @@ Converting `month.css` (FRY-79) showed that a converted element does need it. Un
 - The stylesheets not converted yet load only through `src/client/legacy.css`. It holds one `@import '<file>' layer(legacy);` per stylesheet, in the order the bundle held them, so their cascade among themselves is unchanged. No component imports a stylesheet.
 - `siso.css` orders the layers `theme, base, legacy, components, utilities`. A utility on an element beats any legacy rule on it, so a converted element can keep a shared legacy class and override it with utilities beside it.
 - A converted stylesheet is deleted and its line removed from `legacy.css`. `tests/repo/legacy-layer.test.ts` fails on a stylesheet missing from `legacy.css`, imported twice, imported unlayered, or imported by a component.
-- A value Siso needs that Tailwind's theme cannot name becomes a static `@utility` in `siso.css`, named by its value (`outline-2.5`).
+- Today's 2.5 px outline joins the theme as `--outline-width-2\.5`, named by its value like the 1.5 px border (AD-047, AD-049).
 
 This amends ADR 0025's "Legacy stylesheets stay outside any layer and keep their order. A converted element drops its legacy class" and its rejected alternative "Wrapping the legacy CSS in a layer".
 

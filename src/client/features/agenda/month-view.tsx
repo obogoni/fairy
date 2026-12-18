@@ -201,7 +201,7 @@ function DayShell({ day, children }: { day: string; children: ReactNode }) {
   return (
     <Shell
       title={dayTitle(day)}
-      line={
+      back={
         <Link className="back -ml-1 inline-flex min-h-7 gap-0.5 text-15" to={back.to}>
           <ChevronMark direction="left" className="size-4.5" />
           {back.label}

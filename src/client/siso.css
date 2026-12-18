@@ -3,10 +3,10 @@
  * one and from nothing else: `--*: initial` drops Tailwind's own palette and scales, so a value
  * outside Siso is an unknown class that `pnpm lint` fails on.
  *
- * Sizes, radii, border widths and line heights are named by their value, so a drawing's px maps to
- * a class by its number: 15 px text is `text-15`, a 22 px radius `rounded-22`, a 1.5 px border
- * `border-1.5`, 18 px padding `p-4.5`. Until Siso's scale is designed, a value joins only from the
- * CSS in use (AD-045).
+ * Sizes, radii, border and outline widths and line heights are named by their value, so a
+ * drawing's px maps to a class by its number: 15 px text is `text-15`, a 22 px radius `rounded-22`,
+ * a 1.5 px border `border-1.5`, 18 px padding `p-4.5`. Until Siso's scale is designed, a value
+ * joins only from the CSS in use (AD-045).
  *
  * No Preflight while legacy stylesheets remain: its reset would restyle their elements. They load
  * through legacy.css into the `legacy` layer, below the utilities, so a utility beats them (AD-048).
@@ -78,6 +78,7 @@
   --leading-18px: 18px;
 
   --border-width-1\.5: 1.5px;
+  --outline-width-2\.5: 2.5px;
 
   --radius-3: 3px;
   --radius-4: 4px;
@@ -97,11 +98,4 @@
   --radius-pill: 999px;
 
   --shadow-toast: 0 12px 32px rgba(42, 30, 92, 0.3);
-}
-
-/* Tailwind sizes outlines only in whole pixels and has no theme key for them: a value Siso needs
- * that its theme cannot name is a static utility named by the value (AD-049). */
-@utility outline-2\.5 {
-  outline-style: solid;
-  outline-width: 2.5px;
 }

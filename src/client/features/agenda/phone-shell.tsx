@@ -20,11 +20,6 @@ function PhoneBar() {
 /** Under a way back ("‹ Dezembro"), the arrows sit beside the title, at the head's foot. */
 const headClass = { line: 'agenda__head', back: 'agenda__head items-end' } as const;
 
-/** A line over the title is a way back when it is a link, not text. */
-function isWayBack(line: ReactNode): boolean {
-  return line !== undefined && line !== null && typeof line !== 'string';
-}
-
 /**
  * Hoje, Semana and Mês share the header, the title and the tabs (captures 04 and 05, month-screens
  * 01 to 03). Over the title, a line ("2026") or a way back ("‹ Dezembro").
@@ -32,12 +27,14 @@ function isWayBack(line: ReactNode): boolean {
 export function Shell({
   title,
   line,
+  back,
   tab,
   steps,
   children,
 }: {
   title: string;
-  line: ReactNode;
+  line?: string | undefined;
+  back?: ReactNode;
   tab: View;
   steps?: ReactNode;
   children: ReactNode;
@@ -46,9 +43,9 @@ export function Shell({
     <div className="agenda">
       <PhoneBar />
       <main className="agenda__main">
-        <div className={isWayBack(line) ? headClass.back : headClass.line}>
+        <div className={back === undefined ? headClass.line : headClass.back}>
           <div>
-            {typeof line === 'string' ? <p className="agenda__line">{line}</p> : line}
+            {back ?? (line === undefined ? null : <p className="agenda__line">{line}</p>)}
             <h1 className="agenda__title">{title}</h1>
           </div>
           {steps}
