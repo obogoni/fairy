@@ -1,5 +1,5 @@
 import { ArchiveMark } from '../../common/brand.js';
-import { Sheet, SheetOverlay } from '../../common/sheets.js';
+import { Sheet, SheetActions, SheetOverlay, SheetText } from '../../common/sheets.js';
 import { futureLine } from './archive-text.js';
 
 /**
@@ -25,28 +25,28 @@ export function ArchiveSheet({
     <SheetOverlay>
       <Sheet icon={<ArchiveMark />} tone="warning" title={`Arquivar ${name}?`}>
         {futureAppointments === 0 ? null : (
-          <p className="sheet__text">
-            <strong className="sheet__strong">{futureLine(futureAppointments)}</strong> Elas
-            continuam na agenda, com o nome do local.
-          </p>
+          <SheetText>
+            <strong className="text-indigo">{futureLine(futureAppointments)}</strong> Elas continuam
+            na agenda, com o nome do local.
+          </SheetText>
         )}
-        <p className="sheet__text">
+        <SheetText>
           Depois de arquivado, o local não aparece para novas consultas nem para mover consultas.
           Para voltar a usar, adicione de novo pelo nome.
-        </p>
+        </SheetText>
         {failed ? (
           <p role="alert" className="error">
             Não foi possível arquivar. Tente de novo.
           </p>
         ) : null}
-        <div className="sheet__actions">
+        <SheetActions>
           <button type="button" className="button button--dark" disabled={busy} onClick={onArchive}>
             {futureAppointments === 0 ? 'Arquivar' : 'Arquivar mesmo assim'}
           </button>
           <button type="button" className="button button--outline" disabled={busy} onClick={onKeep}>
             Manter local
           </button>
-        </div>
+        </SheetActions>
       </Sheet>
     </SheetOverlay>
   );

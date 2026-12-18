@@ -6,9 +6,6 @@
  * is deleted and its line removed.
  */
 @import './features/agenda/agenda.css' layer(legacy);
-@import './common/place.css' layer(legacy);
-@import './common/brand.css' layer(legacy);
-@import './common/sheets.css' layer(legacy);
 @import './features/agenda/assistant.css' layer(legacy);
 @import './features/agenda/desktop-month.css' layer(legacy);
 @import './features/appointment/appointment.css' layer(legacy);

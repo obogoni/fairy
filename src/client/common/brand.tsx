@@ -291,7 +291,12 @@ export function ArchiveMark() {
 export function AssistantMark({ size = 32 }: { size?: number }) {
   const star = Math.round(size * 0.56);
   return (
-    <span className="assistant-mark" style={{ width: size, height: size }} aria-hidden="true">
+    <span
+      className="inline-flex shrink-0 items-center justify-center rounded-circle bg-indigo"
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+      data-testid="assistant-mark"
+    >
       <svg width={star} height={star} viewBox="0 0 24 24">
         <path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4Z" fill="#FFC94A" />
       </svg>

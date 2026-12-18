@@ -47,6 +47,8 @@
   --color-danger-deep: #8f1d12;
   --color-danger-soft: #fdecea;
   --color-danger-border: #f3c5be;
+  /* Behind a sheet: índigo at 45 %, the page still readable under it. */
+  --color-scrim: rgba(42, 30, 92, 0.45);
 
   --text-11: 11px;
   --text-12: 12px;
@@ -96,6 +98,8 @@
   --radius-36: 36px;
   --radius-48: 48px;
   --radius-pill: 999px;
+  --radius-circle: 50%;
 
   --shadow-toast: 0 12px 32px rgba(42, 30, 92, 0.3);
+  --shadow-sheet: 0 24px 64px rgba(42, 30, 92, 0.3);
 }
