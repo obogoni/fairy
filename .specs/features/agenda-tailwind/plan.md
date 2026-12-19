@@ -3,7 +3,7 @@
 **Approved**: 2026-12-19 - user: "I approve, go ahead"
 **Settled mid-build:** the cancel card's title is 15 px, not 16 px: asked "On the phone (390 px), the cancel card's title \"Pedido para cancelar esta consulta.\" wraps to two lines at 16 px [...] Which size should the title be?", the user chose "15 px (Recommended)" (AD-059, criteria 16, 27, 28). "Faltou" keeps dropping to 56 px under the pointer, as `.changes__item:hover` made it, a bug left for its own ticket (criterion 17)
 **Review:** sent at 703dd67
-**Fix pass:** <written when the fix pass is made>
+**Fix pass:** done - no changes needed (review: no findings; notes listed in the report)
 **Break the plan:** not owed - no third-party write and no `Landing` door: classes become utilities and theme values through the legacy layer (ADR 0026), and e2e locators change how they find the same elements
 
 ## Problem
