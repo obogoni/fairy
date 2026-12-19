@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { COLOURS, open, runClock } from './agenda-support.js';
 import {
+  actions,
   assistantMonday,
   bar,
   conversation,
@@ -47,7 +48,7 @@ async function emptyBoxNext(page: Page): Promise<void> {
   }
   await bar(page).click();
   await expect(requestBox(page)).toHaveValue('');
-  await expect(conversation(page).locator('.thread')).toHaveCount(0);
+  await expect(conversation(page).getByTestId('assistant-thread')).toHaveCount(0);
   await conversation(page).getByRole('button', { name: 'Fechar' }).click();
 }
 
@@ -65,19 +66,22 @@ test('a question shows its choices and the reply box', async ({ page }) => {
   await sendRequest(page, WRITTEN);
   const panel = conversation(page);
 
-  const asked = panel.locator('.thread__assistant').last();
-  await expect(asked.locator('.thread__question')).toHaveText('Em qual local?');
+  const asked = panel.getByTestId('assistant-said').last();
+  await expect(asked.getByTestId('assistant-question')).toHaveText('Em qual local?');
   await expect(asked.getByTestId('assistant-mark')).toBeVisible();
   const names = ['Clínica Bela Vista', 'Odonto Centro', 'Consultório Jardins'];
   await expect(asked.getByRole('button')).toHaveText(names);
   for (const [index, name] of names.entries()) {
-    await expect(choice(page, name).locator('.thread__dot')).toHaveCSS(
+    await expect(choice(page, name).getByTestId('workplace-dot')).toHaveCSS(
       'background-color',
       COLOURS[index] ?? '',
     );
   }
   // css-lint 8 and 11: outside a card the dot keeps its 10 px; the mark is a round índigo disc.
-  await expect(choice(page, 'Odonto Centro').locator('.thread__dot')).toHaveCSS('width', '10px');
+  await expect(choice(page, 'Odonto Centro').getByTestId('workplace-dot')).toHaveCSS(
+    'width',
+    '10px',
+  );
   await expect(asked.getByTestId('assistant-mark')).toHaveCSS(
     'background-color',
     'rgb(42, 30, 92)',
@@ -88,12 +92,12 @@ test('a question shows its choices and the reply box', async ({ page }) => {
   // The arrow is active under a question (captures 06 and 24); an empty answer sends nothing.
   await expect(replySend(page)).toBeEnabled();
   await replySend(page).click();
-  await expect(panel.locator('.thread__mine')).toHaveText([`Você: ${WRITTEN}`]);
+  await expect(panel.getByTestId('dentist-line')).toHaveText([`Você: ${WRITTEN}`]);
   expect(turns.requests).toHaveLength(1);
 
   await choice(page, 'Odonto Centro').click();
-  await expect(panel.locator('.thread__question').last()).toHaveText('Em qual dia?');
-  await expect(panel.locator('.thread__assistant').last().getByRole('button')).toHaveText([
+  await expect(panel.getByTestId('assistant-question').last()).toHaveText('Em qual dia?');
+  await expect(panel.getByTestId('assistant-said').last().getByRole('button')).toHaveText([
     'Hoje',
     'Amanhã',
     'Seg, 7 dez',
@@ -102,20 +106,24 @@ test('a question shows its choices and the reply box', async ({ page }) => {
   await expect(choice(page, 'Odonto Centro')).toHaveCount(0);
 
   await choice(page, 'Seg, 7 dez').click();
-  await expect(panel.locator('.thread__question').last()).toHaveText('Em qual horário?');
-  await expect(panel.locator('.thread__assistant').last().getByRole('button')).toHaveText([
+  await expect(panel.getByTestId('assistant-question').last()).toHaveText('Em qual horário?');
+  await expect(panel.getByTestId('assistant-said').last().getByRole('button')).toHaveText([
     '15:00',
     '15:30',
   ]);
   await choice(page, '15:00').click();
-  await expect(panel.locator('.thread__question').last()).toHaveText('Quanto tempo de consulta?');
-  await expect(panel.locator('.thread__assistant').last().getByRole('button')).toHaveText([
+  await expect(panel.getByTestId('assistant-question').last()).toHaveText(
+    'Quanto tempo de consulta?',
+  );
+  await expect(panel.getByTestId('assistant-said').last().getByRole('button')).toHaveText([
     '45 min',
     '60 min',
   ]);
   await choice(page, '45 min').click();
-  await expect(panel.locator('.thread__question').last()).toHaveText('Qual o nome do paciente?');
-  await expect(panel.locator('.thread__mine')).toHaveText([
+  await expect(panel.getByTestId('assistant-question').last()).toHaveText(
+    'Qual o nome do paciente?',
+  );
+  await expect(panel.getByTestId('dentist-line')).toHaveText([
     `Você: ${WRITTEN}`,
     'Você: Odonto Centro',
     'Você: Seg, 7 dez',
@@ -132,8 +140,8 @@ test('a question without choices shows the reply box only', async ({ page }) => 
   await sendRequest(page, 'Marcar quinta às 15h no Odonto Centro');
 
   const panel = conversation(page);
-  await expect(panel.locator('.thread__question')).toHaveText('Qual o nome do paciente?');
-  await expect(panel.locator('.thread__choice')).toHaveCount(0);
+  await expect(panel.getByTestId('assistant-question')).toHaveText('Qual o nome do paciente?');
+  await expect(panel.getByTestId('assistant-said').getByRole('button')).toHaveCount(0);
   await expect(replyBox(page)).toBeVisible();
   await expect(replySend(page)).toBeVisible();
 });
@@ -152,11 +160,13 @@ test('a choice and a typed answer are sent with the last transcript', async ({ p
   const panel = conversation(page);
 
   await choice(page, 'Odonto Centro').click();
-  await expect(panel.locator('.thread__mine')).toHaveText(['Você: Odonto Centro']);
-  await expect(panel.locator('.thread__question').last()).toHaveText('Qual o nome do paciente?');
+  await expect(panel.getByTestId('dentist-line')).toHaveText(['Você: Odonto Centro']);
+  await expect(panel.getByTestId('assistant-question').last()).toHaveText(
+    'Qual o nome do paciente?',
+  );
   await replyBox(page).fill('Pedro Martins');
   await replySend(page).click();
-  await expect(panel.locator('.thread__mine')).toHaveText([
+  await expect(panel.getByTestId('dentist-line')).toHaveText([
     'Você: Odonto Centro',
     'Você: Pedro Martins',
   ]);
@@ -182,15 +192,15 @@ test('nothing found offers another request and the form', async ({ page }) => {
   await pasteRequest(page, 'Obrigado, doutora! Até quinta');
   const panel = conversation(page);
 
-  const said = panel.locator('.thread__assistant');
-  await expect(said.locator('.thread__question')).toHaveText(
+  const said = panel.getByTestId('assistant-said');
+  await expect(said.getByTestId('assistant-question')).toHaveText(
     'Não encontrei um pedido de consulta nesta mensagem.',
   );
-  await expect(said.locator('.thread__sub')).toHaveText(
+  await expect(said.getByTestId('assistant-detail')).toHaveText(
     'Ela não pede para marcar, mudar ou cancelar.',
   );
   await expect(said.getByTestId('assistant-mark')).toBeVisible();
-  await expect(panel.locator('.assist__foot').getByRole('button')).toHaveText([
+  await expect(actions(page).getByRole('button')).toHaveText([
     'Fazer outro pedido',
     'Agendar pelo formulário',
   ]);
@@ -205,12 +215,12 @@ test('nothing found offers another request and the form', async ({ page }) => {
     await expect(conversation(page)).toBeVisible();
     await expect(requestBox(page)).toBeVisible();
     await expect(requestBox(page)).toHaveValue('');
-    await expect(conversation(page).locator('.thread')).toHaveCount(0);
+    await expect(conversation(page).getByTestId('assistant-thread')).toHaveCount(0);
   }
   // The conversation ended: the next request starts with no transcript.
   await requestBox(page).fill(WRITTEN);
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
-  await expect(conversation(page).locator('.thread__mine')).toHaveText([`Você: ${WRITTEN}`]);
+  await expect(conversation(page).getByTestId('dentist-line')).toHaveText([`Você: ${WRITTEN}`]);
   expect(turns.requests.at(-1)).toEqual({ transcript: [], message: { text: WRITTEN } });
 });
 
@@ -223,13 +233,14 @@ test('an unavailable assistant keeps the request and tries again', async ({ page
     await sendRequest(page, WRITTEN);
     const panel = conversation(page);
 
-    const alert = panel.locator('.thread__alert');
-    await expect(alert.locator('.thread__alert-title'), JSON.stringify(answer)).toHaveText(
-      UNAVAILABLE,
-    );
-    await expect(alert.locator('.thread__alert-body')).toHaveText(UNAVAILABLE_TEXT);
-    await expect(panel.locator('.thread__mine')).toHaveText([`Você: ${WRITTEN}`]);
-    await expect(panel.locator('.assist__foot').getByRole('button')).toHaveText([
+    const alert = panel.getByTestId('assistant-alert');
+    await expect(
+      alert.getByText(UNAVAILABLE, { exact: true }),
+      JSON.stringify(answer),
+    ).toBeVisible();
+    await expect(alert.getByText(UNAVAILABLE_TEXT, { exact: true })).toBeVisible();
+    await expect(panel.getByTestId('dentist-line')).toHaveText([`Você: ${WRITTEN}`]);
+    await expect(actions(page).getByRole('button')).toHaveText([
       'Agendar pelo formulário',
       'Tentar de novo',
     ]);
@@ -242,7 +253,7 @@ test('an unavailable assistant keeps the request and tries again', async ({ page
       { transcript: [], message: { text: WRITTEN } },
     ]);
     turns.release();
-    await expect(panel.locator('.thread__question')).toHaveText('Em qual local?');
+    await expect(panel.getByTestId('assistant-question')).toHaveText('Em qual local?');
     await panel.getByRole('button', { name: 'Fechar' }).click();
   }
 
@@ -252,16 +263,16 @@ test('an unavailable assistant keeps the request and tries again', async ({ page
   await sendRequest(page, WRITTEN);
   const panel = conversation(page);
   await choice(page, 'Odonto Centro').click();
-  await expect(panel.locator('.thread__alert-title')).toHaveText(UNAVAILABLE);
+  await expect(panel.getByText(UNAVAILABLE, { exact: true })).toBeVisible();
   const failed = turns.requests.at(-1);
   expect(failed?.message).toEqual({ choice: places[1] });
   expect(failed?.transcript).toHaveLength(2);
   await panel.getByRole('button', { name: 'Tentar de novo' }).click();
-  await expect(panel.locator('.thread__question').last()).toHaveText(
+  await expect(panel.getByTestId('assistant-question').last()).toHaveText(
     'Não encontrei um pedido de consulta nesta mensagem.',
   );
   expect(turns.requests.at(-1)).toEqual(failed);
-  await expect(panel.locator('.thread__mine')).toHaveText([
+  await expect(panel.getByTestId('dentist-line')).toHaveText([
     `Você: ${WRITTEN}`,
     'Você: Odonto Centro',
   ]);
@@ -286,9 +297,9 @@ test('a turn with no answer in 35 seconds is unavailable', async ({ page }) => {
 
   await page.clock.fastForward(34_900);
   await expect(panel.getByText('Lendo o pedido', { exact: true })).toBeVisible();
-  await expect(panel.locator('.thread__alert')).toHaveCount(0);
+  await expect(panel.getByTestId('assistant-alert')).toHaveCount(0);
   await page.clock.fastForward(200);
-  await expect(panel.locator('.thread__alert-title')).toHaveText(UNAVAILABLE);
+  await expect(panel.getByText(UNAVAILABLE, { exact: true })).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
 });
 
@@ -298,18 +309,19 @@ test('the daily cap keeps the request and offers the form only', async ({ page }
   await pasteRequest(page, PASTED);
   const panel = conversation(page);
 
-  const alert = panel.locator('.thread__alert');
-  await expect(alert.locator('.thread__alert-title')).toHaveText(
-    'O assistente já leu muitos pedidos hoje.',
-  );
-  await expect(alert.locator('.thread__alert-body')).toHaveText(
-    'Ele volta amanhã. Seu pedido continua aqui, e o formulário funciona como sempre.',
-  );
+  const alert = panel.getByTestId('assistant-alert');
+  await expect(
+    alert.getByText('O assistente já leu muitos pedidos hoje.', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    alert.getByText(
+      'Ele volta amanhã. Seu pedido continua aqui, e o formulário funciona como sempre.',
+      { exact: true },
+    ),
+  ).toBeVisible();
   await expect(alert).not.toContainText(/\d/);
-  await expect(panel.locator('.thread__pasted-text')).toHaveText(PASTED);
-  await expect(panel.locator('.assist__foot').getByRole('button')).toHaveText([
-    'Agendar pelo formulário',
-  ]);
+  await expect(panel.getByTestId('pasted-text')).toHaveText(PASTED);
+  await expect(actions(page).getByRole('button')).toHaveText(['Agendar pelo formulário']);
 });
 
 test('a turn answered 401 signs out', async ({ page }) => {
@@ -348,8 +360,8 @@ test('Agendar pelo formulário opens the form and keeps the conversation', async
   await expect(page).toHaveURL(/\/$/);
   const panel = conversation(page);
   await expect(panel).toBeVisible();
-  await expect(panel.locator('.thread__alert-title')).toHaveText(UNAVAILABLE);
-  await expect(panel.locator('.thread__mine')).toHaveText([`Você: ${WRITTEN}`]);
+  await expect(panel.getByText(UNAVAILABLE, { exact: true })).toBeVisible();
+  await expect(panel.getByTestId('dentist-line')).toHaveText([`Você: ${WRITTEN}`]);
 });
 
 test('Preencher sem o assistente abandons the turn', async ({ page }) => {
@@ -385,7 +397,7 @@ test('the close button and Escape end the conversation', async ({ page }) => {
 
   turns.answer({ question: 'patientName' });
   await sendRequest(page, WRITTEN);
-  await expect(conversation(page).locator('.thread__question')).toHaveText(
+  await expect(conversation(page).getByTestId('assistant-question')).toHaveText(
     'Qual o nome do paciente?',
   );
   await page.keyboard.press('Escape');
@@ -415,8 +427,8 @@ test('a new request from the desktop bar starts a new conversation', async ({ pa
   await requestBox(page).fill('Remarcar a Ana para sexta');
   await requestBox(page).press('Enter');
   const panel = conversation(page);
-  await expect(panel.locator('.thread__mine')).toHaveText(['Você: Remarcar a Ana para sexta']);
-  await expect(panel.locator('.thread__question')).toHaveText('Em qual local?');
+  await expect(panel.getByTestId('dentist-line')).toHaveText(['Você: Remarcar a Ana para sexta']);
+  await expect(panel.getByTestId('assistant-question')).toHaveText('Em qual local?');
   expect(turns.requests.at(-1)).toEqual({
     transcript: [],
     message: { text: 'Remarcar a Ana para sexta' },
@@ -516,7 +528,7 @@ test('nothing of the conversation is kept in storage or the address', async ({ p
 
   await sendRequest(page, request);
   await choice(page, 'Odonto Centro').click();
-  await expect(conversation(page).locator('.thread__question').last()).toHaveText(
+  await expect(conversation(page).getByTestId('assistant-question').last()).toHaveText(
     'Qual o nome do paciente?',
   );
   for (const text of said) {

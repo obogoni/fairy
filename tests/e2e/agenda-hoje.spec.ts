@@ -13,6 +13,7 @@ import {
   reads,
   hideAndShow,
 } from './agenda-support.js';
+import { bar } from './assistant-support.js';
 import { agendar, dentist, expect, isDesktop, phoneOnly, pinClock, seed, test } from './support.js';
 
 // S1 - Hoje on the phone
@@ -246,7 +247,7 @@ test('a free day shows Dia livre, the next appointment and when the agenda was r
   await expect(card(page)).toHaveCount(0);
   if (!isDesktop()) {
     // The assistant's bar and its "+" replace the floating "Agendar" (Message box, AC 1).
-    await expect(page.locator('.assist-bar')).toBeVisible();
+    await expect(bar(page)).toBeVisible();
   }
 
   // Five minutes on, with no new read, it is still the time of the last one.

@@ -278,6 +278,11 @@ export function replyBox(page: Page): Locator {
   return conversation(page).getByLabel('Sua resposta');
 }
 
+/** What the conversation offers under it: the reply box, or its buttons. */
+export function actions(page: Page): Locator {
+  return conversation(page).getByTestId('assistant-actions');
+}
+
 export function replySend(page: Page): Locator {
   return conversation(page).getByRole('button', { name: 'Enviar resposta' });
 }

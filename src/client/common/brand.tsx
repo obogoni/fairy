@@ -324,9 +324,9 @@ export function ArrowMark() {
 }
 
 /** The assistant cannot help now (captures 16 and 17). */
-export function AlertMark({ size = 22 }: { size?: number }) {
+export function AlertMark({ size = 22, className }: { size?: number; className?: string }) {
   return (
-    <LineIcon size={size} stroke="currentColor">
+    <LineIcon size={size} stroke="currentColor" className={className}>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v6M12 16.5v.5" />
     </LineIcon>

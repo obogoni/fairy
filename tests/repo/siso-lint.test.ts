@@ -145,7 +145,7 @@ describe('a class that exists nowhere fails (criterion 11)', () => {
     },
   );
 
-  it.each(['md:agenda__head', 'max-md:thread__mine', 'hover:row'])(
+  it.each(['md:agenda__head', 'max-md:panel__dialog', 'hover:row'])(
     '%s, a legacy class under a variant, which nothing styles (review F1)',
     async (name) => {
       expect(await findings(inClassName(name))).toEqual([
@@ -264,6 +264,81 @@ describe('a class that exists nowhere fails (criterion 11)', () => {
     'unsaved__button--primary',
     'unsaved__note',
   ])('%s, a class of appointment.css', async (name) => {
+    expect(await findings(inClassName(name))).toEqual([
+      `better-tailwindcss/no-unknown-classes: Unknown class detected: ${name}`,
+    ]);
+  });
+
+  // assistant.css is converted and deleted (assistant-tailwind plan, criterion 15).
+  it.each([
+    'assist__action',
+    'assist__action--dark',
+    'assist__action--outline',
+    'assist__action--primary',
+    'assist__actions',
+    'assist-bar',
+    'assist-bar__hint',
+    'assist-bar__open',
+    'assist-bar__plus',
+    'assist-bar__text',
+    'assist-bar__title',
+    'assist__body',
+    'assist__body--scroll',
+    'assist__close',
+    'assist__compose',
+    'assist__eyebrow',
+    'assist__field',
+    'assist__foot',
+    'assist__head',
+    'assist__hint',
+    'assist__hint--small',
+    'assist__label',
+    'assist-layer',
+    'assist-layer__dim',
+    'assist__note',
+    'assist-panel',
+    'assist__send',
+    'assist-sheet',
+    'assist-sheet__handle',
+    'assist-sheet--tall',
+    'assist__soft',
+    'assist__textarea',
+    'assist__title',
+    'assist__without',
+    'desk-assist',
+    'desk-assist__bar',
+    'desk-assist__input',
+    'desk-assist__line',
+    'desk-assist__send',
+    'reply',
+    'reply__input',
+    'reply__row',
+    'reply__send',
+    'thread',
+    'thread__alert',
+    'thread__alert-body',
+    'thread__alert-text',
+    'thread__alert-title',
+    'thread__assistant',
+    'thread__assistant--center',
+    'thread__bubble',
+    'thread__card',
+    'thread__card-name',
+    'thread__card-place',
+    'thread__cards',
+    'thread__card-when',
+    'thread__choice',
+    'thread__dot',
+    'thread__dots',
+    'thread__link',
+    'thread__mine',
+    'thread__pasted',
+    'thread__pasted-text',
+    'thread__question',
+    'thread__reading',
+    'thread__said',
+    'thread__sub',
+  ])('%s, a class of assistant.css', async (name) => {
     expect(await findings(inClassName(name))).toEqual([
       `better-tailwindcss/no-unknown-classes: Unknown class detected: ${name}`,
     ]);

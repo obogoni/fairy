@@ -24,7 +24,7 @@ async function send(page: Page, text: string): Promise<void> {
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
 }
 
-const cards = (page: Page) => conversation(page).locator('.thread__card');
+const cards = (page: Page) => conversation(page).getByRole('list').getByRole('button');
 
 test('MC-23 several matches show Qual consulta? with one card each', async ({ page }) => {
   const week = await assistantMonday(page);
@@ -45,18 +45,18 @@ test('MC-23 several matches show Qual consulta? with one card each', async ({ pa
   await expect(cards(page).nth(1)).toHaveText(
     /^Juliana MoraesQuinta, 3 dez · 16:00Clínica Bela Vista$/,
   );
-  await expect(cards(page).nth(0).locator('.thread__dot')).toHaveCSS(
+  await expect(cards(page).nth(0).getByTestId('workplace-dot')).toHaveCSS(
     'background-color',
     'rgb(201, 138, 0)',
   );
-  await expect(cards(page).nth(1).locator('.thread__dot')).toHaveCSS(
+  await expect(cards(page).nth(1).getByTestId('workplace-dot')).toHaveCSS(
     'background-color',
     'rgb(124, 92, 255)',
   );
   // css-lint 6-8: Siso indigo text, an 8 px dot in a card, and a label hidden in a 1 px clipped box.
   await expect(cards(page).nth(0)).toHaveCSS('color', 'rgb(42, 30, 92)');
-  await expect(cards(page).nth(0).locator('.thread__dot')).toHaveCSS('width', '8px');
-  await expect(cards(page).nth(0).locator('.thread__dot')).toHaveCSS('height', '8px');
+  await expect(cards(page).nth(0).getByTestId('workplace-dot')).toHaveCSS('width', '8px');
+  await expect(cards(page).nth(0).getByTestId('workplace-dot')).toHaveCSS('height', '8px');
   const replyLabel = thread.locator('label[for="resposta"]');
   await expect(replyLabel).toHaveCSS('width', '1px');
   await expect(replyLabel).toHaveCSS('height', '1px');
@@ -80,7 +80,7 @@ test('MC-24 a tapped card sends its id and shows as the dentist answer', async (
 
   await cards(page).nth(0).click();
 
-  await expect(conversation(page).locator('.thread__bubble').last()).toHaveText(
+  await expect(conversation(page).getByTestId('dentist-line').last()).toHaveText(
     'Você: Juliana Rocha · Qui, 3 dez · 11:30',
   );
   await expect.poll(() => turns.requests.length).toBe(2);
