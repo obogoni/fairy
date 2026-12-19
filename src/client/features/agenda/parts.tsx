@@ -89,22 +89,37 @@ export function ViewSwitch({ selected }: { selected: View }) {
   );
 }
 
+/** The two stars twinkle about their own centre. */
+const starClass = {
+  large: 'origin-center transform-fill animate-loader-twinkle motion-reduce:animate-none',
+  small: 'origin-center transform-fill animate-loader-twinkle-small motion-reduce:animate-none',
+} as const;
+
 /** The tooth floating, in a 1.6 s loop; still when the system asks for reduced motion. */
 function Loader() {
   return (
-    <div role="status" className="loader">
+    <div role="status" className="flex flex-col items-center gap-4.5">
       <svg width="120" height="130" viewBox="-4 -8 72 80" aria-hidden="true">
         <defs>
           <clipPath id="loader-tooth">
             <path d={TOOTH_PATH} />
           </clipPath>
         </defs>
-        <ellipse className="loader__shadow" cx="32" cy="66" rx="16" ry="2.5" fill="#2A1E5C" />
-        <g className="loader__tooth">
+        <ellipse
+          className="origin-loader-shadow animate-loader-shadow opacity-35 motion-reduce:animate-none"
+          data-testid="loader-shadow"
+          cx="32"
+          cy="66"
+          rx="16"
+          ry="2.5"
+          fill="#2A1E5C"
+        />
+        <g className="animate-loader-bob motion-reduce:animate-none" data-testid="loader-tooth">
           <path d={TOOTH_PATH} fill="#7C5CFF" />
           <g clipPath="url(#loader-tooth)">
             <rect
-              className="loader__shine"
+              className="animate-loader-shine motion-reduce:animate-none"
+              data-testid="loader-shine"
               x="0"
               y="0"
               width="8"
@@ -114,42 +129,72 @@ function Loader() {
               transform="skewX(-20)"
             />
           </g>
-          <path className="loader__star" d={STAR_PATH} fill="#FFC94A" />
           <path
-            className="loader__star loader__star--small"
+            className={starClass.large}
+            data-testid="loader-star"
+            d={STAR_PATH}
+            fill="#FFC94A"
+          />
+          <path
+            className={starClass.small}
+            data-testid="loader-star"
             d="M62 18L63 20.5L65.5 21.5L63 22.5L62 25L61 22.5L58.5 21.5L61 20.5Z"
             fill="#FFC94A"
           />
         </g>
       </svg>
-      <p className="loader__text">
+      <p className="text-17 font-semibold text-indigo">
         Carregando sua agenda
-        <span className="loader__dot">.</span>
-        <span className="loader__dot loader__dot--2">.</span>
-        <span className="loader__dot loader__dot--3">.</span>
+        <span className="animate-loader-dots motion-reduce:animate-none" data-testid="loader-dot">
+          .
+        </span>
+        <span
+          className="animate-loader-dots-200ms motion-reduce:animate-none"
+          data-testid="loader-dot"
+        >
+          .
+        </span>
+        <span
+          className="animate-loader-dots-400ms motion-reduce:animate-none"
+          data-testid="loader-dot"
+        >
+          .
+        </span>
       </p>
     </div>
   );
 }
 
+/** The line under Dia livre's and a failed read's title. */
+const stateTextClass = 'text-16 leading-150 text-muted';
+
 /** A read failed: never a free day, never an older agenda (capture 07). */
 function Failure({ onRetry }: { onRetry: () => void }) {
   return (
     <>
-      <div role="alert" className="failure">
-        <div className="failure__icon">
+      <div
+        role="alert"
+        className="mt-3 flex flex-col items-center gap-3.5 rounded-32 border-2 border-danger-border bg-white px-7 py-10 text-center"
+      >
+        <div className="flex size-24 items-center justify-center rounded-48 bg-danger-soft">
           <NoSignalMark size={48} />
         </div>
-        <h2 className="failure__title">Não foi possível carregar sua agenda</h2>
-        <p className="failure__text">
+        <h2 className="m-0 font-title text-26 leading-120 font-semibold">
+          Não foi possível carregar sua agenda
+        </h2>
+        <p className={stateTextClass}>
           Isso não quer dizer que o dia está livre. Confira a conexão e tente de novo.
         </p>
-        <button type="button" className="failure__retry" onClick={onRetry}>
+        <button
+          type="button"
+          className="mt-1.5 flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-26 border-none bg-indigo px-7 py-0 font-body text-16 font-bold text-white"
+          onClick={onRetry}
+        >
           <RetryMark />
           Tentar de novo
         </button>
       </div>
-      <p className="failure__note">
+      <p className="px-3 text-center text-14 leading-150 text-muted">
         Para não te mandar ao lugar errado, o Siso não mostra uma agenda antiga quando não consegue
         atualizar.
       </p>
@@ -269,6 +314,11 @@ export function ContactLinks({
   return row ? anchors : <div className={actionsClass[look]}>{anchors}</div>;
 }
 
+const freeClass = {
+  phone: 'mt-3 flex flex-col items-center gap-3.5 rounded-32 bg-white px-7 py-10 text-center',
+  wide: 'mt-0 flex flex-col items-center gap-3.5 rounded-32 bg-white px-7 py-10 text-center',
+} as const;
+
 /**
  * A day with no appointment, after a successful read (capture 06): today on Hoje, another day
  * opened from the month (month-screens 03).
@@ -286,13 +336,17 @@ export function FreeDay({
 }) {
   const origin = useBookingOrigin();
   return (
-    <div className={wide ? 'free mt-0' : 'free'}>
-      <div className="free__icon">
+    <div className={wide ? freeClass.wide : freeClass.phone}>
+      <div className="flex size-24 items-center justify-center rounded-48 bg-sun-soft">
         <ToothMark size={56} star="#C98A00" />
       </div>
-      <h2 className="free__title">Dia livre</h2>
-      <p className="free__text">{text}</p>
-      <Link className="free__action" to="/agendar" state={{ ...origin, day }}>
+      <h2 className="m-0 font-title text-28 font-semibold">Dia livre</h2>
+      <p className={stateTextClass}>{text}</p>
+      <Link
+        className="mt-1.5 flex min-h-13 items-center justify-center gap-2 rounded-26 bg-lilac px-7 text-16 font-bold text-white no-underline"
+        to="/agendar"
+        state={{ ...origin, day }}
+      >
         <PlusMark size={18} />
         Agendar consulta
       </Link>

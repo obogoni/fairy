@@ -407,7 +407,7 @@ test('Cancelados loads with the tooth and fails without saying the day is empty'
   // Loading: the tooth.
   await page.goto(`/cancelados?dia=${MONDAY}`);
   await expect(loader(view)).toBeVisible();
-  await expect(loader(view).locator('.loader__tooth')).toHaveCount(1);
+  await expect(loader(view).getByTestId('loader-tooth')).toHaveCount(1);
   await expect(empty).toHaveCount(0);
   mode = 'pass';
   await Promise.all(held.map((route) => route.continue()));

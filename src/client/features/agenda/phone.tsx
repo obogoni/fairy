@@ -259,6 +259,22 @@ function Hoje({ ready }: { ready: Ready }) {
   );
 }
 
+/** A day's title in the week: in a card of its rows, or a free day's box; today's in the link colour. */
+const weekDayClass = {
+  section: 'mb-1 text-14 font-bold',
+  sectionToday: 'mb-1 text-14 font-bold text-link',
+  free: 'text-14 font-bold',
+  freeToday: 'text-14 font-bold text-link',
+} as const;
+
+/** A week row's time and name, greyed once it has ended. */
+const weekRowClass = {
+  time: 'w-11 shrink-0 font-bold',
+  timeEnded: 'w-11 shrink-0 font-bold text-muted',
+  name: 'font-semibold wrap-anywhere',
+  nameEnded: 'font-regular wrap-anywhere text-muted',
+} as const;
+
 function Semana({ ready, de }: { ready: Ready; de: string | null }) {
   const { now, workplaces, base } = ready;
   const monday = weekOf(de, now.day);
@@ -271,41 +287,74 @@ function Semana({ ready, de }: { ready: Ready; de: string | null }) {
   } else {
     content = (
       <>
-        <div className="week">
+        <div className="flex flex-col gap-3">
           {weekDays(rows.data, monday, now).map((day) => {
             const heading = day.isToday ? `${day.label} · hoje` : day.label;
             const id = `dia-${day.day}`;
+            const free = day.rows.length === 0;
+            let headClass: string = weekDayClass.section;
+            if (free) {
+              headClass = day.isToday ? weekDayClass.freeToday : weekDayClass.free;
+            } else if (day.isToday) {
+              headClass = weekDayClass.sectionToday;
+            }
             const head = (
-              <p id={id} className={day.isToday ? 'week__day week__day--today' : 'week__day'}>
+              <p id={id} className={headClass}>
                 {heading}
               </p>
             );
-            if (day.rows.length === 0) {
+            if (free) {
               return (
-                <section key={day.day} className="week__free" aria-labelledby={id}>
+                <section
+                  key={day.day}
+                  className="flex items-center justify-between rounded-20 border-1.5 border-dashed border-border px-4 py-3"
+                  aria-labelledby={id}
+                >
                   {head}
-                  <p className="week__free-text">Livre</p>
+                  <p className="text-14 text-muted">Livre</p>
                 </section>
               );
             }
             return (
-              <section key={day.day} className="week__section" aria-labelledby={id}>
+              <section
+                key={day.day}
+                className="flex flex-col gap-1 rounded-20 bg-white px-4 py-3"
+                aria-labelledby={id}
+              >
                 {head}
                 {day.rows.map(({ appointment, status }) => (
                   <Link
                     key={appointment.id}
-                    className={status === 'ended' ? 'week__row week__row--ended' : 'week__row'}
+                    className="flex min-h-11 items-center gap-3 text-15 text-indigo no-underline"
                     to={appointmentPath(appointment)}
+                    data-testid="week-row"
                   >
-                    <span className="week__time">{appointment.localStart}</span>
+                    <span
+                      className={status === 'ended' ? weekRowClass.timeEnded : weekRowClass.time}
+                      data-testid="week-time"
+                    >
+                      {appointment.localStart}
+                    </span>
                     <PlaceDot workplace={workplaces.get(appointment.workplaceId)} />
-                    <span className="week__who">
-                      <span className="week__name">{appointment.patientName}</span>
-                      <span className="week__place">
+                    <span className="flex min-w-0 grow flex-col">
+                      <span
+                        className={status === 'ended' ? weekRowClass.nameEnded : weekRowClass.name}
+                        data-testid="week-name"
+                      >
+                        {appointment.patientName}
+                      </span>
+                      <span className="text-13 text-muted" data-testid="week-place">
                         {workplaces.get(appointment.workplaceId)?.name}
                       </span>
                     </span>
-                    {status === 'in-progress' ? <span className="week__now">agora</span> : null}
+                    {status === 'in-progress' ? (
+                      <span
+                        className="shrink-0 rounded-pill bg-sun-soft px-2 py-0.5 text-12 font-bold text-amber"
+                        data-testid="week-now"
+                      >
+                        agora
+                      </span>
+                    ) : null}
                     <FaltouTag appointment={appointment} />
                   </Link>
                 ))}

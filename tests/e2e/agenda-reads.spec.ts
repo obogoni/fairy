@@ -26,7 +26,7 @@ test('while it loads the agenda shows the tooth loader and never a free day', as
   const loading = async () => {
     await expect(loader(page)).toBeVisible();
     await expect(loader(page)).toHaveText('Carregando sua agenda...');
-    await expect(loader(page).locator('.loader__tooth')).toBeVisible();
+    await expect(loader(page).getByTestId('loader-tooth')).toBeVisible();
     await expect(page.getByText('Dia livre')).toHaveCount(0);
     await expect(free(page)).toHaveCount(0);
     await expect(page.getByText('Carlos Lima')).toHaveCount(0);
@@ -60,16 +60,17 @@ test('the loader loops in 1.6 seconds and stands still under reduced motion', as
   await hold(page, APPOINTMENTS);
   await page.goto('/');
   await expect(loader(page)).toBeVisible();
-  const parts = ['.loader__tooth', '.loader__shadow', '.loader__star', '.loader__shine'];
-  const animation = (selector: string) =>
+  const parts = ['loader-tooth', 'loader-shadow', 'loader-star', 'loader-shine'];
+  const animation = (testId: string, index = 0) =>
     loader(page)
-      .locator(selector)
-      .first()
+      .getByTestId(testId)
+      .nth(index)
       .evaluate((element) => {
         const style = getComputedStyle(element);
         return {
           name: style.animationName,
           duration: style.animationDuration,
+          delay: style.animationDelay,
           count: style.animationIterationCount,
         };
       });
@@ -83,16 +84,25 @@ test('the loader loops in 1.6 seconds and stands still under reduced motion', as
   }
   expect(names).toEqual(['loader-bob', 'loader-shadow', 'loader-twinkle', 'loader-shine']);
   // Both stars twinkle.
-  await expect(loader(page).locator('.loader__star')).toHaveCount(2);
+  await expect(loader(page).getByTestId('loader-star')).toHaveCount(2);
   expect(
     await loader(page)
-      .locator('.loader__star')
+      .getByTestId('loader-star')
       .nth(1)
       .evaluate((element) => getComputedStyle(element).animationDuration),
   ).toBe('1.6s');
+  // FRY-85: the three dots blink over 1.2 s, each 0.2 s after the one before.
+  for (const [index, delay] of ['0s', '0.2s', '0.4s'].entries()) {
+    expect(await animation('loader-dot', index)).toEqual({
+      name: 'loader-dots',
+      duration: '1.2s',
+      delay,
+      count: 'infinite',
+    });
+  }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const part of [...parts, '.loader__dot']) {
+  for (const part of [...parts, 'loader-dot']) {
     expect((await animation(part)).name).toBe('none');
   }
   expect(

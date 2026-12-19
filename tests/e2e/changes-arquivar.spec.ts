@@ -254,7 +254,7 @@ test('archiving the last place leads to Primeiro uso', async ({ page }) => {
   // Once a place is added, the agenda still names the archived one.
   await nameFirstWorkplace(page, 'Odonto Centro');
   await open(page, `/semana?de=${day}`);
-  await expect(page.locator('.week__row').filter({ hasText: 'Fernanda Dias' })).toContainText(
+  await expect(page.getByTestId('week-row').filter({ hasText: 'Fernanda Dias' })).toContainText(
     'Clínica Bela Vista',
   );
 });

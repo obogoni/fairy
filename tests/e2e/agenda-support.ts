@@ -127,7 +127,7 @@ export function dayNames(page: Page): Locator {
 export function inWeek(page: Page, name: string): Locator {
   return isDesktop()
     ? page.getByTestId('week-card').filter({ hasText: name })
-    : page.locator('.week__row').filter({ hasText: name });
+    : page.getByTestId('week-row').filter({ hasText: name });
 }
 
 /** Where an opened appointment is drawn: the screen on the phone, the side panel on the desktop. */

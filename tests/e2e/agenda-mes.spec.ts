@@ -276,7 +276,7 @@ test('a day opens its appointments in order, and a row opens the appointment and
 
   // Opened from Semana, the appointment keeps AD-042's way back.
   await open(page, '/semana?de=2026-12-14');
-  await page.locator('.week__row').filter({ hasText: 'Renata Costa' }).click();
+  await page.getByTestId('week-row').filter({ hasText: 'Renata Costa' }).click();
   await expect(page.getByRole('link', { name: 'Semana' }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sexta, 18' })).toHaveCount(0);
 });

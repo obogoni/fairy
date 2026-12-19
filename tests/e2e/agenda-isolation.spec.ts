@@ -46,7 +46,7 @@ test("another tenant's appointments never show in the agenda", async ({ page, br
   await expect(page.getByText('Odonto Centro')).toHaveCount(0);
 
   await open(page, '/semana');
-  await expect(page.locator('.week__row')).toHaveText([/Ana Souza/]);
+  await expect(page.getByTestId('week-row')).toHaveText([/Ana Souza/]);
   await expect(page.getByText('Bruno Outro')).toHaveCount(0);
 
   await page.goto(`/consulta/${theirId}?dia=${MONDAY}`);
