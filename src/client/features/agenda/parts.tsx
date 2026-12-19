@@ -44,8 +44,10 @@ import { useStatusChange } from './use-status-change.js';
 
 export type Workplaces = Map<string, Workplace>;
 
-/** The title of Hoje, Semana, Mês and Cancelados, and the line over it (captures 04, 05 and 15). */
-export const agendaTitleClass = 'm-0 font-title text-32 leading-110 font-semibold';
+/**
+ * The line over the title of Hoje, Semana, Mês and Cancelados (captures 04, 05 and 15); the title
+ * itself is `titleClass.settings`, the size Ajustes's title has too.
+ */
 export const titleLineClass = 'text-15 text-muted';
 
 /** An appointment's row in a day's list: Hoje's "Depois" and "Mais cedo", and the month's day. */
@@ -273,7 +275,8 @@ const actionClass = {
     'flex min-h-11 grow items-center justify-center gap-2 rounded-22 bg-white text-15 font-bold text-indigo no-underline',
   'desk-card':
     'flex min-h-11 grow items-center justify-center gap-2 rounded-22 bg-white text-16 font-bold text-indigo no-underline',
-  // No hover colour of its own: the page's `a:hover` índigo, as before.
+  // `text-link` now beats the page's `a:hover`, which turned it índigo under the pointer: the
+  // hover is written here to keep it.
   row: 'flex size-11 shrink-0 items-center justify-center rounded-22 bg-lavender text-link hover:text-indigo',
   consulta:
     'flex min-h-13 items-center justify-center gap-2 rounded-26 bg-lilac text-16 font-bold text-white no-underline',
@@ -709,7 +712,7 @@ const changeClass = {
   danger:
     'flex min-h-14 cursor-pointer items-center gap-3.5 border-x-0 border-t-0 border-b border-mist bg-transparent p-0 text-left font-body text-16 font-bold text-danger no-underline last:border-b-0 disabled:cursor-default disabled:opacity-60',
   // Under the pointer "Faltou" drops to 56 px, as agenda.css's `.changes__item:hover` made it: a
-  // bug kept as it was (FRY-85), to be fixed on its own.
+  // bug kept as it was (FRY-85), fixed in FRY-91.
   faltou:
     'flex min-h-16 cursor-pointer items-center gap-3.5 border-x-0 border-t-0 border-b border-mist bg-transparent p-0 text-left font-body text-16 font-bold text-indigo no-underline last:border-b-0 hover:min-h-14 disabled:cursor-default disabled:text-muted',
 } as const;

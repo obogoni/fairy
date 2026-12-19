@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { SettingsMark, ToothMark } from '../../common/brand.js';
-import { agendaTitleClass, titleLineClass, ViewSwitch, type View } from './parts.js';
+import { titleClass } from '../../common/ui.js';
+import { titleLineClass, ViewSwitch, type View } from './parts.js';
 
 function PhoneBar() {
   return (
@@ -62,7 +63,7 @@ export function Shell({
                   {line}
                 </p>
               ))}
-            <h1 className={agendaTitleClass}>{title}</h1>
+            <h1 className={titleClass.settings}>{title}</h1>
           </div>
           {steps}
         </div>

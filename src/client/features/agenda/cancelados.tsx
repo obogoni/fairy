@@ -5,8 +5,8 @@ import { longDate } from '../../common/format.js';
 import { PlaceLine } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
 import { OverlapSheet, SheetOverlay, TapFailure, TapRefused } from '../../common/sheets.js';
-import { backClass, Steps } from '../../common/ui.js';
-import { AgendaWaiting, agendaTitleClass, titleLineClass } from './parts.js';
+import { backClass, Steps, titleClass } from '../../common/ui.js';
+import { AgendaWaiting, titleLineClass } from './parts.js';
 import { canceladosPath } from './rules.js';
 import { useCancelledRows, type Ready } from './use-agenda.js';
 import { useStatusChange } from './use-status-change.js';
@@ -97,7 +97,7 @@ export function Cancelados({ ready, day }: { ready: Ready; day: string }) {
           <p className={titleLineClass} data-testid="title-line">
             {longDate(day)}
           </p>
-          <h1 className={agendaTitleClass}>Cancelados</h1>
+          <h1 className={titleClass.settings}>Cancelados</h1>
         </div>
         <Steps
           previous={{ to: canceladosPath(addDays(day, -1)), label: 'Cancelados do dia anterior' }}
