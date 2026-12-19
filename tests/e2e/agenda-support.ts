@@ -93,7 +93,7 @@ export function today(page: Page): Locator {
 
 /** The week's label: over the title on the phone, in the header on the desktop. */
 export function weekLabel(page: Page): Locator {
-  return isDesktop() ? deskLabel(page) : page.locator('.agenda__line');
+  return isDesktop() ? deskLabel(page) : page.getByTestId('title-line');
 }
 
 /**
@@ -135,7 +135,7 @@ export function consulta(page: Page): Locator {
   return isDesktop() ? page.getByRole('dialog', { name: 'Consulta' }) : page.locator('main');
 }
 
-export const card = (page: Page) => today(page).locator('.now-card');
+export const card = (page: Page) => today(page).getByTestId('today-card');
 /**
  * The loader and the failure, in `scope`. On the desktop the week behind a side panel reads its
  * own appointments and can show its own, so a test about the panel passes the panel.

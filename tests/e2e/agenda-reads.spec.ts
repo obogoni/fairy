@@ -75,7 +75,7 @@ test('the loader loops in 1.6 seconds and stands still under reduced motion', as
       });
 
   // The view's own loader, once the settings and workplaces are read.
-  await expect(page.locator('.agenda__line')).toBeVisible();
+  await expect(page.getByTestId('title-line')).toBeVisible();
   const names: string[] = [];
   for (const part of parts) {
     await expect.poll(() => animation(part)).toMatchObject({ duration: '1.6s', count: 'infinite' });
@@ -123,7 +123,7 @@ test('a failed read shows the failure and nothing of the agenda', async ({ page 
     for (const name of ['Ana Souza', 'Carlos Lima', 'Juliana Rocha', 'Marcos Pereira']) {
       await expect(page.getByText(name)).toHaveCount(0);
     }
-    await expect(page.locator('.now-card')).toHaveCount(0);
+    await expect(page.getByTestId('today-card')).toHaveCount(0);
     await expect(page.getByText('Dia livre')).toHaveCount(0);
     await expect(free(page)).toHaveCount(0);
     await expect(loader(page)).toHaveCount(0);
@@ -136,7 +136,7 @@ test('a failed read shows the failure and nothing of the agenda', async ({ page 
   if (isDesktop()) {
     await expect(weekLabel(page)).toHaveText('30 nov – 5 dez');
   } else {
-    await expect(page.locator('.agenda__line')).toHaveText('Segunda, 30 de novembro');
+    await expect(page.getByTestId('title-line')).toHaveText('Segunda, 30 de novembro');
     await page.goto('/semana');
     await failed();
   }
@@ -207,7 +207,7 @@ test('on the desktop a failed week read fails the whole page', async ({ page }) 
   await expect(page.getByRole('region', { name: /^(Seg|Ter|Qua|Qui|Sex|Sáb|Dom) \d/ })).toHaveCount(
     0,
   );
-  await expect(page.locator('.now-card')).toHaveCount(0);
+  await expect(page.getByTestId('today-card')).toHaveCount(0);
   await expect(page.getByText('Carlos Lima')).toHaveCount(0);
   await expect(page.getByText('Dia livre')).toHaveCount(0);
   await expect(free(page)).toHaveCount(0);
@@ -285,7 +285,7 @@ test('coming back to the page reads again and a failed refresh replaces the agen
   await hideAndShow(page);
   await expect(failure(page)).toBeVisible();
   await expect(page.getByText('Carlos Lima')).toHaveCount(0);
-  await expect(page.locator('.now-card')).toHaveCount(0);
+  await expect(page.getByTestId('today-card')).toHaveCount(0);
   await expect(page.getByText('Juliana Rocha')).toHaveCount(0);
   await expect(page.getByText('Dia livre')).toHaveCount(0);
 });
@@ -304,7 +304,7 @@ test('with the browser offline a refresh fails and a view opened then fails too'
   await hideAndShow(page);
   await expect(failure(page)).toBeVisible();
   await expect(page.getByText('Carlos Lima')).toHaveCount(0);
-  await expect(page.locator('.now-card')).toHaveCount(0);
+  await expect(page.getByTestId('today-card')).toHaveCount(0);
   await expect(page.getByText('Dia livre')).toHaveCount(0);
   await expect(loader(page)).toHaveCount(0);
 

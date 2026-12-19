@@ -114,23 +114,23 @@ test('a missed appointment is tagged and never the card', async ({ page }) => {
 
   await expect(card(page)).toHaveCount(1);
   await expect(card(page)).toContainText('Juliana Rocha');
-  await expect(card(page).locator('.now-card__badge')).toHaveText('Próxima');
+  await expect(card(page).getByTestId('card-badge')).toHaveText('Próxima');
   await expect(today(page).getByText('Carlos Lima')).toHaveCount(0);
   if (!isDesktop()) {
     // Hoje's ended rows, behind "Mais cedo".
     await page.getByRole('button', { name: /^Mais cedo/ }).click();
     const earlier = page.getByRole('list', { name: 'Mais cedo' });
     await expect(
-      earlier.locator('.row').filter({ hasText: 'Carlos Lima' }).locator('.faltou-tag'),
+      earlier.getByRole('listitem').filter({ hasText: 'Carlos Lima' }).getByTestId('faltou-tag'),
     ).toHaveText('Faltou');
     await expect(
-      earlier.locator('.row').filter({ hasText: 'Ana Souza' }).locator('.faltou-tag'),
+      earlier.getByRole('listitem').filter({ hasText: 'Ana Souza' }).getByTestId('faltou-tag'),
     ).toHaveCount(0);
   }
   await open(page, `/semana?de=${MONDAY}`);
-  await expect(inWeek(page, 'Carlos Lima').locator('.faltou-tag')).toHaveText('Faltou');
-  await expect(inWeek(page, 'Ana Souza').locator('.faltou-tag')).toHaveCount(0);
-  await expect(inWeek(page, 'Juliana Rocha').locator('.faltou-tag')).toHaveCount(0);
+  await expect(inWeek(page, 'Carlos Lima').getByTestId('faltou-tag')).toHaveText('Faltou');
+  await expect(inWeek(page, 'Ana Souza').getByTestId('faltou-tag')).toHaveCount(0);
+  await expect(inWeek(page, 'Juliana Rocha').getByTestId('faltou-tag')).toHaveCount(0);
 
   // With every later one missed too, the day is over.
   for (const name of ['Juliana Rocha', 'Marcos Pereira', 'Beatriz Alves']) {
@@ -141,6 +141,6 @@ test('a missed appointment is tagged and never the card', async ({ page }) => {
   await expect(today(page).getByText('Sem mais consultas hoje.')).toBeVisible();
   await open(page, `/semana?de=${MONDAY}`);
   for (const name of ['Carlos Lima', 'Juliana Rocha', 'Marcos Pereira', 'Beatriz Alves']) {
-    await expect(inWeek(page, name).locator('.faltou-tag')).toHaveText('Faltou');
+    await expect(inWeek(page, name).getByTestId('faltou-tag')).toHaveText('Faltou');
   }
 });

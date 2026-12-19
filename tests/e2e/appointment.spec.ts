@@ -249,8 +249,8 @@ test('Salvar books and shows the agenda where the booking is', async ({ page }) 
   await fill(page, 'Gustavo Reis', '16:00');
   await page.getByRole('button', { name: 'Salvar' }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator('.now-card')).toContainText('Gustavo Reis');
-  await expect(page.locator('.now-card')).toContainText('Próxima');
+  await expect(page.getByTestId('today-card')).toContainText('Gustavo Reis');
+  await expect(page.getByTestId('today-card')).toContainText('Próxima');
 
   // A date in another week: that week.
   await openForm(page);

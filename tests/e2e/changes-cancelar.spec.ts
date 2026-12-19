@@ -240,14 +240,16 @@ test('restoring over a taken time warns, from the message and from Cancelados', 
   await expect(overlapSheet(page)).toHaveCount(0);
   await expect(cancelledMessage(page)).toHaveCount(0);
   expect((await stored(marcos)).status).toBe('scheduled');
-  await expect(today(page).locator('.row').filter({ hasText: 'Marcos Pereira' })).toHaveCount(1);
+  await expect(today(page).getByRole('listitem').filter({ hasText: 'Marcos Pereira' })).toHaveCount(
+    1,
+  );
 });
 
 test("Hoje links to Cancelados with today's count", async ({ page }) => {
   phoneOnly();
   const { who, ids } = await monday(page);
   await open(page);
-  const link = page.locator('.agenda__cancelados');
+  const link = page.getByRole('link', { name: /^Cancelados/ });
   await expect(link).toHaveText('Cancelados');
   await expect(link).toHaveAttribute('href', `/cancelados?dia=${MONDAY}`);
   // Beside the title.
@@ -294,12 +296,12 @@ test("Cancelados lists the day's cancelled appointments in start order", async (
   await (
     isDesktop()
       ? deskHeader(page).getByRole('link', { name: 'Cancelados' })
-      : page.locator('.agenda__cancelados')
+      : page.getByRole('link', { name: /^Cancelados/ })
   ).click();
 
   await expect(page).toHaveURL(new RegExp(`/cancelados\\?dia=${MONDAY}$`));
   const view = cancelados(page);
-  await expect(view.locator('.agenda__line')).toHaveText('Segunda, 30 de novembro');
+  await expect(view.getByTestId('title-line')).toHaveText('Segunda, 30 de novembro');
   await expect(view.getByRole('heading', { name: 'Cancelados' })).toBeVisible();
   await expect(
     view.getByText(
@@ -355,13 +357,13 @@ test('the arrows on Cancelados step one day at a time', async ({ page }) => {
 
   await next.click();
   await expect(page).toHaveURL(/\/cancelados\?dia=2026-12-01$/);
-  await expect(view.locator('.agenda__line')).toHaveText('Terça, 1 de dezembro');
+  await expect(view.getByTestId('title-line')).toHaveText('Terça, 1 de dezembro');
   await expectCancelled(page, [['Paulo Mendes']]);
 
   // A day with none.
   await next.click();
   await expect(page).toHaveURL(/\/cancelados\?dia=2026-12-02$/);
-  await expect(view.locator('.agenda__line')).toHaveText('Quarta, 2 de dezembro');
+  await expect(view.getByTestId('title-line')).toHaveText('Quarta, 2 de dezembro');
   await expect(view.getByText('Nenhuma consulta cancelada neste dia.')).toBeVisible();
   await expect(view.getByRole('list', { name: 'Cancelados' })).toHaveCount(0);
   await expect(view.getByRole('heading', { name: 'Cancelados' })).toBeVisible();

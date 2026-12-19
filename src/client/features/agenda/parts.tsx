@@ -44,6 +44,22 @@ import { useStatusChange } from './use-status-change.js';
 
 export type Workplaces = Map<string, Workplace>;
 
+/** The title of Hoje, Semana, Mês and Cancelados, and the line over it (captures 04, 05 and 15). */
+export const agendaTitleClass = 'm-0 font-title text-32 leading-110 font-semibold';
+export const titleLineClass = 'text-15 text-muted';
+
+/** An appointment's row in a day's list: Hoje's "Depois" and "Mais cedo", and the month's day. */
+export const rowClass = {
+  time: 'w-12 shrink-0 text-16 font-bold',
+  timeEnded: 'w-12 shrink-0 text-16 font-bold text-muted',
+  who: 'min-w-0 grow',
+  name: 'text-16 font-bold text-indigo no-underline wrap-anywhere',
+  nameEnded: 'text-16 font-bold text-muted no-underline wrap-anywhere',
+} as const;
+
+/** The list those rows sit in. */
+export const rowsClass = 'm-0 flex list-none flex-col gap-2 p-0';
+
 /** The booking form remembers where it was opened from, so "Fechar" returns there. */
 export function useBookingOrigin(): { from: string } {
   const location = useLocation();
@@ -146,7 +162,14 @@ function Failure({ onRetry }: { onRetry: () => void }) {
  * failing fails the whole page) or Cancelados.
  */
 const waitingClass = {
-  phone: { loading: 'agenda__loading', failure: null, column: null },
+  // Below the tabs, centred in the screen: the room kept for "+ Agendar" is given back.
+  phone: {
+    loading: 'flex grow items-center justify-center pb-30 -mb-26',
+    failure: null,
+    column: null,
+  },
+  // The appointment's screen, which keeps no room for "+ Agendar".
+  consulta: { loading: 'flex grow items-center justify-center pb-30', failure: null, column: null },
   desk: {
     loading: 'flex justify-center pt-50',
     failure: 'flex flex-col items-center gap-4 pt-12',
@@ -189,14 +212,17 @@ export function AgendaWaiting({ reads, at }: { reads: Read[]; at: keyof typeof w
 
 /** Whole class names, so lint and search find each one (AD-046). */
 const actionClass = {
-  'now-card': 'now-card__action',
-  'desk-card': 'now-card__action text-16',
-  row: 'row__contact',
+  'now-card':
+    'flex min-h-11 grow items-center justify-center gap-2 rounded-22 bg-white text-15 font-bold text-indigo no-underline',
+  'desk-card':
+    'flex min-h-11 grow items-center justify-center gap-2 rounded-22 bg-white text-16 font-bold text-indigo no-underline',
+  // No hover colour of its own: the page's `a:hover` índigo, as before.
+  row: 'flex size-11 shrink-0 items-center justify-center rounded-22 bg-lavender text-link hover:text-indigo',
   consulta: 'consulta__action',
 } as const;
 const actionsClass = {
-  'now-card': 'now-card__actions',
-  'desk-card': 'now-card__actions',
+  'now-card': 'flex gap-2.5 pt-1.5',
+  'desk-card': 'flex gap-2.5 pt-1.5',
   consulta: 'consulta__actions',
 } as const;
 
@@ -285,9 +311,12 @@ export function NextLine({ next, today }: { next: Appointment | undefined; today
 /** "Próxima: **seg 28, 08:30** · Ana Souza", in the words a view chose. */
 export function NextLineOf({ line }: { line: { when: string; name: string } }) {
   return (
-    <div className="next">
-      <CalendarMark />
-      <p className="next__text">
+    <div
+      className="flex items-center gap-3 rounded-20 border-1.5 border-border px-4 py-3.5"
+      data-testid="next-line"
+    >
+      <CalendarMark className="shrink-0" />
+      <p className="grow text-15">
         Próxima: <strong>{line.when}</strong> · {line.name}
       </p>
     </div>
@@ -299,13 +328,24 @@ export function UpdatedAt({ at, timeZone }: { at: number; timeZone: string }) {
   if (at === 0) {
     return null;
   }
-  return <p className="updated">Agenda atualizada às {clockTime(nowIn(timeZone, new Date(at)))}</p>;
+  return (
+    <p className="text-center text-13 text-muted">
+      Agenda atualizada às {clockTime(nowIn(timeZone, new Date(at)))}
+    </p>
+  );
 }
 
 /**
  * The purple card: the appointment in progress, or the next one (AD-014). `wide` in the desktop's
  * today panel: more padding, larger actions (capture 20).
  */
+const cardClass = {
+  phone: 'flex flex-col gap-1.5 rounded-28 bg-lilac px-5 py-4.5 text-white',
+  wide: 'flex flex-col gap-1.5 rounded-28 bg-lilac p-5 text-white',
+} as const;
+
+const cardPlaceClass = 'text-15 text-mist';
+
 export function TodayCard({
   card,
   workplaces,
@@ -318,19 +358,27 @@ export function TodayCard({
   const { appointment, badge } = card;
   const phone = appointment.patientPhone;
   return (
-    <article className={wide ? 'now-card p-5' : 'now-card'}>
-      <div className="now-card__head">
-        <span className="now-card__badge">{badge}</span>
-        <span className="now-card__range">
+    <article className={wide ? cardClass.wide : cardClass.phone} data-testid="today-card">
+      <div className="flex items-center gap-2">
+        <span
+          className="rounded-pill bg-sun px-2.5 py-0.75 text-12 font-bold text-indigo"
+          data-testid="card-badge"
+        >
+          {badge}
+        </span>
+        <span className="text-15 font-semibold" data-testid="card-range">
           {timeRange(appointment.localStart, appointment.durationMinutes)}
         </span>
       </div>
-      <Link className="now-card__name" to={appointmentPath(appointment)}>
+      <Link
+        className="font-title text-24 font-semibold text-white no-underline wrap-anywhere"
+        to={appointmentPath(appointment)}
+      >
         {appointment.patientName}
       </Link>
-      <p className="now-card__place">{workplaces.get(appointment.workplaceId)?.name}</p>
+      <p className={cardPlaceClass}>{workplaces.get(appointment.workplaceId)?.name}</p>
       {phone === null ? (
-        <p className="now-card__place">sem telefone</p>
+        <p className={cardPlaceClass}>sem telefone</p>
       ) : (
         <ContactLinks
           name={appointment.patientName}
@@ -341,6 +389,12 @@ export function TodayCard({
     </article>
   );
 }
+
+const faltouClass = {
+  row: 'shrink-0 self-center rounded-pill bg-danger-soft px-2 py-0.5 text-12 font-bold text-danger-deep',
+  inCard:
+    'mt-1 shrink-0 self-start rounded-pill bg-danger-soft px-2 py-0.5 text-12 font-bold text-danger-deep',
+} as const;
 
 /** A missed appointment's tag on its row (AD-023). */
 export function FaltouTag({
@@ -354,12 +408,16 @@ export function FaltouTag({
   if (appointment.status !== 'missed') {
     return null;
   }
-  return <span className={inCard ? 'faltou-tag mt-1 self-start' : 'faltou-tag'}>Faltou</span>;
+  return (
+    <span className={inCard ? faltouClass.inCard : faltouClass.row} data-testid="faltou-tag">
+      Faltou
+    </span>
+  );
 }
 
 /** "Sem mais consultas hoje." with what comes next (AD-017). */
 export function DayOver() {
-  return <p className="day-over">Sem mais consultas hoje.</p>;
+  return <p className="text-16 text-muted">Sem mais consultas hoje.</p>;
 }
 
 /** One appointment: who, where, when, the ways to reach the patient, and its changes (capture 08). */

@@ -5,7 +5,7 @@ import { parseDay } from '../../../shared/local-date.js';
 import { useAssistant } from '../../common/assistant.js';
 import { longDate } from '../../common/format.js';
 import { appointmentPath } from '../../common/paths.js';
-import { Place, PlaceDot } from '../../common/place.js';
+import { PlaceDot, PlaceLine } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
 import { eyebrowClass, Steps } from '../../common/ui.js';
 import { PhoneAssistantBar, PhoneAssistantSheet } from './assistant.js';
@@ -18,6 +18,8 @@ import {
   FaltouTag,
   FreeDay,
   NextLine,
+  rowClass,
+  rowsClass,
   TodayCard,
   UpdatedAt,
   type Workplaces,
@@ -50,7 +52,7 @@ export function PhoneWaiting({ target, base }: { target: Target; base: Base }) {
   if (target.view === 'consulta' || target.view === 'cancelados') {
     return (
       <main className="consulta">
-        <AgendaWaiting reads={base.reads} at="phone" />
+        <AgendaWaiting reads={base.reads} at="consulta" />
       </main>
     );
   }
@@ -123,7 +125,7 @@ function PhoneView({ target, ready }: { target: Target; ready: Ready }) {
 function CanceladosLink({ today }: { today: string }) {
   const cancelled = useCancelledRows(today);
   return (
-    <Link className="agenda__cancelados" to={canceladosPath(today)}>
+    <Link className="self-end text-14 font-semibold" to={canceladosPath(today)}>
       {cancelled.data === undefined ? 'Cancelados' : cancelledLabel(cancelled.data.length)}
     </Link>
   );
@@ -142,16 +144,19 @@ function Row({
   const workplace = workplaces.get(appointment.workplaceId);
   const phone = appointment.patientPhone;
   return (
-    <li className={ended === true ? 'row row--ended' : 'row'}>
-      <span className="row__time">{appointment.localStart}</span>
-      <span className="row__who">
-        <Link className="row__name" to={appointmentPath(appointment)}>
+    <li className="box-border flex min-h-17 items-center gap-3 rounded-20 bg-white py-3 pr-3 pl-4">
+      <span className={ended === true ? rowClass.timeEnded : rowClass.time} data-testid="row-time">
+        {appointment.localStart}
+      </span>
+      <span className={rowClass.who}>
+        <Link
+          className={ended === true ? rowClass.nameEnded : rowClass.name}
+          to={appointmentPath(appointment)}
+          data-testid="row-name"
+        >
           {appointment.patientName}
         </Link>
-        <span className="row__place">
-          <Place workplace={workplace} />
-          {phone === null ? ' · sem telefone' : null}
-        </span>
+        <PlaceLine workplace={workplace}>{phone === null ? ' · sem telefone' : null}</PlaceLine>
       </span>
       <FaltouTag appointment={appointment} />
       {phone === null ? null : (
@@ -171,17 +176,21 @@ function Earlier({ earlier, workplaces }: { earlier: Appointment[]; workplaces: 
     <>
       <button
         type="button"
-        className="earlier"
+        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-20 border-1.5 border-border bg-transparent px-4 py-0 text-left font-body text-muted"
         aria-expanded={open}
         onClick={() => {
           setOpen(!open);
         }}
       >
-        <span className="earlier__line">{earlierLine(earlier)}</span>
-        <span className="earlier__toggle">{open ? 'Ocultar' : 'Ver'}</span>
+        <span className="grow text-14" data-testid="earlier-line">
+          {earlierLine(earlier)}
+        </span>
+        <span className="text-14 font-bold text-link" data-testid="earlier-toggle">
+          {open ? 'Ocultar' : 'Ver'}
+        </span>
       </button>
       {open ? (
-        <ul className="rows" aria-label="Mais cedo">
+        <ul className={rowsClass} aria-label="Mais cedo">
           {earlier.map((appointment) => (
             <Row key={appointment.id} appointment={appointment} workplaces={workplaces} ended />
           ))}
@@ -223,7 +232,7 @@ function Hoje({ ready }: { ready: Ready }) {
           {view.later.length === 0 ? null : (
             <>
               <p className={eyebrowClass.line}>Depois</p>
-              <ul className="rows" aria-label="Depois">
+              <ul className={rowsClass} aria-label="Depois">
                 {view.later.map((appointment) => (
                   <Row key={appointment.id} appointment={appointment} workplaces={workplaces} />
                 ))}
@@ -348,7 +357,7 @@ function ConsultaOfDay({ ready, id, dia }: { ready: Ready; id: string; dia: stri
   return (
     <main className="consulta">
       {state !== 'ready' || rows.data === undefined ? (
-        <AgendaWaiting reads={reads} at="phone" />
+        <AgendaWaiting reads={reads} at="consulta" />
       ) : (
         <Consulta
           appointment={rows.data.find((a) => a.id === id && a.localDate === dia)}

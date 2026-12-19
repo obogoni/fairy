@@ -54,8 +54,8 @@ test('the desktop shows the header, today on the left and the week on the right'
     // Today, on the left.
     const left = today(page);
     await expect(card(page)).toHaveCount(1);
-    await expect(card(page).locator('.now-card__badge')).toHaveText('Agora');
-    await expect(card(page).locator('.now-card__range')).toHaveText('10:00 – 11:00');
+    await expect(card(page).getByTestId('card-badge')).toHaveText('Agora');
+    await expect(card(page).getByTestId('card-range')).toHaveText('10:00 – 11:00');
     await expect(card(page)).toContainText('Carlos Lima');
     await expect(card(page)).toContainText('Clínica Bela Vista');
     await expect(card(page).getByRole('link', { name: 'Ligar' })).toHaveAttribute(
@@ -225,7 +225,7 @@ test('once every appointment has ended the left panel says so', async ({ page })
   await expect(left.getByText('Dia livre')).toHaveCount(0);
   await expect(left.getByText('Depois, hoje')).toHaveCount(0);
   await expect(left.getByText('Sem mais consultas hoje.')).toBeVisible();
-  await expect(left.locator('.next')).toHaveText('Próxima: amanhã, 09:00 · Paulo Mendes');
+  await expect(left.getByTestId('next-line')).toHaveText('Próxima: amanhã, 09:00 · Paulo Mendes');
   await expect(left.getByText('Agenda atualizada às 18:00')).toBeVisible();
   await expect(page.getByText('Mais cedo')).toHaveCount(0);
   // The ended ones stay in the week, greyed.
@@ -414,7 +414,7 @@ test('767 px is the phone layout and 768 px the desktop one', async ({ page }) =
   await page.setViewportSize({ width: 767, height: 900 });
   await open(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoje');
-  await expect(page.locator('.agenda__bar')).toBeVisible();
+  await expect(page.getByTestId('phone-bar')).toBeVisible();
   await expect(bar(page)).toBeVisible();
   await expect(deskHeader(page)).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Seg 30 · hoje' })).toHaveCount(0);
@@ -424,6 +424,6 @@ test('767 px is the phone layout and 768 px the desktop one', async ({ page }) =
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('30 nov – 5 dez');
   await expect(page.getByRole('complementary', { name: 'Hoje' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Seg 30 · hoje' })).toBeVisible();
-  await expect(page.locator('.agenda__bar')).toHaveCount(0);
+  await expect(page.getByTestId('phone-bar')).toHaveCount(0);
   await expect(bar(page)).toHaveCount(0);
 });

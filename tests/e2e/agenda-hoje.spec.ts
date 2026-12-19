@@ -24,7 +24,7 @@ test("Hoje shows the date line of the tenant's zone, the title and the tabs", as
   await page.clock.setFixedTime(new Date('2026-12-03T01:30:00Z'));
   await dentist(page, ['Clínica Bela Vista']);
 
-  await expect(page.locator('.agenda__line')).toHaveText('Quarta, 2 de dezembro');
+  await expect(page.getByTestId('title-line')).toHaveText('Quarta, 2 de dezembro');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoje');
   const tabs = page.getByRole('navigation', { name: 'Visão' });
   await expect(tabs.getByRole('link', { name: 'Hoje' })).toHaveAttribute('aria-current', 'page');
@@ -37,7 +37,7 @@ test("Hoje shows the date line of the tenant's zone, the title and the tabs", as
   // 00:30 on Thursday in São Paulo.
   await page.clock.setFixedTime(new Date('2026-12-03T03:30:00Z'));
   await open(page);
-  await expect(page.locator('.agenda__line')).toHaveText('Quinta, 3 de dezembro');
+  await expect(page.getByTestId('title-line')).toHaveText('Quinta, 3 de dezembro');
 });
 
 test("yesterday's appointment still running is on Hoje until it ends", async ({ page }) => {
@@ -77,8 +77,8 @@ test('Hoje shows the card in progress, Depois and Mais cedo', async ({ page }) =
 
   // The appointment in progress.
   await expect(card(page)).toHaveCount(1);
-  await expect(card(page).locator('.now-card__badge')).toHaveText('Agora');
-  await expect(card(page).locator('.now-card__range')).toHaveText('10:00 – 11:00');
+  await expect(card(page).getByTestId('card-badge')).toHaveText('Agora');
+  await expect(card(page).getByTestId('card-range')).toHaveText('10:00 – 11:00');
   await expect(card(page).getByRole('link', { name: 'Carlos Lima' })).toBeVisible();
   await expect(card(page)).toContainText('Clínica Bela Vista');
   const call = card(page).getByRole('link', { name: 'Ligar' });
@@ -92,13 +92,13 @@ test('Hoje shows the card in progress, Depois and Mais cedo', async ({ page }) =
   await expect(page.getByText('Depois', { exact: true })).toBeVisible();
   const later = page.getByRole('list', { name: 'Depois' }).getByRole('listitem');
   await expect(later).toHaveCount(3);
-  await expect(later.locator('.row__time')).toHaveText(['11:30', '14:00', '15:30']);
-  await expect(later.locator('.row__name')).toHaveText([
+  await expect(later.getByTestId('row-time')).toHaveText(['11:30', '14:00', '15:30']);
+  await expect(later.getByTestId('row-name')).toHaveText([
     'Juliana Rocha',
     'Marcos Pereira',
     'Beatriz Alves',
   ]);
-  await expect(later.locator('.row__place')).toHaveText([
+  await expect(later.getByTestId('place-line')).toHaveText([
     'Odonto Centro',
     'Consultório Jardins',
     'Consultório Jardins · sem telefone',
@@ -121,14 +121,14 @@ test('Hoje shows the card in progress, Depois and Mais cedo', async ({ page }) =
 
   // Mais cedo: one ended appointment is named, several are counted.
   const earlier = page.getByRole('button', { name: /^Mais cedo/ });
-  await expect(earlier.locator('.earlier__line')).toHaveText('Mais cedo: 08:30 Ana Souza');
-  await expect(earlier.locator('.earlier__toggle')).toHaveText('Ver');
+  await expect(earlier.getByTestId('earlier-line')).toHaveText('Mais cedo: 08:30 Ana Souza');
+  await expect(earlier.getByTestId('earlier-toggle')).toHaveText('Ver');
   await expect(page.getByText('Ana Souza', { exact: true })).toHaveCount(0);
 
   await pinClock(page, MONDAY, '12:00');
   await open(page);
   await expect(card(page)).toContainText('Juliana Rocha');
-  await expect(earlier.locator('.earlier__line')).toHaveText('Mais cedo: 2 consultas');
+  await expect(earlier.getByTestId('earlier-line')).toHaveText('Mais cedo: 2 consultas');
 });
 
 test('with nothing in progress the next appointment is the card with Próxima', async ({ page }) => {
@@ -137,12 +137,12 @@ test('with nothing in progress the next appointment is the card with Próxima', 
   await open(page);
 
   await expect(card(page)).toHaveCount(1);
-  await expect(card(page).locator('.now-card__badge')).toHaveText('Próxima');
+  await expect(card(page).getByTestId('card-badge')).toHaveText('Próxima');
   await expect(card(page)).not.toContainText('Agora');
   await expect(card(page)).toContainText('10:00 – 11:00');
   await expect(card(page)).toContainText('Carlos Lima');
   const later = page.getByRole('list', { name: 'Depois' }).getByRole('listitem');
-  await expect(later.locator('.row__name')).toHaveText([
+  await expect(later.getByTestId('row-name')).toHaveText([
     'Juliana Rocha',
     'Marcos Pereira',
     'Beatriz Alves',
@@ -151,7 +151,7 @@ test('with nothing in progress the next appointment is the card with Próxima', 
   // The last upcoming one is the card, and nothing is left for "Depois".
   await pinClock(page, MONDAY, '15:00');
   await open(page);
-  await expect(card(page).locator('.now-card__badge')).toHaveText('Próxima');
+  await expect(card(page).getByTestId('card-badge')).toHaveText('Próxima');
   await expect(card(page)).toContainText('Beatriz Alves');
   await expect(page.getByText('Depois', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'Depois' })).toHaveCount(0);
@@ -162,7 +162,7 @@ test('a card without a phone reads sem telefone', async ({ page }) => {
   await monday(page, '15:40');
   await open(page);
 
-  await expect(card(page).locator('.now-card__badge')).toHaveText('Agora');
+  await expect(card(page).getByTestId('card-badge')).toHaveText('Agora');
   await expect(card(page)).toContainText('Beatriz Alves');
   await expect(card(page)).toContainText('sem telefone');
   await expect(card(page).getByRole('link')).toHaveText(['Beatriz Alves']);
@@ -181,18 +181,23 @@ test('Ver lists the ended appointments and Ocultar folds them', async ({ page })
   await fold.getByText('Ver').click();
 
   await expect(fold).toHaveAttribute('aria-expanded', 'true');
-  await expect(fold.locator('.earlier__toggle')).toHaveText('Ocultar');
+  await expect(fold.getByTestId('earlier-toggle')).toHaveText('Ocultar');
   const rows = list.getByRole('listitem');
-  await expect(rows.locator('.row__name')).toHaveText(['Ana Souza', 'Carlos Lima']);
-  await expect(rows.locator('.row__time')).toHaveText(['08:30', '10:00']);
-  await expect(rows.nth(0)).toHaveClass(/row--ended/);
-  await expect(rows.nth(1)).toHaveClass(/row--ended/);
+  await expect(rows.getByTestId('row-name')).toHaveText(['Ana Souza', 'Carlos Lima']);
+  await expect(rows.getByTestId('row-time')).toHaveText(['08:30', '10:00']);
+  // Both ended: their time and name greyed.
+  for (const row of [rows.nth(0), rows.nth(1)]) {
+    expect(await colour(row.getByTestId('row-time'))).toBe(MUTED);
+    expect(await colour(row.getByTestId('row-name'))).toBe(MUTED);
+  }
   // Greyed: the muted colour, not the one of a row of "Depois".
-  const upcoming = page.getByRole('list', { name: 'Depois' }).locator('.row__name').first();
-  expect(await colour(rows.nth(0).locator('.row__name'))).toBe(MUTED);
-  expect(await colour(rows.nth(1).locator('.row__time'))).toBe(MUTED);
+  const upcoming = page.getByRole('list', { name: 'Depois' }).getByTestId('row-name').first();
+  expect(await colour(rows.nth(0).getByTestId('row-name'))).toBe(MUTED);
+  expect(await colour(rows.nth(1).getByTestId('row-time'))).toBe(MUTED);
   expect(await colour(upcoming)).not.toBe(MUTED);
-  await expect(rows.nth(0).locator('.row__place')).toHaveText('Clínica Bela Vista · sem telefone');
+  await expect(rows.nth(0).getByTestId('place-line')).toHaveText(
+    'Clínica Bela Vista · sem telefone',
+  );
   await expect(rows.nth(0).getByTestId('workplace-dot')).toHaveCSS(
     'background-color',
     COLOURS[0] ?? '',
@@ -207,7 +212,7 @@ test('Ver lists the ended appointments and Ocultar folds them', async ({ page })
 
   await fold.getByText('Ocultar').click();
   await expect(list).toHaveCount(0);
-  await expect(fold.locator('.earlier__toggle')).toHaveText('Ver');
+  await expect(fold.getByTestId('earlier-toggle')).toHaveText('Ver');
 
   // Opened again, Hoje shows it folded.
   await fold.getByText('Ver').click();
@@ -241,8 +246,10 @@ test('a free day shows Dia livre, the next appointment and when the agenda was r
   await expect(today(page).getByRole('heading', { name: 'Dia livre' })).toBeVisible();
   await expect(today(page).getByText('Nenhuma consulta hoje, em nenhum local.')).toBeVisible();
   await expect(today(page).getByRole('link', { name: 'Agendar consulta' })).toBeVisible();
-  await expect(today(page).locator('.next')).toHaveText('Próxima: amanhã, 08:00 · Tiago Nunes');
-  await expect(today(page).locator('.next strong')).toHaveText('amanhã, 08:00');
+  await expect(today(page).getByTestId('next-line')).toHaveText(
+    'Próxima: amanhã, 08:00 · Tiago Nunes',
+  );
+  await expect(today(page).getByTestId('next-line').locator('strong')).toHaveText('amanhã, 08:00');
   await expect(today(page).getByText('Agenda atualizada às 07:42')).toBeVisible();
   await expect(card(page)).toHaveCount(0);
   if (!isDesktop()) {
@@ -266,7 +273,7 @@ test('a free day shows Dia livre, the next appointment and when the agenda was r
   await jumpTo(page, '2026-12-06', '09:05:00');
   await open(page);
   await expect(today(page).getByRole('heading', { name: 'Dia livre' })).toBeVisible();
-  await expect(today(page).locator('.next')).toHaveText(
+  await expect(today(page).getByTestId('next-line')).toHaveText(
     'Próxima: Qui, 10/12, 08:00 · Lúcia Freitas',
   );
   await expect(today(page).getByText('Agenda atualizada às 09:05')).toBeVisible();
@@ -279,7 +286,7 @@ test('Dia livre with nothing ahead shows no Próxima line', async ({ page }) => 
   await open(page);
 
   await expect(page.getByRole('heading', { name: 'Dia livre' })).toBeVisible();
-  await expect(page.locator('.next')).toHaveCount(0);
+  await expect(page.getByTestId('next-line')).toHaveCount(0);
   await expect(page.getByText('Próxima')).toHaveCount(0);
   await expect(page.getByText('Agenda atualizada às 07:42')).toBeVisible();
 
@@ -300,7 +307,9 @@ test('Dia livre with nothing ahead shows no Próxima line', async ({ page }) => 
     localStart: '09:00',
   });
   await open(page);
-  await expect(page.locator('.next')).toHaveText('Próxima: Seg, 11/01, 09:00 · Lúcia Freitas');
+  await expect(page.getByTestId('next-line')).toHaveText(
+    'Próxima: Seg, 11/01, 09:00 · Lúcia Freitas',
+  );
 });
 
 test('once every appointment has ended Hoje says so', async ({ page }) => {
@@ -316,10 +325,10 @@ test('once every appointment has ended Hoje says so', async ({ page }) => {
   await expect(card(page)).toHaveCount(0);
   await expect(page.getByText('Dia livre')).toHaveCount(0);
   await expect(page.getByText('Sem mais consultas hoje.')).toBeVisible();
-  await expect(page.locator('.next')).toHaveText('Próxima: amanhã, 09:00 · Paulo Mendes');
+  await expect(page.getByTestId('next-line')).toHaveText('Próxima: amanhã, 09:00 · Paulo Mendes');
   await expect(page.getByText('Agenda atualizada às 18:00')).toBeVisible();
   const fold = page.getByRole('button', { name: /^Mais cedo/ });
-  await expect(fold.locator('.earlier__line')).toHaveText('Mais cedo: 5 consultas');
+  await expect(fold.getByTestId('earlier-line')).toHaveText('Mais cedo: 5 consultas');
   await fold.click();
   await expect(page.getByRole('list', { name: 'Mais cedo' }).getByRole('listitem')).toHaveCount(5);
 });
@@ -383,10 +392,10 @@ test('the clock moves Próxima to Agora and folds an ended one without a request
   await runClock(page, '09:50:00');
   await monday(page, null);
   await open(page);
-  await expect(card(page).locator('.now-card__badge')).toHaveText('Próxima');
+  await expect(card(page).getByTestId('card-badge')).toHaveText('Próxima');
   await expect(card(page)).toContainText('Carlos Lima');
   const fold = page.getByRole('button', { name: /^Mais cedo/ });
-  await expect(fold.locator('.earlier__line')).toHaveText('Mais cedo: 08:30 Ana Souza');
+  await expect(fold.getByTestId('earlier-line')).toHaveText('Mais cedo: 08:30 Ana Souza');
   await page.waitForLoadState('networkidle');
   const sent = reads(page);
   let loads = 0;
@@ -394,19 +403,19 @@ test('the clock moves Próxima to Agora and folds an ended one without a request
 
   // 09:59:45, still before the start.
   await page.clock.pauseAt(new Date(`${MONDAY}T09:59:45-03:00`));
-  await expect(card(page).locator('.now-card__badge')).toHaveText('Próxima');
+  await expect(card(page).getByTestId('card-badge')).toHaveText('Próxima');
 
   // 30 seconds later the appointment has started, and "now" was read again within them.
   await page.clock.fastForward(30_000);
   await page.clock.resume();
-  await expect(card(page).locator('.now-card__badge')).toHaveText('Agora');
+  await expect(card(page).getByTestId('card-badge')).toHaveText('Agora');
   await expect(card(page)).toContainText('Carlos Lima');
 
   // Past 11:00: it has ended, and the next one takes the card.
   await page.clock.fastForward('01:00:00');
-  await expect(card(page).locator('.now-card__badge')).toHaveText('Próxima');
+  await expect(card(page).getByTestId('card-badge')).toHaveText('Próxima');
   await expect(card(page)).toContainText('Juliana Rocha');
-  await expect(fold.locator('.earlier__line')).toHaveText('Mais cedo: 2 consultas');
+  await expect(fold.getByTestId('earlier-line')).toHaveText('Mais cedo: 2 consultas');
   expect(sent()).toEqual([]);
   expect(loads).toBe(0);
 });
@@ -421,15 +430,15 @@ test('a new day reads the appointments again', async ({ page }) => {
     localStart: '09:00',
   });
   await open(page);
-  await expect(page.locator('.agenda__line')).toHaveText('Segunda, 30 de novembro');
+  await expect(page.getByTestId('title-line')).toHaveText('Segunda, 30 de novembro');
   await page.waitForLoadState('networkidle');
   const sent = reads(page);
 
   await page.clock.fastForward('10:30');
 
-  await expect(page.locator('.agenda__line')).toHaveText('Terça, 1 de dezembro');
+  await expect(page.getByTestId('title-line')).toHaveText('Terça, 1 de dezembro');
   await expect.poll(sent).toEqual(['from=2026-11-30&to=2027-01-10']);
-  await expect(card(page).locator('.now-card__badge')).toHaveText('Próxima');
+  await expect(card(page).getByTestId('card-badge')).toHaveText('Próxima');
   await expect(card(page)).toContainText('Paulo Mendes');
 });
 
@@ -441,10 +450,48 @@ test('dia on the start page is ignored and an unknown path shows Hoje', async ({
   for (const path of ['/?dia=2026-12-10', '/qualquer/coisa']) {
     await open(page, path);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoje');
-    await expect(page.locator('.agenda__line')).toHaveText('Segunda, 30 de novembro');
+    await expect(page.getByTestId('title-line')).toHaveText('Segunda, 30 de novembro');
     await expect(card(page)).toContainText('Carlos Lima');
     await expect(page.getByText(/Dia anterior|Próximo dia/)).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Dia anterior|Próximo dia/ })).toHaveCount(0);
     await expect(page.getByRole('list', { name: 'Consultas do dia' })).toHaveCount(0);
   }
+});
+
+// FRY-85: the card's and the rows' links keep their colour under the pointer, as agenda.css's
+// :hover rules did; the round contact buttons turn índigo, as the page's `a:hover` made them.
+test('the names and contact buttons of Hoje keep their hover colours (FRY-85 criterion 5)', async ({
+  page,
+}) => {
+  phoneOnly();
+  await monday(page);
+  await open(page);
+  const textColour = async (link: ReturnType<typeof page.getByRole>) => {
+    await link.hover();
+    return link.evaluate((element) => ({
+      colour: getComputedStyle(element).color,
+      line: getComputedStyle(element).textDecorationLine,
+    }));
+  };
+
+  expect(
+    await textColour(card(page).getByRole('link', { name: 'Carlos Lima', exact: true })),
+  ).toEqual({
+    colour: 'rgb(255, 255, 255)',
+    line: 'none',
+  });
+  const later = page.getByRole('list', { name: 'Depois' });
+  expect(await textColour(later.getByRole('link', { name: 'Juliana Rocha', exact: true }))).toEqual(
+    {
+      colour: 'rgb(42, 30, 92)',
+      line: 'none',
+    },
+  );
+  const call = later.getByRole('link', { name: 'Ligar para Juliana Rocha' });
+  await call.hover();
+  expect(await call.evaluate((element) => getComputedStyle(element).color)).toBe('rgb(42, 30, 92)');
+  await page.mouse.move(0, 0);
+  expect(await call.evaluate((element) => getComputedStyle(element).color)).toBe(
+    'rgb(75, 54, 184)',
+  );
 });
