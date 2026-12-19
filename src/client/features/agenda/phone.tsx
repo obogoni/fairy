@@ -5,7 +5,7 @@ import { parseDay } from '../../../shared/local-date.js';
 import { useAssistant } from '../../common/assistant.js';
 import { longDate } from '../../common/format.js';
 import { appointmentPath } from '../../common/paths.js';
-import { Place, PlaceDot } from '../../common/place.js';
+import { PlaceDot, PlaceLine } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
 import { eyebrowClass, Steps } from '../../common/ui.js';
 import { PhoneAssistantBar, PhoneAssistantSheet } from './assistant.js';
@@ -18,6 +18,8 @@ import {
   FaltouTag,
   FreeDay,
   NextLine,
+  rowClass,
+  rowsClass,
   TodayCard,
   UpdatedAt,
   type Workplaces,
@@ -45,12 +47,15 @@ import {
   type Target,
 } from './use-agenda.js';
 
+/** The appointment's screen, and Cancelados', on the phone (captures 08 and 15). */
+const consultaPageClass = 'box-border flex min-h-dvh flex-col gap-4 px-5 pt-4 pb-7';
+
 /** The phone before the settings and workplaces are read, or when they could not be. */
 export function PhoneWaiting({ target, base }: { target: Target; base: Base }) {
   if (target.view === 'consulta' || target.view === 'cancelados') {
     return (
-      <main className="consulta">
-        <AgendaWaiting reads={base.reads} at="phone" />
+      <main className={consultaPageClass}>
+        <AgendaWaiting reads={base.reads} at="consulta" />
       </main>
     );
   }
@@ -111,7 +116,7 @@ function PhoneView({ target, ready }: { target: Target; ready: Ready }) {
       return <Navigate to={canceladosPath(ready.now.day)} replace />;
     }
     return (
-      <main className="consulta">
+      <main className={consultaPageClass}>
         <Cancelados ready={ready} day={day} />
       </main>
     );
@@ -123,7 +128,7 @@ function PhoneView({ target, ready }: { target: Target; ready: Ready }) {
 function CanceladosLink({ today }: { today: string }) {
   const cancelled = useCancelledRows(today);
   return (
-    <Link className="agenda__cancelados" to={canceladosPath(today)}>
+    <Link className="self-end text-14 font-semibold" to={canceladosPath(today)}>
       {cancelled.data === undefined ? 'Cancelados' : cancelledLabel(cancelled.data.length)}
     </Link>
   );
@@ -142,16 +147,19 @@ function Row({
   const workplace = workplaces.get(appointment.workplaceId);
   const phone = appointment.patientPhone;
   return (
-    <li className={ended === true ? 'row row--ended' : 'row'}>
-      <span className="row__time">{appointment.localStart}</span>
-      <span className="row__who">
-        <Link className="row__name" to={appointmentPath(appointment)}>
+    <li className="box-border flex min-h-17 items-center gap-3 rounded-20 bg-white py-3 pr-3 pl-4">
+      <span className={ended === true ? rowClass.timeEnded : rowClass.time} data-testid="row-time">
+        {appointment.localStart}
+      </span>
+      <span className={rowClass.who}>
+        <Link
+          className={ended === true ? rowClass.nameEnded : rowClass.name}
+          to={appointmentPath(appointment)}
+          data-testid="row-name"
+        >
           {appointment.patientName}
         </Link>
-        <span className="row__place">
-          <Place workplace={workplace} />
-          {phone === null ? ' · sem telefone' : null}
-        </span>
+        <PlaceLine workplace={workplace}>{phone === null ? ' · sem telefone' : null}</PlaceLine>
       </span>
       <FaltouTag appointment={appointment} />
       {phone === null ? null : (
@@ -171,17 +179,21 @@ function Earlier({ earlier, workplaces }: { earlier: Appointment[]; workplaces: 
     <>
       <button
         type="button"
-        className="earlier"
+        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-20 border-1.5 border-border bg-transparent px-4 py-0 text-left font-body text-muted"
         aria-expanded={open}
         onClick={() => {
           setOpen(!open);
         }}
       >
-        <span className="earlier__line">{earlierLine(earlier)}</span>
-        <span className="earlier__toggle">{open ? 'Ocultar' : 'Ver'}</span>
+        <span className="grow text-14" data-testid="earlier-line">
+          {earlierLine(earlier)}
+        </span>
+        <span className="text-14 font-bold text-link" data-testid="earlier-toggle">
+          {open ? 'Ocultar' : 'Ver'}
+        </span>
       </button>
       {open ? (
-        <ul className="rows" aria-label="Mais cedo">
+        <ul className={rowsClass} aria-label="Mais cedo">
           {earlier.map((appointment) => (
             <Row key={appointment.id} appointment={appointment} workplaces={workplaces} ended />
           ))}
@@ -223,7 +235,7 @@ function Hoje({ ready }: { ready: Ready }) {
           {view.later.length === 0 ? null : (
             <>
               <p className={eyebrowClass.line}>Depois</p>
-              <ul className="rows" aria-label="Depois">
+              <ul className={rowsClass} aria-label="Depois">
                 {view.later.map((appointment) => (
                   <Row key={appointment.id} appointment={appointment} workplaces={workplaces} />
                 ))}
@@ -250,6 +262,22 @@ function Hoje({ ready }: { ready: Ready }) {
   );
 }
 
+/** A day's title in the week: in a card of its rows, or a free day's box; today's in the link colour. */
+const weekDayClass = {
+  section: 'mb-1 text-14 font-bold',
+  sectionToday: 'mb-1 text-14 font-bold text-link',
+  free: 'text-14 font-bold',
+  freeToday: 'text-14 font-bold text-link',
+} as const;
+
+/** A week row's time and name, greyed once it has ended. */
+const weekRowClass = {
+  time: 'w-11 shrink-0 font-bold',
+  timeEnded: 'w-11 shrink-0 font-bold text-muted',
+  name: 'font-semibold wrap-anywhere',
+  nameEnded: 'font-regular wrap-anywhere text-muted',
+} as const;
+
 function Semana({ ready, de }: { ready: Ready; de: string | null }) {
   const { now, workplaces, base } = ready;
   const monday = weekOf(de, now.day);
@@ -262,41 +290,74 @@ function Semana({ ready, de }: { ready: Ready; de: string | null }) {
   } else {
     content = (
       <>
-        <div className="week">
+        <div className="flex flex-col gap-3">
           {weekDays(rows.data, monday, now).map((day) => {
             const heading = day.isToday ? `${day.label} · hoje` : day.label;
             const id = `dia-${day.day}`;
+            const free = day.rows.length === 0;
+            let headClass: string = weekDayClass.section;
+            if (free) {
+              headClass = day.isToday ? weekDayClass.freeToday : weekDayClass.free;
+            } else if (day.isToday) {
+              headClass = weekDayClass.sectionToday;
+            }
             const head = (
-              <p id={id} className={day.isToday ? 'week__day week__day--today' : 'week__day'}>
+              <p id={id} className={headClass}>
                 {heading}
               </p>
             );
-            if (day.rows.length === 0) {
+            if (free) {
               return (
-                <section key={day.day} className="week__free" aria-labelledby={id}>
+                <section
+                  key={day.day}
+                  className="flex items-center justify-between rounded-20 border-1.5 border-dashed border-border px-4 py-3"
+                  aria-labelledby={id}
+                >
                   {head}
-                  <p className="week__free-text">Livre</p>
+                  <p className="text-14 text-muted">Livre</p>
                 </section>
               );
             }
             return (
-              <section key={day.day} className="week__section" aria-labelledby={id}>
+              <section
+                key={day.day}
+                className="flex flex-col gap-1 rounded-20 bg-white px-4 py-3"
+                aria-labelledby={id}
+              >
                 {head}
                 {day.rows.map(({ appointment, status }) => (
                   <Link
                     key={appointment.id}
-                    className={status === 'ended' ? 'week__row week__row--ended' : 'week__row'}
+                    className="flex min-h-11 items-center gap-3 text-15 text-indigo no-underline"
                     to={appointmentPath(appointment)}
+                    data-testid="week-row"
                   >
-                    <span className="week__time">{appointment.localStart}</span>
+                    <span
+                      className={status === 'ended' ? weekRowClass.timeEnded : weekRowClass.time}
+                      data-testid="week-time"
+                    >
+                      {appointment.localStart}
+                    </span>
                     <PlaceDot workplace={workplaces.get(appointment.workplaceId)} />
-                    <span className="week__who">
-                      <span className="week__name">{appointment.patientName}</span>
-                      <span className="week__place">
+                    <span className="flex min-w-0 grow flex-col">
+                      <span
+                        className={status === 'ended' ? weekRowClass.nameEnded : weekRowClass.name}
+                        data-testid="week-name"
+                      >
+                        {appointment.patientName}
+                      </span>
+                      <span className="text-13 text-muted" data-testid="week-place">
                         {workplaces.get(appointment.workplaceId)?.name}
                       </span>
                     </span>
-                    {status === 'in-progress' ? <span className="week__now">agora</span> : null}
+                    {status === 'in-progress' ? (
+                      <span
+                        className="shrink-0 rounded-pill bg-sun-soft px-2 py-0.5 text-12 font-bold text-amber"
+                        data-testid="week-now"
+                      >
+                        agora
+                      </span>
+                    ) : null}
                     <FaltouTag appointment={appointment} />
                   </Link>
                 ))}
@@ -333,7 +394,7 @@ function WeekSteps({ monday }: { monday: string }) {
 function ConsultaScreen({ ready, id, dia }: { ready: Ready; id: string; dia: string | undefined }) {
   if (dia === undefined) {
     return (
-      <main className="consulta">
+      <main className={consultaPageClass}>
         <Consulta appointment={undefined} workplaces={ready.workplaces} now={ready.now} />
       </main>
     );
@@ -346,9 +407,9 @@ function ConsultaOfDay({ ready, id, dia }: { ready: Ready; id: string; dia: stri
   const reads = [...ready.base.reads, rows];
   const state = stateOf(reads);
   return (
-    <main className="consulta">
+    <main className={consultaPageClass}>
       {state !== 'ready' || rows.data === undefined ? (
-        <AgendaWaiting reads={reads} at="phone" />
+        <AgendaWaiting reads={reads} at="consulta" />
       ) : (
         <Consulta
           appointment={rows.data.find((a) => a.id === id && a.localDate === dia)}

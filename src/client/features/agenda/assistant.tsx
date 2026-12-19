@@ -28,6 +28,7 @@ import {
 import { whenLine } from '../../common/format.js';
 import { PlaceDot } from '../../common/place.js';
 import { errorClass, hiddenClass } from '../../common/ui.js';
+import { panelClass } from './parts.js';
 
 type Workplaces = ReadonlyMap<string, Workplace>;
 
@@ -868,10 +869,10 @@ export function DesktopAssistantPanel({
     dialog.current?.focus();
   }, []);
   return (
-    <div className="panel" data-testid="assistant-dim">
+    <div className={panelClass.dim} data-testid="assistant-dim">
       <section
         ref={dialog}
-        className="panel__dialog gap-4.5 px-6 pt-5 pb-6 outline-none"
+        className={panelClass.assistant}
         role="dialog"
         aria-modal="true"
         aria-labelledby="assistente"

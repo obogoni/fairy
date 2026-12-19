@@ -5,5 +5,4 @@
  * a converted element can override a shared class such as `.row` (AD-048). A converted stylesheet
  * is deleted and its line removed.
  */
-@import './features/agenda/agenda.css' layer(legacy);
 @import './styles.css' layer(legacy);

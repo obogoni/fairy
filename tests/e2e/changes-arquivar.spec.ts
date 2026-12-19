@@ -184,8 +184,8 @@ test("an archived place's appointments keep its name and colour and can still ch
   expect(await weekColour(page, 'Juliana Rocha')).toBe(COLOURS[1]);
   await open(page, `/consulta/${id}?dia=${MONDAY}`);
   const screen = consulta(page);
-  await expect(screen.locator('.consulta__place')).toHaveText('Odonto Centro');
-  await expect(screen.locator('.consulta__place').getByTestId('workplace-dot')).toHaveCSS(
+  await expect(screen.getByTestId('consulta-place')).toHaveText('Odonto Centro');
+  await expect(screen.getByTestId('consulta-place').getByTestId('workplace-dot')).toHaveCSS(
     'background-color',
     COLOURS[1] ?? '',
   );
@@ -197,7 +197,7 @@ test("an archived place's appointments keep its name and colour and can still ch
   await page.getByLabel('Início').fill('07:00');
   await page.getByRole('button', { name: 'Salvar alterações' }).click();
   await expect(page).toHaveURL(new RegExp(`/consulta/${id}\\?dia=${MONDAY}$`));
-  await expect(consulta(page).locator('.consulta__place')).toHaveText('Odonto Centro');
+  await expect(consulta(page).getByTestId('consulta-place')).toHaveText('Odonto Centro');
   expect(await stored(id)).toMatchObject({
     patient_name: 'Juliana Rocha Lima',
     local_start: '07:00',
@@ -206,7 +206,7 @@ test("an archived place's appointments keep its name and colour and can still ch
 
   // Faltou and Desfazer falta.
   await consulta(page).getByRole('button', { name: 'Faltou', exact: true }).click();
-  await expect(consulta(page).locator('.consulta__badge')).toHaveText('Faltou');
+  await expect(consulta(page).getByTestId('faltou-badge')).toHaveText('Faltou');
   await consulta(page).getByRole('button', { name: 'Desfazer falta' }).click();
   await expect(consulta(page).getByRole('button', { name: 'Cancelar consulta' })).toBeVisible();
   expect((await stored(id)).status).toBe('scheduled');
@@ -254,7 +254,7 @@ test('archiving the last place leads to Primeiro uso', async ({ page }) => {
   // Once a place is added, the agenda still names the archived one.
   await nameFirstWorkplace(page, 'Odonto Centro');
   await open(page, `/semana?de=${day}`);
-  await expect(page.locator('.week__row').filter({ hasText: 'Fernanda Dias' })).toContainText(
+  await expect(page.getByTestId('week-row').filter({ hasText: 'Fernanda Dias' })).toContainText(
     'Clínica Bela Vista',
   );
 });
@@ -295,7 +295,7 @@ test('a name taken only by an archived place is added with the next colour', asy
 
   // The archived place's appointment keeps the old colour.
   await open(page, `/consulta/${id}?dia=${day}`);
-  await expect(consulta(page).locator('.consulta__place').getByTestId('workplace-dot')).toHaveCSS(
+  await expect(consulta(page).getByTestId('consulta-place').getByTestId('workplace-dot')).toHaveCSS(
     'background-color',
     COLOURS[1] ?? '',
   );

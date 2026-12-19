@@ -4,6 +4,7 @@ import { useAssistant } from '../../common/assistant.js';
 import { type DeskView, type PeriodNav, Topbar } from '../../common/topbar.js';
 import { pageClass } from '../../common/ui.js';
 import { DesktopAssistantBar, DesktopAssistantPanel } from './assistant.js';
+import { panelClass } from './parts.js';
 import { CancelledMessage } from './toast-view.js';
 import type { Ready } from './use-agenda.js';
 
@@ -78,7 +79,7 @@ export function Panel({
   }, [navigate, closeTo]);
   return (
     <div
-      className="panel"
+      className={panelClass.dim}
       data-testid="panel-dim"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -88,7 +89,7 @@ export function Panel({
     >
       <div
         ref={dialog}
-        className="panel__dialog"
+        className={panelClass.consulta}
         role="dialog"
         aria-modal="true"
         aria-label={label}

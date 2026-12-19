@@ -227,7 +227,10 @@ export function sisoTailwind(dir = root) {
             { pattern: `${VARIANTS}(?!${FRACTION})[^:]*/`, message: MODIFIER },
             { pattern: `${VARIANTS}-?leading-(?!(?:${leadings})$)`, message: LEADING },
             // The allow-list is checked without the variant, so `md:agenda__head` passed it.
-            { pattern: `^(?:[\\w-]+:)+(?:${legacy.join('|')})$`, message: LEGACY_VARIANT },
+            // With no legacy class left, there is nothing to restrict (FRY-85).
+            ...(legacy.length === 0
+              ? []
+              : [{ pattern: `^(?:[\\w-]+:)+(?:${legacy.join('|')})$`, message: LEGACY_VARIANT }]),
             // `lg:` alone would style from 1100 px up, a second phone/desktop split (AD-051).
             { pattern: '(?:^|:)lg:', message: LG_UP },
           ],

@@ -10,7 +10,7 @@ test('a scheduled appointment offers its four changes', async ({ page }) => {
   await open(page, `/consulta/${id}?dia=${MONDAY}`);
   const screen = consulta(page);
 
-  await expect(screen.locator('.changes__item')).toHaveText([
+  await expect(screen.getByTestId('change')).toHaveText([
     'Mover para outro horário',
     'Corrigir nome, telefone ou duração',
     'Cancelar consulta',
@@ -30,10 +30,10 @@ test('a scheduled appointment offers its four changes', async ({ page }) => {
 
   // Under the phone card.
   const phone = await screen.getByRole('link', { name: 'WhatsApp' }).boundingBox();
-  const first = await screen.locator('.changes__item').first().boundingBox();
+  const first = await screen.getByTestId('change').first().boundingBox();
   expect((first?.y ?? 0) >= (phone?.y ?? 0) + (phone?.height ?? 0)).toBe(true);
   // No "Faltou" badge on a scheduled appointment.
-  await expect(screen.locator('.consulta__badge')).toHaveCount(0);
+  await expect(screen.getByTestId('faltou-badge')).toHaveCount(0);
 });
 
 test('Faltou waits for the start of the appointment', async ({ page }) => {
@@ -71,7 +71,7 @@ test('Faltou marks a past appointment and Desfazer falta takes it back', async (
 
   await screen.getByRole('button', { name: 'Faltou', exact: true }).click();
 
-  await expect(screen.locator('.consulta__badge')).toHaveText('Faltou');
+  await expect(screen.getByTestId('faltou-badge')).toHaveText('Faltou');
   await expect(screen.getByRole('heading', { level: 1 })).toHaveText('Carlos Lima');
   await expect(screen.getByText('(11) 90000-0001')).toBeVisible();
   await expect(screen.getByRole('link', { name: 'Ligar' })).toBeVisible();
@@ -94,14 +94,14 @@ test('Faltou marks a past appointment and Desfazer falta takes it back', async (
   await seed(page, who, { patientName: 'Paulo Mendes', localDate: MONDAY, localStart: '10:00' });
   await screen.getByRole('button', { name: 'Desfazer falta' }).click();
 
-  await expect(screen.locator('.changes__item')).toHaveText([
+  await expect(screen.getByTestId('change')).toHaveText([
     'Mover para outro horário',
     'Corrigir nome, telefone ou duração',
     'Cancelar consulta',
     'Faltou',
   ]);
   await expect(overlapSheet(page)).toHaveCount(0);
-  await expect(screen.locator('.consulta__badge')).toHaveCount(0);
+  await expect(screen.getByTestId('faltou-badge')).toHaveCount(0);
   await expect(screen.getByRole('note')).toHaveCount(0);
   expect((await stored(id)).status).toBe('scheduled');
 });
@@ -114,23 +114,23 @@ test('a missed appointment is tagged and never the card', async ({ page }) => {
 
   await expect(card(page)).toHaveCount(1);
   await expect(card(page)).toContainText('Juliana Rocha');
-  await expect(card(page).locator('.now-card__badge')).toHaveText('Próxima');
+  await expect(card(page).getByTestId('card-badge')).toHaveText('Próxima');
   await expect(today(page).getByText('Carlos Lima')).toHaveCount(0);
   if (!isDesktop()) {
     // Hoje's ended rows, behind "Mais cedo".
     await page.getByRole('button', { name: /^Mais cedo/ }).click();
     const earlier = page.getByRole('list', { name: 'Mais cedo' });
     await expect(
-      earlier.locator('.row').filter({ hasText: 'Carlos Lima' }).locator('.faltou-tag'),
+      earlier.getByRole('listitem').filter({ hasText: 'Carlos Lima' }).getByTestId('faltou-tag'),
     ).toHaveText('Faltou');
     await expect(
-      earlier.locator('.row').filter({ hasText: 'Ana Souza' }).locator('.faltou-tag'),
+      earlier.getByRole('listitem').filter({ hasText: 'Ana Souza' }).getByTestId('faltou-tag'),
     ).toHaveCount(0);
   }
   await open(page, `/semana?de=${MONDAY}`);
-  await expect(inWeek(page, 'Carlos Lima').locator('.faltou-tag')).toHaveText('Faltou');
-  await expect(inWeek(page, 'Ana Souza').locator('.faltou-tag')).toHaveCount(0);
-  await expect(inWeek(page, 'Juliana Rocha').locator('.faltou-tag')).toHaveCount(0);
+  await expect(inWeek(page, 'Carlos Lima').getByTestId('faltou-tag')).toHaveText('Faltou');
+  await expect(inWeek(page, 'Ana Souza').getByTestId('faltou-tag')).toHaveCount(0);
+  await expect(inWeek(page, 'Juliana Rocha').getByTestId('faltou-tag')).toHaveCount(0);
 
   // With every later one missed too, the day is over.
   for (const name of ['Juliana Rocha', 'Marcos Pereira', 'Beatriz Alves']) {
@@ -141,6 +141,6 @@ test('a missed appointment is tagged and never the card', async ({ page }) => {
   await expect(today(page).getByText('Sem mais consultas hoje.')).toBeVisible();
   await open(page, `/semana?de=${MONDAY}`);
   for (const name of ['Carlos Lima', 'Juliana Rocha', 'Marcos Pereira', 'Beatriz Alves']) {
-    await expect(inWeek(page, name).locator('.faltou-tag')).toHaveText('Faltou');
+    await expect(inWeek(page, name).getByTestId('faltou-tag')).toHaveText('Faltou');
   }
 });

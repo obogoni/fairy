@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router';
 import { parseDay } from '../../../shared/local-date.js';
 import { ChevronMark } from '../../common/brand.js';
 import { appointmentPath } from '../../common/paths.js';
-import { Place } from '../../common/place.js';
+import { PlaceLine } from '../../common/place.js';
 import { stateOf } from '../../common/reads.js';
 import { eyebrowClass, Steps } from '../../common/ui.js';
 import {
@@ -21,7 +21,15 @@ import {
   monthWeeks,
   type MonthWeek,
 } from './month.js';
-import { AgendaWaiting, FaltouTag, FreeDay, NextLineOf, type Workplaces } from './parts.js';
+import {
+  AgendaWaiting,
+  FaltouTag,
+  FreeDay,
+  NextLineOf,
+  rowClass,
+  rowsClass,
+  type Workplaces,
+} from './parts.js';
 import { Shell } from './phone-shell.js';
 import { type Base, type Ready, type Target, useDayAheadRows, useMonthRows } from './use-agenda.js';
 
@@ -244,20 +252,24 @@ function DayRow({
   return (
     <li>
       <Link
-        className={
-          status === 'ended'
-            ? 'row row--ended min-h-15 px-4 py-2.5 text-indigo no-underline'
-            : 'row min-h-15 px-4 py-2.5 text-indigo no-underline'
-        }
+        className="box-border flex min-h-15 items-center gap-3 rounded-20 bg-white px-4 py-2.5 text-indigo no-underline"
         to={appointmentPath(appointment)}
         state={{ backDay: day }}
       >
-        <span className="row__time">{appointment.localStart}</span>
-        <span className="row__who">
-          <span className="row__name">{appointment.patientName}</span>
-          <span className="row__place">
-            <Place workplace={workplaces.get(appointment.workplaceId)} />
+        <span
+          className={status === 'ended' ? rowClass.timeEnded : rowClass.time}
+          data-testid="row-time"
+        >
+          {appointment.localStart}
+        </span>
+        <span className={rowClass.who}>
+          <span
+            className={status === 'ended' ? rowClass.nameEnded : rowClass.name}
+            data-testid="row-name"
+          >
+            {appointment.patientName}
           </span>
+          <PlaceLine workplace={workplaces.get(appointment.workplaceId)} />
         </span>
         <FaltouTag appointment={appointment} />
       </Link>
@@ -298,7 +310,7 @@ function DayOf({ ready, day }: { ready: Ready; day: string }) {
   return (
     <DayShell day={day}>
       <p className={eyebrowClass.line}>{dayCount(view.rows.length)}</p>
-      <ul className="rows" aria-label="Consultas">
+      <ul className={rowsClass} aria-label="Consultas">
         {view.rows.map((row) => (
           <DayRow key={row.appointment.id} row={row} day={day} workplaces={workplaces} />
         ))}

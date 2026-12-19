@@ -44,6 +44,36 @@ import { useStatusChange } from './use-status-change.js';
 
 export type Workplaces = Map<string, Workplace>;
 
+/**
+ * The line over the title of Hoje, Semana, Mês and Cancelados (captures 04, 05 and 15); the title
+ * itself is `titleClass.settings`, the size Ajustes's title has too.
+ */
+export const titleLineClass = 'text-15 text-muted';
+
+/** An appointment's row in a day's list: Hoje's "Depois" and "Mais cedo", and the month's day. */
+export const rowClass = {
+  time: 'w-12 shrink-0 text-16 font-bold',
+  timeEnded: 'w-12 shrink-0 text-16 font-bold text-muted',
+  who: 'min-w-0 grow',
+  name: 'text-16 font-bold text-indigo no-underline wrap-anywhere',
+  nameEnded: 'text-16 font-bold text-muted no-underline wrap-anywhere',
+} as const;
+
+/**
+ * An appointment as a side panel over the dimmed page on the desktop (capture 26), and the
+ * assistant's conversation in the same frame with its own padding and gap (FRY-84).
+ */
+export const panelClass = {
+  dim: 'fixed inset-0 bg-scrim',
+  consulta:
+    'absolute inset-y-0 right-0 box-border flex w-110 max-w-full flex-col gap-4 overflow-y-auto bg-lavender px-5 pt-4 pb-7 shadow-panel outline-none',
+  assistant:
+    'absolute inset-y-0 right-0 box-border flex w-110 max-w-full flex-col gap-4.5 overflow-y-auto bg-lavender px-6 pt-5 pb-6 shadow-panel outline-none',
+} as const;
+
+/** The list those rows sit in. */
+export const rowsClass = 'm-0 flex list-none flex-col gap-2 p-0';
+
 /** The booking form remembers where it was opened from, so "Fechar" returns there. */
 export function useBookingOrigin(): { from: string } {
   const location = useLocation();
@@ -73,22 +103,37 @@ export function ViewSwitch({ selected }: { selected: View }) {
   );
 }
 
+/** The two stars twinkle about their own centre. */
+const starClass = {
+  large: 'origin-center transform-fill animate-loader-twinkle motion-reduce:animate-none',
+  small: 'origin-center transform-fill animate-loader-twinkle-small motion-reduce:animate-none',
+} as const;
+
 /** The tooth floating, in a 1.6 s loop; still when the system asks for reduced motion. */
 function Loader() {
   return (
-    <div role="status" className="loader">
+    <div role="status" className="flex flex-col items-center gap-4.5">
       <svg width="120" height="130" viewBox="-4 -8 72 80" aria-hidden="true">
         <defs>
           <clipPath id="loader-tooth">
             <path d={TOOTH_PATH} />
           </clipPath>
         </defs>
-        <ellipse className="loader__shadow" cx="32" cy="66" rx="16" ry="2.5" fill="#2A1E5C" />
-        <g className="loader__tooth">
+        <ellipse
+          className="origin-loader-shadow animate-loader-shadow opacity-35 motion-reduce:animate-none"
+          data-testid="loader-shadow"
+          cx="32"
+          cy="66"
+          rx="16"
+          ry="2.5"
+          fill="#2A1E5C"
+        />
+        <g className="animate-loader-bob motion-reduce:animate-none" data-testid="loader-tooth">
           <path d={TOOTH_PATH} fill="#7C5CFF" />
           <g clipPath="url(#loader-tooth)">
             <rect
-              className="loader__shine"
+              className="animate-loader-shine motion-reduce:animate-none"
+              data-testid="loader-shine"
               x="0"
               y="0"
               width="8"
@@ -98,42 +143,72 @@ function Loader() {
               transform="skewX(-20)"
             />
           </g>
-          <path className="loader__star" d={STAR_PATH} fill="#FFC94A" />
           <path
-            className="loader__star loader__star--small"
+            className={starClass.large}
+            data-testid="loader-star"
+            d={STAR_PATH}
+            fill="#FFC94A"
+          />
+          <path
+            className={starClass.small}
+            data-testid="loader-star"
             d="M62 18L63 20.5L65.5 21.5L63 22.5L62 25L61 22.5L58.5 21.5L61 20.5Z"
             fill="#FFC94A"
           />
         </g>
       </svg>
-      <p className="loader__text">
+      <p className="text-17 font-semibold text-indigo">
         Carregando sua agenda
-        <span className="loader__dot">.</span>
-        <span className="loader__dot loader__dot--2">.</span>
-        <span className="loader__dot loader__dot--3">.</span>
+        <span className="animate-loader-dots motion-reduce:animate-none" data-testid="loader-dot">
+          .
+        </span>
+        <span
+          className="animate-loader-dots-200ms motion-reduce:animate-none"
+          data-testid="loader-dot"
+        >
+          .
+        </span>
+        <span
+          className="animate-loader-dots-400ms motion-reduce:animate-none"
+          data-testid="loader-dot"
+        >
+          .
+        </span>
       </p>
     </div>
   );
 }
 
+/** The line under Dia livre's and a failed read's title. */
+const stateTextClass = 'text-16 leading-150 text-muted';
+
 /** A read failed: never a free day, never an older agenda (capture 07). */
 function Failure({ onRetry }: { onRetry: () => void }) {
   return (
     <>
-      <div role="alert" className="failure">
-        <div className="failure__icon">
+      <div
+        role="alert"
+        className="mt-3 flex flex-col items-center gap-3.5 rounded-32 border-2 border-danger-border bg-white px-7 py-10 text-center"
+      >
+        <div className="flex size-24 items-center justify-center rounded-48 bg-danger-soft">
           <NoSignalMark size={48} />
         </div>
-        <h2 className="failure__title">Não foi possível carregar sua agenda</h2>
-        <p className="failure__text">
+        <h2 className="m-0 font-title text-26 leading-120 font-semibold">
+          Não foi possível carregar sua agenda
+        </h2>
+        <p className={stateTextClass}>
           Isso não quer dizer que o dia está livre. Confira a conexão e tente de novo.
         </p>
-        <button type="button" className="failure__retry" onClick={onRetry}>
+        <button
+          type="button"
+          className="mt-1.5 flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-26 border-none bg-indigo px-7 py-0 font-body text-16 font-bold text-white"
+          onClick={onRetry}
+        >
           <RetryMark />
           Tentar de novo
         </button>
       </div>
-      <p className="failure__note">
+      <p className="px-3 text-center text-14 leading-150 text-muted">
         Para não te mandar ao lugar errado, o Siso não mostra uma agenda antiga quando não consegue
         atualizar.
       </p>
@@ -146,7 +221,14 @@ function Failure({ onRetry }: { onRetry: () => void }) {
  * failing fails the whole page) or Cancelados.
  */
 const waitingClass = {
-  phone: { loading: 'agenda__loading', failure: null, column: null },
+  // Below the tabs, centred in the screen: the room kept for "+ Agendar" is given back.
+  phone: {
+    loading: 'flex grow items-center justify-center pb-30 -mb-26',
+    failure: null,
+    column: null,
+  },
+  // The appointment's screen, which keeps no room for "+ Agendar".
+  consulta: { loading: 'flex grow items-center justify-center pb-30', failure: null, column: null },
   desk: {
     loading: 'flex justify-center pt-50',
     failure: 'flex flex-col items-center gap-4 pt-12',
@@ -189,15 +271,20 @@ export function AgendaWaiting({ reads, at }: { reads: Read[]; at: keyof typeof w
 
 /** Whole class names, so lint and search find each one (AD-046). */
 const actionClass = {
-  'now-card': 'now-card__action',
-  'desk-card': 'now-card__action text-16',
-  row: 'row__contact',
-  consulta: 'consulta__action',
+  'now-card':
+    'flex min-h-11 grow items-center justify-center gap-2 rounded-22 bg-white text-15 font-bold text-indigo no-underline',
+  'desk-card':
+    'flex min-h-11 grow items-center justify-center gap-2 rounded-22 bg-white text-16 font-bold text-indigo no-underline',
+  // `text-link` now beats the page's `a:hover`, which turned it índigo under the pointer: the
+  // hover is written here to keep it.
+  row: 'flex size-11 shrink-0 items-center justify-center rounded-22 bg-lavender text-link hover:text-indigo',
+  consulta:
+    'flex min-h-13 items-center justify-center gap-2 rounded-26 bg-lilac text-16 font-bold text-white no-underline',
 } as const;
 const actionsClass = {
-  'now-card': 'now-card__actions',
-  'desk-card': 'now-card__actions',
-  consulta: 'consulta__actions',
+  'now-card': 'flex gap-2.5 pt-1.5',
+  'desk-card': 'flex gap-2.5 pt-1.5',
+  consulta: 'grid grid-cols-2 gap-2.5',
 } as const;
 
 /**
@@ -243,6 +330,11 @@ export function ContactLinks({
   return row ? anchors : <div className={actionsClass[look]}>{anchors}</div>;
 }
 
+const freeClass = {
+  phone: 'mt-3 flex flex-col items-center gap-3.5 rounded-32 bg-white px-7 py-10 text-center',
+  wide: 'mt-0 flex flex-col items-center gap-3.5 rounded-32 bg-white px-7 py-10 text-center',
+} as const;
+
 /**
  * A day with no appointment, after a successful read (capture 06): today on Hoje, another day
  * opened from the month (month-screens 03).
@@ -260,13 +352,17 @@ export function FreeDay({
 }) {
   const origin = useBookingOrigin();
   return (
-    <div className={wide ? 'free mt-0' : 'free'}>
-      <div className="free__icon">
+    <div className={wide ? freeClass.wide : freeClass.phone}>
+      <div className="flex size-24 items-center justify-center rounded-48 bg-sun-soft">
         <ToothMark size={56} star="#C98A00" />
       </div>
-      <h2 className="free__title">Dia livre</h2>
-      <p className="free__text">{text}</p>
-      <Link className="free__action" to="/agendar" state={{ ...origin, day }}>
+      <h2 className="m-0 font-title text-28 font-semibold">Dia livre</h2>
+      <p className={stateTextClass}>{text}</p>
+      <Link
+        className="mt-1.5 flex min-h-13 items-center justify-center gap-2 rounded-26 bg-lilac px-7 text-16 font-bold text-white no-underline"
+        to="/agendar"
+        state={{ ...origin, day }}
+      >
         <PlusMark size={18} />
         Agendar consulta
       </Link>
@@ -285,9 +381,12 @@ export function NextLine({ next, today }: { next: Appointment | undefined; today
 /** "Próxima: **seg 28, 08:30** · Ana Souza", in the words a view chose. */
 export function NextLineOf({ line }: { line: { when: string; name: string } }) {
   return (
-    <div className="next">
-      <CalendarMark />
-      <p className="next__text">
+    <div
+      className="flex items-center gap-3 rounded-20 border-1.5 border-border px-4 py-3.5"
+      data-testid="next-line"
+    >
+      <CalendarMark className="shrink-0" />
+      <p className="grow text-15">
         Próxima: <strong>{line.when}</strong> · {line.name}
       </p>
     </div>
@@ -299,13 +398,24 @@ export function UpdatedAt({ at, timeZone }: { at: number; timeZone: string }) {
   if (at === 0) {
     return null;
   }
-  return <p className="updated">Agenda atualizada às {clockTime(nowIn(timeZone, new Date(at)))}</p>;
+  return (
+    <p className="text-center text-13 text-muted">
+      Agenda atualizada às {clockTime(nowIn(timeZone, new Date(at)))}
+    </p>
+  );
 }
 
 /**
  * The purple card: the appointment in progress, or the next one (AD-014). `wide` in the desktop's
  * today panel: more padding, larger actions (capture 20).
  */
+const cardClass = {
+  phone: 'flex flex-col gap-1.5 rounded-28 bg-lilac px-5 py-4.5 text-white',
+  wide: 'flex flex-col gap-1.5 rounded-28 bg-lilac p-5 text-white',
+} as const;
+
+const cardPlaceClass = 'text-15 text-mist';
+
 export function TodayCard({
   card,
   workplaces,
@@ -318,19 +428,27 @@ export function TodayCard({
   const { appointment, badge } = card;
   const phone = appointment.patientPhone;
   return (
-    <article className={wide ? 'now-card p-5' : 'now-card'}>
-      <div className="now-card__head">
-        <span className="now-card__badge">{badge}</span>
-        <span className="now-card__range">
+    <article className={wide ? cardClass.wide : cardClass.phone} data-testid="today-card">
+      <div className="flex items-center gap-2">
+        <span
+          className="rounded-pill bg-sun px-2.5 py-0.75 text-12 font-bold text-indigo"
+          data-testid="card-badge"
+        >
+          {badge}
+        </span>
+        <span className="text-15 font-semibold" data-testid="card-range">
           {timeRange(appointment.localStart, appointment.durationMinutes)}
         </span>
       </div>
-      <Link className="now-card__name" to={appointmentPath(appointment)}>
+      <Link
+        className="font-title text-24 font-semibold text-white no-underline wrap-anywhere"
+        to={appointmentPath(appointment)}
+      >
         {appointment.patientName}
       </Link>
-      <p className="now-card__place">{workplaces.get(appointment.workplaceId)?.name}</p>
+      <p className={cardPlaceClass}>{workplaces.get(appointment.workplaceId)?.name}</p>
       {phone === null ? (
-        <p className="now-card__place">sem telefone</p>
+        <p className={cardPlaceClass}>sem telefone</p>
       ) : (
         <ContactLinks
           name={appointment.patientName}
@@ -341,6 +459,12 @@ export function TodayCard({
     </article>
   );
 }
+
+const faltouClass = {
+  row: 'shrink-0 self-center rounded-pill bg-danger-soft px-2 py-0.5 text-12 font-bold text-danger-deep',
+  inCard:
+    'mt-1 shrink-0 self-start rounded-pill bg-danger-soft px-2 py-0.5 text-12 font-bold text-danger-deep',
+} as const;
 
 /** A missed appointment's tag on its row (AD-023). */
 export function FaltouTag({
@@ -354,13 +478,22 @@ export function FaltouTag({
   if (appointment.status !== 'missed') {
     return null;
   }
-  return <span className={inCard ? 'faltou-tag mt-1 self-start' : 'faltou-tag'}>Faltou</span>;
+  return (
+    <span className={inCard ? faltouClass.inCard : faltouClass.row} data-testid="faltou-tag">
+      Faltou
+    </span>
+  );
 }
 
 /** "Sem mais consultas hoje." with what comes next (AD-017). */
 export function DayOver() {
-  return <p className="day-over">Sem mais consultas hoje.</p>;
+  return <p className="text-16 text-muted">Sem mais consultas hoje.</p>;
 }
+
+/** The patient's name over the appointment, or that it was not found. */
+const consultaNameClass = 'm-0 font-title text-32 leading-115 font-semibold wrap-anywhere';
+
+const phoneClass = 'text-15 text-muted';
 
 /** One appointment: who, where, when, the ways to reach the patient, and its changes (capture 08). */
 export function Consulta({
@@ -377,7 +510,7 @@ export function Consulta({
   if (appointment === undefined) {
     return (
       <>
-        <h1 className="consulta__missing">Consulta não encontrada.</h1>
+        <h1 className={consultaNameClass}>Consulta não encontrada.</h1>
         <Link className={backClass} to="/">
           Ver agenda
         </Link>
@@ -399,30 +532,43 @@ export function Consulta({
             <ChevronMark direction="left" />
             {back.label}
           </Link>
-          <div className="consulta__header">
-            <p className="consulta__place">
+          <div className="flex flex-col gap-1.5">
+            <p className="flex items-center gap-2 text-15 text-muted" data-testid="consulta-place">
               <PlaceDot workplace={workplace} large />
               {workplace?.name}
             </p>
-            <h1 id="consulta-paciente" className="consulta__name">
+            <h1 id="consulta-paciente" className={consultaNameClass}>
               {appointment.patientName}
             </h1>
-            <p className="consulta__when">
+            <p className="text-17" data-testid="consulta-when">
               {line.day} · <strong>{line.range}</strong> · {line.length}
             </p>
-            {missed ? <p className="consulta__badge">Faltou</p> : null}
+            {missed ? (
+              <p
+                className="mt-1 shrink-0 self-start rounded-pill bg-danger-soft px-3 py-1 text-14 font-bold text-danger-deep"
+                data-testid="faltou-badge"
+              >
+                Faltou
+              </p>
+            ) : null}
           </div>
         </>
       }
       contact={
-        <div className="consulta__contact">
+        <div className="flex flex-col gap-3 rounded-28 bg-white p-5">
           {phone === null ? (
-            <p className="consulta__phone">sem telefone</p>
+            <p className={phoneClass} data-testid="consulta-phone">
+              sem telefone
+            </p>
           ) : (
             <>
-              <p className="consulta__phone">{formatPhone(phone)}</p>
+              <p className={phoneClass} data-testid="consulta-phone">
+                {formatPhone(phone)}
+              </p>
               <ContactLinks name={appointment.patientName} phone={phone} look="consulta" />
-              <p className="consulta__note">Abre o telefone ou o WhatsApp, sem mensagem pronta.</p>
+              <p className="text-13 leading-150 text-muted">
+                Abre o telefone ou o WhatsApp, sem mensagem pronta.
+              </p>
             </>
           )}
         </div>
@@ -507,19 +653,25 @@ function CancelCard({
     failure = <TapRefused />;
   }
   return (
-    <section className="cancel-card" aria-labelledby="cancel-card-title">
-      <div className="cancel-card__head">
+    <section
+      className="flex flex-col rounded-28 bg-mist px-5 pt-4.5 pb-7"
+      aria-labelledby="cancel-card-title"
+    >
+      <div className="flex items-center gap-2.5">
         <AssistantMark />
-        <h2 id="cancel-card-title" className="cancel-card__title">
+        <h2
+          id="cancel-card-title"
+          className="m-0 text-15 leading-130 font-bold tracking-cancel-title"
+        >
           Pedido para cancelar esta consulta.
         </h2>
       </div>
-      <p className="cancel-card__text">
+      <p className="mt-3 text-14 leading-150 text-muted">
         Confira o dia e o horário. O horário fica livre, e dá para desfazer.
       </p>
       <button
         type="button"
-        className="cancel-card__button"
+        className="mt-3 flex min-h-13 cursor-pointer items-center justify-center gap-2.5 rounded-26 border-none bg-danger font-body text-16 font-bold text-white disabled:cursor-default disabled:opacity-60"
         disabled={change.busy}
         onClick={() => {
           change.send({
@@ -535,7 +687,7 @@ function CancelCard({
       </button>
       <button
         type="button"
-        className="cancel-card__other"
+        className="mt-5 cursor-pointer self-center border-none bg-transparent px-2 py-1 font-body text-15 font-bold text-link underline"
         onClick={() => {
           assistant.notThis(from);
         }}
@@ -546,6 +698,26 @@ function CancelCard({
     </section>
   );
 }
+
+/** The appointment's changes: a white card of rows, a mist line between each two (capture 08). */
+const changesClass = 'flex flex-col rounded-28 bg-white px-5 py-2';
+
+/**
+ * Each change, a link or a button drawn alike. "Cancelar" is red; "Faltou" is taller and, while
+ * the appointment has not passed, greyed rather than faded.
+ */
+const changeClass = {
+  plain:
+    'flex min-h-14 cursor-pointer items-center gap-3.5 border-x-0 border-t-0 border-b border-mist bg-transparent p-0 text-left font-body text-16 font-bold text-indigo no-underline last:border-b-0 disabled:cursor-default disabled:opacity-60',
+  danger:
+    'flex min-h-14 cursor-pointer items-center gap-3.5 border-x-0 border-t-0 border-b border-mist bg-transparent p-0 text-left font-body text-16 font-bold text-danger no-underline last:border-b-0 disabled:cursor-default disabled:opacity-60',
+  // Under the pointer "Faltou" drops to 56 px, as agenda.css's `.changes__item:hover` made it: a
+  // bug kept as it was (FRY-85), fixed in FRY-91.
+  faltou:
+    'flex min-h-16 cursor-pointer items-center gap-3.5 border-x-0 border-t-0 border-b border-mist bg-transparent p-0 text-left font-body text-16 font-bold text-indigo no-underline last:border-b-0 hover:min-h-14 disabled:cursor-default disabled:text-muted',
+} as const;
+
+const changeLabelClass = 'flex grow flex-col';
 
 /**
  * The four changes of a scheduled appointment, or "Desfazer falta" for a missed one (captures 08
@@ -577,27 +749,33 @@ function Changes({
   if (appointment.status === 'missed') {
     return (
       <>
-        <div role="note" className="consulta__marker">
-          <InfoMark />
+        <div
+          role="note"
+          className="flex gap-3 rounded-24 bg-sun-soft px-4.5 py-4 text-15 leading-150 text-amber-deep"
+        >
+          <InfoMark className="shrink-0" />
           <p>
             <strong>Isto é só um marcador na agenda.</strong> Não substitui a anotação da falta no
             prontuário da paciente.
           </p>
         </div>
-        <div className="changes">
+        <div className={changesClass} data-testid="consulta-changes">
           <button
             type="button"
-            className="changes__item"
+            className={changeClass.plain}
+            data-testid="change"
             disabled={change.busy}
             onClick={() => {
               tap('scheduled');
             }}
           >
             <UndoMark />
-            <span className="changes__label">Desfazer falta</span>
+            <span className={changeLabelClass}>Desfazer falta</span>
           </button>
         </div>
-        <p className="consulta__hint">Para mover ou cancelar, desfaça a falta primeiro.</p>
+        <p className="text-14 leading-150 text-muted">
+          Para mover ou cancelar, desfaça a falta primeiro.
+        </p>
         {failure}
       </>
     );
@@ -606,31 +784,33 @@ function Changes({
   const past = isPast(appointment, now);
   return (
     <>
-      <div className="changes">
-        <Link className="changes__item" to={editPath(appointment)}>
+      <div className={changesClass} data-testid="consulta-changes">
+        <Link className={changeClass.plain} to={editPath(appointment)} data-testid="change">
           <MoveMark />
-          <span className="changes__label">Mover para outro horário</span>
+          <span className={changeLabelClass}>Mover para outro horário</span>
         </Link>
-        <Link className="changes__item" to={editPath(appointment)}>
+        <Link className={changeClass.plain} to={editPath(appointment)} data-testid="change">
           <PencilMark />
-          <span className="changes__label">Corrigir nome, telefone ou duração</span>
+          <span className={changeLabelClass}>Corrigir nome, telefone ou duração</span>
         </Link>
         {hideCancel ? null : (
           <button
             type="button"
-            className="changes__item changes__item--danger"
+            className={changeClass.danger}
+            data-testid="change"
             disabled={change.busy}
             onClick={() => {
               tap('cancelled');
             }}
           >
             <CancelMark />
-            <span className="changes__label">Cancelar consulta</span>
+            <span className={changeLabelClass}>Cancelar consulta</span>
           </button>
         )}
         <button
           type="button"
-          className="changes__item changes__item--faltou"
+          className={changeClass.faltou}
+          data-testid="change"
           disabled={!past || change.busy}
           aria-describedby={past ? undefined : 'faltou-depois'}
           onClick={() => {
@@ -638,10 +818,10 @@ function Changes({
           }}
         >
           <PersonMark />
-          <span className="changes__label">
+          <span className={changeLabelClass}>
             Faltou
             {past ? null : (
-              <span id="faltou-depois" className="changes__sub">
+              <span id="faltou-depois" className="text-13 font-regular">
                 Disponível depois do horário da consulta
               </span>
             )}

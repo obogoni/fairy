@@ -108,21 +108,21 @@ test("Semana lists every workplace's appointments under their days", async ({ pa
   await open(page, '/semana');
 
   const mondayRows = page.getByRole('region', { name: 'Seg 30 · hoje' }).getByRole('link');
-  await expect(mondayRows.locator('.week__time')).toHaveText([
+  await expect(mondayRows.getByTestId('week-time')).toHaveText([
     '08:30',
     '10:00',
     '11:30',
     '14:00',
     '15:30',
   ]);
-  await expect(mondayRows.locator('.week__name')).toHaveText([
+  await expect(mondayRows.getByTestId('week-name')).toHaveText([
     'Ana Souza',
     'Carlos Lima',
     'Juliana Rocha',
     'Marcos Pereira',
     'Beatriz Alves',
   ]);
-  await expect(mondayRows.locator('.week__place')).toHaveText([
+  await expect(mondayRows.getByTestId('week-place')).toHaveText([
     'Clínica Bela Vista',
     'Clínica Bela Vista',
     'Odonto Centro',
@@ -135,13 +135,15 @@ test("Semana lists every workplace's appointments under their days", async ({ pa
   await expect(dots.nth(3)).toHaveCSS('background-color', COLOURS[2] ?? '');
 
   // The one in progress says so; the ended one is greyed; the others are neither.
-  await expect(mondayRows.locator('.week__now')).toHaveText(['agora']);
+  await expect(mondayRows.getByTestId('week-now')).toHaveText(['agora']);
   await expect(mondayRows.nth(1)).toContainText('agora');
-  await expect(mondayRows.nth(0)).toHaveClass(/week__row--ended/);
-  expect(await colour(mondayRows.nth(0).locator('.week__name'))).toBe(MUTED);
-  expect(await colour(mondayRows.nth(0).locator('.week__time'))).toBe(MUTED);
-  expect(await colour(mondayRows.nth(2).locator('.week__name'))).not.toBe(MUTED);
-  await expect(mondayRows.nth(2)).not.toHaveClass(/week__row--ended/);
+  // Ended: time and name greyed, the name at regular weight.
+  expect(await colour(mondayRows.nth(0).getByTestId('week-name'))).toBe(MUTED);
+  expect(await colour(mondayRows.nth(0).getByTestId('week-time'))).toBe(MUTED);
+  await expect(mondayRows.nth(0).getByTestId('week-name')).toHaveCSS('font-weight', '400');
+  expect(await colour(mondayRows.nth(2).getByTestId('week-name'))).not.toBe(MUTED);
+  expect(await colour(mondayRows.nth(2).getByTestId('week-time'))).not.toBe(MUTED);
+  await expect(mondayRows.nth(2).getByTestId('week-name')).toHaveCSS('font-weight', '600');
 
   await expect(page.getByRole('region', { name: 'Ter 1' }).getByRole('link')).toHaveText([
     /09:00.*Paulo Mendes.*Odonto Centro/,
@@ -156,7 +158,7 @@ test("Semana lists every workplace's appointments under their days", async ({ pa
   }
   await expect(free(page)).toHaveCount(3);
   // css-lint 8: a day heading in a section keeps its size, weight and 4 px gap below.
-  const busyDay = page.getByRole('region', { name: 'Ter 1' }).locator('.week__day');
+  const busyDay = page.getByRole('region', { name: 'Ter 1' }).locator('[id^="dia-"]');
   await expect(busyDay).toHaveCSS('font-size', '14px');
   await expect(busyDay).toHaveCSS('font-weight', '700');
   await expect(busyDay).toHaveCSS('margin-bottom', '4px');

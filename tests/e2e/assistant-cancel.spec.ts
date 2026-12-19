@@ -63,14 +63,14 @@ test("MC-34 under the card the screen is today's, without the list's Cancelar co
   const screen = consulta(page);
   await expect(screen.getByRole('button', { name: 'Cancelar consulta' })).toHaveCount(1);
   await expect(
-    screen.locator('.changes').getByRole('button', { name: 'Cancelar consulta' }),
+    screen.getByTestId('consulta-changes').getByRole('button', { name: 'Cancelar consulta' }),
   ).toHaveCount(0);
   await expect(screen.getByRole('link', { name: 'Mover para outro horário' })).toBeVisible();
   await expect(
     screen.getByRole('link', { name: 'Corrigir nome, telefone ou duração' }),
   ).toBeVisible();
   await expect(screen.getByRole('button', { name: /Faltou/ })).toBeVisible();
-  await expect(screen.locator('.consulta__phone')).toHaveText('(11) 90000-0002');
+  await expect(screen.getByTestId('consulta-phone')).toHaveText('(11) 90000-0002');
   await expect(screen.getByRole('link', { name: /Ligar/ })).toBeVisible();
   await expect(screen.getByRole('link', { name: /WhatsApp/ })).toBeVisible();
 });
@@ -137,6 +137,8 @@ test('MC-37 the same appointment opened from the agenda shows no card', async ({
   await expect(consulta(page)).toContainText('Quinta, 3 dez');
   await expect(card(page)).toHaveCount(0);
   await expect(
-    consulta(page).locator('.changes').getByRole('button', { name: 'Cancelar consulta' }),
+    consulta(page)
+      .getByTestId('consulta-changes')
+      .getByRole('button', { name: 'Cancelar consulta' }),
   ).toBeVisible();
 });

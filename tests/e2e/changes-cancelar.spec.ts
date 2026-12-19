@@ -240,14 +240,16 @@ test('restoring over a taken time warns, from the message and from Cancelados', 
   await expect(overlapSheet(page)).toHaveCount(0);
   await expect(cancelledMessage(page)).toHaveCount(0);
   expect((await stored(marcos)).status).toBe('scheduled');
-  await expect(today(page).locator('.row').filter({ hasText: 'Marcos Pereira' })).toHaveCount(1);
+  await expect(today(page).getByRole('listitem').filter({ hasText: 'Marcos Pereira' })).toHaveCount(
+    1,
+  );
 });
 
 test("Hoje links to Cancelados with today's count", async ({ page }) => {
   phoneOnly();
   const { who, ids } = await monday(page);
   await open(page);
-  const link = page.locator('.agenda__cancelados');
+  const link = page.getByRole('link', { name: /^Cancelados/ });
   await expect(link).toHaveText('Cancelados');
   await expect(link).toHaveAttribute('href', `/cancelados?dia=${MONDAY}`);
   // Beside the title.
@@ -294,12 +296,12 @@ test("Cancelados lists the day's cancelled appointments in start order", async (
   await (
     isDesktop()
       ? deskHeader(page).getByRole('link', { name: 'Cancelados' })
-      : page.locator('.agenda__cancelados')
+      : page.getByRole('link', { name: /^Cancelados/ })
   ).click();
 
   await expect(page).toHaveURL(new RegExp(`/cancelados\\?dia=${MONDAY}$`));
   const view = cancelados(page);
-  await expect(view.locator('.agenda__line')).toHaveText('Segunda, 30 de novembro');
+  await expect(view.getByTestId('title-line')).toHaveText('Segunda, 30 de novembro');
   await expect(view.getByRole('heading', { name: 'Cancelados' })).toBeVisible();
   await expect(
     view.getByText(
@@ -355,13 +357,13 @@ test('the arrows on Cancelados step one day at a time', async ({ page }) => {
 
   await next.click();
   await expect(page).toHaveURL(/\/cancelados\?dia=2026-12-01$/);
-  await expect(view.locator('.agenda__line')).toHaveText('Terça, 1 de dezembro');
+  await expect(view.getByTestId('title-line')).toHaveText('Terça, 1 de dezembro');
   await expectCancelled(page, [['Paulo Mendes']]);
 
   // A day with none.
   await next.click();
   await expect(page).toHaveURL(/\/cancelados\?dia=2026-12-02$/);
-  await expect(view.locator('.agenda__line')).toHaveText('Quarta, 2 de dezembro');
+  await expect(view.getByTestId('title-line')).toHaveText('Quarta, 2 de dezembro');
   await expect(view.getByText('Nenhuma consulta cancelada neste dia.')).toBeVisible();
   await expect(view.getByRole('list', { name: 'Cancelados' })).toHaveCount(0);
   await expect(view.getByRole('heading', { name: 'Cancelados' })).toBeVisible();
@@ -405,7 +407,7 @@ test('Cancelados loads with the tooth and fails without saying the day is empty'
   // Loading: the tooth.
   await page.goto(`/cancelados?dia=${MONDAY}`);
   await expect(loader(view)).toBeVisible();
-  await expect(loader(view).locator('.loader__tooth')).toHaveCount(1);
+  await expect(loader(view).getByTestId('loader-tooth')).toHaveCount(1);
   await expect(empty).toHaveCount(0);
   mode = 'pass';
   await Promise.all(held.map((route) => route.continue()));
@@ -536,17 +538,17 @@ test('a one-tap change that fails or gets no answer can be sent again', async ({
   mode = '500';
   await page.getByRole('button', { name: 'Faltou', exact: true }).click();
   await expect(tapFailure(page)).toBeVisible();
-  await expect(page.locator('.consulta__badge')).toHaveCount(0);
+  await expect(page.getByTestId('faltou-badge')).toHaveCount(0);
   mode = 'pass';
   await retry().click();
-  await expect(page.locator('.consulta__badge')).toHaveText('Faltou');
+  await expect(page.getByTestId('faltou-badge')).toHaveText('Faltou');
   mode = '500';
   await page.getByRole('button', { name: 'Desfazer falta' }).click();
   await expect(tapFailure(page)).toBeVisible();
-  await expect(page.locator('.consulta__badge')).toHaveText('Faltou');
+  await expect(page.getByTestId('faltou-badge')).toHaveText('Faltou');
   mode = 'pass';
   await retry().click();
-  await expect(page.locator('.consulta__badge')).toHaveCount(0);
+  await expect(page.getByTestId('faltou-badge')).toHaveCount(0);
   expect((await stored(ana)).status).toBe('scheduled');
 
   // Each retry sent the same change as the tap it repeats.
@@ -606,7 +608,7 @@ test('a one-tap change refused as it is says so and offers no retry', async ({ p
   await expect(page.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`/consulta/${ana}`));
   // Read again: the screen shows it as it is now.
-  await expect(page.locator('.consulta__badge')).toHaveText('Faltou');
+  await expect(page.getByTestId('faltou-badge')).toHaveText('Faltou');
   await expect(page.getByRole('button', { name: 'Desfazer falta' })).toBeVisible();
   await expect(tapRefused(page)).toBeVisible();
   expect((await stored(ana)).status).toBe('missed');

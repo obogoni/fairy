@@ -199,9 +199,9 @@ export function ChatMark({ size = 18 }: { size?: number }) {
 }
 
 /** The next appointment's line (capture 06). */
-export function CalendarMark() {
+export function CalendarMark({ className }: { className?: string }) {
   return (
-    <LineIcon size={20} stroke="#4B36B8">
+    <LineIcon size={20} stroke="#4B36B8" className={className}>
       <rect x="3" y="5" width="18" height="16" rx="3" />
       <path d="M3 10h18M8 3v4M16 3v4" />
     </LineIcon>

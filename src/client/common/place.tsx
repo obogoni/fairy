@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Workplace } from '../../shared/workplace.js';
 import { workplaceColor } from '../../shared/workplace.js';
 
@@ -40,13 +41,17 @@ export function Place({ workplace }: { workplace: Workplace | undefined }) {
 export function PlaceLine({
   workplace,
   as: Element = 'span',
+  children,
 }: {
   workplace: Workplace | undefined;
   as?: 'p' | 'span';
+  /** What follows the name, as Hoje's " · sem telefone". */
+  children?: ReactNode;
 }) {
   return (
-    <Element className="flex items-center gap-1.5 text-13 text-muted">
+    <Element className="flex items-center gap-1.5 text-13 text-muted" data-testid="place-line">
       <Place workplace={workplace} />
+      {children}
     </Element>
   );
 }

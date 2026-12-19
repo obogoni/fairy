@@ -26,7 +26,7 @@ test('while it loads the agenda shows the tooth loader and never a free day', as
   const loading = async () => {
     await expect(loader(page)).toBeVisible();
     await expect(loader(page)).toHaveText('Carregando sua agenda...');
-    await expect(loader(page).locator('.loader__tooth')).toBeVisible();
+    await expect(loader(page).getByTestId('loader-tooth')).toBeVisible();
     await expect(page.getByText('Dia livre')).toHaveCount(0);
     await expect(free(page)).toHaveCount(0);
     await expect(page.getByText('Carlos Lima')).toHaveCount(0);
@@ -60,22 +60,23 @@ test('the loader loops in 1.6 seconds and stands still under reduced motion', as
   await hold(page, APPOINTMENTS);
   await page.goto('/');
   await expect(loader(page)).toBeVisible();
-  const parts = ['.loader__tooth', '.loader__shadow', '.loader__star', '.loader__shine'];
-  const animation = (selector: string) =>
+  const parts = ['loader-tooth', 'loader-shadow', 'loader-star', 'loader-shine'];
+  const animation = (testId: string, index = 0) =>
     loader(page)
-      .locator(selector)
-      .first()
+      .getByTestId(testId)
+      .nth(index)
       .evaluate((element) => {
         const style = getComputedStyle(element);
         return {
           name: style.animationName,
           duration: style.animationDuration,
+          delay: style.animationDelay,
           count: style.animationIterationCount,
         };
       });
 
   // The view's own loader, once the settings and workplaces are read.
-  await expect(page.locator('.agenda__line')).toBeVisible();
+  await expect(page.getByTestId('title-line')).toBeVisible();
   const names: string[] = [];
   for (const part of parts) {
     await expect.poll(() => animation(part)).toMatchObject({ duration: '1.6s', count: 'infinite' });
@@ -83,16 +84,25 @@ test('the loader loops in 1.6 seconds and stands still under reduced motion', as
   }
   expect(names).toEqual(['loader-bob', 'loader-shadow', 'loader-twinkle', 'loader-shine']);
   // Both stars twinkle.
-  await expect(loader(page).locator('.loader__star')).toHaveCount(2);
+  await expect(loader(page).getByTestId('loader-star')).toHaveCount(2);
   expect(
     await loader(page)
-      .locator('.loader__star')
+      .getByTestId('loader-star')
       .nth(1)
       .evaluate((element) => getComputedStyle(element).animationDuration),
   ).toBe('1.6s');
+  // FRY-85: the three dots blink over 1.2 s, each 0.2 s after the one before.
+  for (const [index, delay] of ['0s', '0.2s', '0.4s'].entries()) {
+    expect(await animation('loader-dot', index)).toEqual({
+      name: 'loader-dots',
+      duration: '1.2s',
+      delay,
+      count: 'infinite',
+    });
+  }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const part of [...parts, '.loader__dot']) {
+  for (const part of [...parts, 'loader-dot']) {
     expect((await animation(part)).name).toBe('none');
   }
   expect(
@@ -123,7 +133,7 @@ test('a failed read shows the failure and nothing of the agenda', async ({ page 
     for (const name of ['Ana Souza', 'Carlos Lima', 'Juliana Rocha', 'Marcos Pereira']) {
       await expect(page.getByText(name)).toHaveCount(0);
     }
-    await expect(page.locator('.now-card')).toHaveCount(0);
+    await expect(page.getByTestId('today-card')).toHaveCount(0);
     await expect(page.getByText('Dia livre')).toHaveCount(0);
     await expect(free(page)).toHaveCount(0);
     await expect(loader(page)).toHaveCount(0);
@@ -136,7 +146,7 @@ test('a failed read shows the failure and nothing of the agenda', async ({ page 
   if (isDesktop()) {
     await expect(weekLabel(page)).toHaveText('30 nov – 5 dez');
   } else {
-    await expect(page.locator('.agenda__line')).toHaveText('Segunda, 30 de novembro');
+    await expect(page.getByTestId('title-line')).toHaveText('Segunda, 30 de novembro');
     await page.goto('/semana');
     await failed();
   }
@@ -207,7 +217,7 @@ test('on the desktop a failed week read fails the whole page', async ({ page }) 
   await expect(page.getByRole('region', { name: /^(Seg|Ter|Qua|Qui|Sex|Sáb|Dom) \d/ })).toHaveCount(
     0,
   );
-  await expect(page.locator('.now-card')).toHaveCount(0);
+  await expect(page.getByTestId('today-card')).toHaveCount(0);
   await expect(page.getByText('Carlos Lima')).toHaveCount(0);
   await expect(page.getByText('Dia livre')).toHaveCount(0);
   await expect(free(page)).toHaveCount(0);
@@ -285,7 +295,7 @@ test('coming back to the page reads again and a failed refresh replaces the agen
   await hideAndShow(page);
   await expect(failure(page)).toBeVisible();
   await expect(page.getByText('Carlos Lima')).toHaveCount(0);
-  await expect(page.locator('.now-card')).toHaveCount(0);
+  await expect(page.getByTestId('today-card')).toHaveCount(0);
   await expect(page.getByText('Juliana Rocha')).toHaveCount(0);
   await expect(page.getByText('Dia livre')).toHaveCount(0);
 });
@@ -304,7 +314,7 @@ test('with the browser offline a refresh fails and a view opened then fails too'
   await hideAndShow(page);
   await expect(failure(page)).toBeVisible();
   await expect(page.getByText('Carlos Lima')).toHaveCount(0);
-  await expect(page.locator('.now-card')).toHaveCount(0);
+  await expect(page.getByTestId('today-card')).toHaveCount(0);
   await expect(page.getByText('Dia livre')).toHaveCount(0);
   await expect(loader(page)).toHaveCount(0);
 

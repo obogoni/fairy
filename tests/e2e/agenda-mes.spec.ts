@@ -1,5 +1,15 @@
 import type { Page } from '@playwright/test';
-import { APPOINTMENTS, fail, failure, hold, loader, monthShape, open } from './agenda-support.js';
+import {
+  APPOINTMENTS,
+  colour as textColour,
+  fail,
+  failure,
+  hold,
+  loader,
+  monthShape,
+  MUTED,
+  open,
+} from './agenda-support.js';
 import { setStatus } from './changes-support.js';
 import { dentist, type Dentist, expect, phoneOnly, pinClock, seed, test } from './support.js';
 
@@ -13,7 +23,7 @@ const grid = (page: Page) => page.getByRole('region', { name: 'Dias do mês' });
 const day = (page: Page, label: string) =>
   grid(page).getByRole('link', { name: label, exact: true });
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
-const line = (page: Page) => page.locator('.agenda__line');
+const line = (page: Page) => page.getByTestId('title-line');
 
 /** `count` appointments on `localDate`, at 08:00, 09:00 and on, named `<prefix> 1`, `<prefix> 2`... */
 async function book(
@@ -266,7 +276,7 @@ test('a day opens its appointments in order, and a row opens the appointment and
 
   // Opened from Semana, the appointment keeps AD-042's way back.
   await open(page, '/semana?de=2026-12-14');
-  await page.locator('.week__row').filter({ hasText: 'Renata Costa' }).click();
+  await page.getByTestId('week-row').filter({ hasText: 'Renata Costa' }).click();
   await expect(page.getByRole('link', { name: 'Semana' }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sexta, 18' })).toHaveCount(0);
 });
@@ -290,8 +300,13 @@ test('today opened from the month is the day screen, greying the ended and taggi
 
   await expect(title(page)).toHaveText('Segunda, 14');
   await expect(rows(page).filter({ hasText: 'Ana Souza' })).toContainText('Faltou');
-  await expect(rows(page).filter({ hasText: 'Ana Souza' })).toHaveClass(/row--ended/);
-  await expect(rows(page).filter({ hasText: 'Bruno Dias' })).not.toHaveClass(/row--ended/);
+  // Ended: its time and name greyed; the one still to come is not.
+  const anaRow = rows(page).filter({ hasText: 'Ana Souza' });
+  const brunoRow = rows(page).filter({ hasText: 'Bruno Dias' });
+  expect(await textColour(anaRow.getByTestId('row-time'))).toBe(MUTED);
+  expect(await textColour(anaRow.getByTestId('row-name'))).toBe(MUTED);
+  expect(await textColour(brunoRow.getByTestId('row-time'))).not.toBe(MUTED);
+  expect(await textColour(brunoRow.getByTestId('row-name'))).not.toBe(MUTED);
 });
 
 test('a free day says so with its weekday, what comes next, and steps a day at a time (criteria 13-15)', async ({
@@ -313,7 +328,7 @@ test('a free day says so with its weekday, what comes next, and steps a day at a
   await expect(page.getByRole('heading', { name: 'Dia livre' })).toBeVisible();
   await expect(page.getByText('Nenhuma consulta nesta quarta, em nenhum local.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Agendar consulta' })).toBeVisible();
-  await expect(page.locator('.next')).toHaveText('Próxima: seg 28, 08:30 · Ana Souza');
+  await expect(page.getByTestId('next-line')).toHaveText('Próxima: seg 28, 08:30 · Ana Souza');
 
   // Saturday: "neste".
   await page.getByRole('link', { name: 'Próximo dia' }).click();
@@ -325,13 +340,13 @@ test('a free day says so with its weekday, what comes next, and steps a day at a
   // Today, free, with the next one tomorrow.
   await open(page, `/mes/dia?dia=${TODAY}`);
   await expect(page.getByText('Nenhuma consulta nesta segunda, em nenhum local.')).toBeVisible();
-  await expect(page.locator('.next')).toHaveText('Próxima: amanhã, 08:00 · Tiago Nunes');
+  await expect(page.getByTestId('next-line')).toHaveText('Próxima: amanhã, 08:00 · Tiago Nunes');
 
   // A day before today: no "Próxima".
   await page.getByRole('link', { name: 'Dia anterior' }).click();
   await expect(title(page)).toHaveText('Domingo, 13');
   await expect(page.getByText('Nenhuma consulta neste domingo, em nenhum local.')).toBeVisible();
-  await expect(page.locator('.next')).toHaveCount(0);
+  await expect(page.getByTestId('next-line')).toHaveCount(0);
 
   // Across the year, and back to that month.
   await open(page, '/mes/dia?dia=2026-12-31');

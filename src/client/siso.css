@@ -90,6 +90,8 @@
   /* The logo's tightening and the eyebrow's spacing (FRY-86). */
   --tracking-logo: -0.02em;
   --tracking-eyebrow: 0.06em;
+  /* The assistant's cancel card title on the appointment (AD-059). */
+  --tracking-cancel-title: 0.35px;
 
   --border-width-1\.5: 1.5px;
   --outline-width-2\.5: 2.5px;
@@ -117,6 +119,11 @@
   /* The assistant's phone bar, lifted off the agenda above it, and the desktop's bar. */
   --shadow-bar: 0 -8px 24px rgba(42, 30, 92, 0.1);
   --shadow-desk-bar: 0 4px 16px rgba(42, 30, 92, 0.06);
+  /* A side panel on the desktop, cast left over the dimmed page. */
+  --shadow-panel: -24px 0 64px rgba(42, 30, 92, 0.25);
+
+  /* The narrowest a desktop week's day column gets before the week scrolls sideways (AD-021). */
+  --min-width-week-column: 140px;
 
   /* The assistant's sheet: 732 px at most, and 112 px of the page always above it (AD-057). */
   --max-height-sheet: min(732px, calc(100dvh - 112px));
@@ -125,6 +132,101 @@
   --animate-blink: blink 1.2s infinite;
   --animate-blink-200ms: blink 1.2s 0.2s infinite;
   --animate-blink-400ms: blink 1.2s 0.4s infinite;
+
+  /*
+   * The agenda's loader (captures 38 and 39): the tooth bobs, its shadow pulses, two stars twinkle
+   * and a shine sweeps over 1.6 s; the dots blink each 0.2 s after the one before (AD-058).
+   */
+  --animate-loader-bob: loader-bob 1.6s ease-in-out infinite;
+  --animate-loader-shadow: loader-shadow 1.6s ease-in-out infinite;
+  --animate-loader-twinkle: loader-twinkle 1.6s ease-in-out infinite;
+  --animate-loader-twinkle-small: loader-twinkle-small 1.6s ease-in-out infinite;
+  --animate-loader-shine: loader-shine 1.6s ease-in-out infinite;
+  --animate-loader-dots: loader-dots 1.2s infinite;
+  --animate-loader-dots-200ms: loader-dots 1.2s 0.2s infinite;
+  --animate-loader-dots-400ms: loader-dots 1.2s 0.4s infinite;
+  /* The loader's shadow scales from the tooth's foot. */
+  --transform-origin-loader-shadow: 32px 66px;
+
+  @keyframes loader-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+
+  @keyframes loader-shadow {
+    0%,
+    100% {
+      transform: scaleX(1);
+      opacity: 0.35;
+    }
+    50% {
+      transform: scaleX(0.8);
+      opacity: 0.2;
+    }
+  }
+
+  @keyframes loader-twinkle {
+    0%,
+    100% {
+      transform: scale(0.4) rotate(0deg);
+      opacity: 0.4;
+    }
+    45% {
+      transform: scale(1.15) rotate(45deg);
+      opacity: 1;
+    }
+    60% {
+      transform: scale(1) rotate(60deg);
+      opacity: 1;
+    }
+  }
+
+  @keyframes loader-twinkle-small {
+    0%,
+    40%,
+    100% {
+      transform: scale(0);
+      opacity: 0;
+    }
+    65% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    85% {
+      transform: scale(0.3);
+      opacity: 0.3;
+    }
+  }
+
+  @keyframes loader-shine {
+    0%,
+    30% {
+      transform: translateX(-40px);
+    }
+    70%,
+    100% {
+      transform: translateX(70px);
+    }
+  }
+
+  @keyframes loader-dots {
+    0%,
+    20% {
+      opacity: 0.25;
+    }
+    50% {
+      opacity: 1;
+    }
+    80%,
+    100% {
+      opacity: 0.25;
+    }
+  }
 
   @keyframes blink {
     0%,
