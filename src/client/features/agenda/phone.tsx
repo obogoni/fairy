@@ -47,11 +47,14 @@ import {
   type Target,
 } from './use-agenda.js';
 
+/** The appointment's screen, and Cancelados', on the phone (captures 08 and 15). */
+const consultaPageClass = 'box-border flex min-h-dvh flex-col gap-4 px-5 pt-4 pb-7';
+
 /** The phone before the settings and workplaces are read, or when they could not be. */
 export function PhoneWaiting({ target, base }: { target: Target; base: Base }) {
   if (target.view === 'consulta' || target.view === 'cancelados') {
     return (
-      <main className="consulta">
+      <main className={consultaPageClass}>
         <AgendaWaiting reads={base.reads} at="consulta" />
       </main>
     );
@@ -113,7 +116,7 @@ function PhoneView({ target, ready }: { target: Target; ready: Ready }) {
       return <Navigate to={canceladosPath(ready.now.day)} replace />;
     }
     return (
-      <main className="consulta">
+      <main className={consultaPageClass}>
         <Cancelados ready={ready} day={day} />
       </main>
     );
@@ -391,7 +394,7 @@ function WeekSteps({ monday }: { monday: string }) {
 function ConsultaScreen({ ready, id, dia }: { ready: Ready; id: string; dia: string | undefined }) {
   if (dia === undefined) {
     return (
-      <main className="consulta">
+      <main className={consultaPageClass}>
         <Consulta appointment={undefined} workplaces={ready.workplaces} now={ready.now} />
       </main>
     );
@@ -404,7 +407,7 @@ function ConsultaOfDay({ ready, id, dia }: { ready: Ready; id: string; dia: stri
   const reads = [...ready.base.reads, rows];
   const state = stateOf(reads);
   return (
-    <main className="consulta">
+    <main className={consultaPageClass}>
       {state !== 'ready' || rows.data === undefined ? (
         <AgendaWaiting reads={reads} at="consulta" />
       ) : (

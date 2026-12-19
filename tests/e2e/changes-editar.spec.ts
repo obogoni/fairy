@@ -166,10 +166,10 @@ test("a saved change shows the appointment's screen and moves it in the agenda",
   await expect(page).toHaveURL(new RegExp(`/consulta/${id}\\?dia=2026-12-01$`));
   const screen = consulta(page);
   await expect(screen.getByRole('heading', { level: 1 })).toHaveText('Juliana Rocha Lima');
-  await expect(screen.locator('.consulta__when')).toHaveText(
+  await expect(screen.getByTestId('consulta-when')).toHaveText(
     'Terça, 1 dez · 09:00 – 09:45 · 45 min',
   );
-  await expect(screen.locator('.consulta__place')).toHaveText('Consultório Jardins');
+  await expect(screen.getByTestId('consulta-place')).toHaveText('Consultório Jardins');
   await expect(screen.getByText('(11) 98765-4321')).toBeVisible();
   expect(await stored(id)).toMatchObject({
     patient_name: 'Juliana Rocha Lima',
@@ -296,7 +296,7 @@ test('a failed or unanswered save keeps the form and retries the same change', a
   mode = 'pass';
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(page).toHaveURL(new RegExp(`/consulta/${id}\\?dia=${MONDAY}$`));
-  await expect(page.locator('.consulta__when')).toContainText('12:00 – 13:00');
+  await expect(page.getByTestId('consulta-when')).toContainText('12:00 – 13:00');
   const bodies = sent();
   expect(bodies).toHaveLength(3);
   expect(bodies[1]).toEqual(bodies[0]);
@@ -435,7 +435,7 @@ test('an archived place stays selectable for its own appointment only', async ({
   await page.getByLabel('Início').fill('12:00');
   await save(page).click();
   await expect(page).toHaveURL(new RegExp(`/consulta/${id}\\?dia=${MONDAY}$`));
-  await expect(consulta(page).locator('.consulta__place')).toHaveText('Odonto Centro');
+  await expect(consulta(page).getByTestId('consulta-place')).toHaveText('Odonto Centro');
   expect(await stored(id)).toMatchObject({ local_start: '12:00', workplace_id: odonto });
 });
 

@@ -538,17 +538,17 @@ test('a one-tap change that fails or gets no answer can be sent again', async ({
   mode = '500';
   await page.getByRole('button', { name: 'Faltou', exact: true }).click();
   await expect(tapFailure(page)).toBeVisible();
-  await expect(page.locator('.consulta__badge')).toHaveCount(0);
+  await expect(page.getByTestId('faltou-badge')).toHaveCount(0);
   mode = 'pass';
   await retry().click();
-  await expect(page.locator('.consulta__badge')).toHaveText('Faltou');
+  await expect(page.getByTestId('faltou-badge')).toHaveText('Faltou');
   mode = '500';
   await page.getByRole('button', { name: 'Desfazer falta' }).click();
   await expect(tapFailure(page)).toBeVisible();
-  await expect(page.locator('.consulta__badge')).toHaveText('Faltou');
+  await expect(page.getByTestId('faltou-badge')).toHaveText('Faltou');
   mode = 'pass';
   await retry().click();
-  await expect(page.locator('.consulta__badge')).toHaveCount(0);
+  await expect(page.getByTestId('faltou-badge')).toHaveCount(0);
   expect((await stored(ana)).status).toBe('scheduled');
 
   // Each retry sent the same change as the tap it repeats.
@@ -608,7 +608,7 @@ test('a one-tap change refused as it is says so and offers no retry', async ({ p
   await expect(page.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`/consulta/${ana}`));
   // Read again: the screen shows it as it is now.
-  await expect(page.locator('.consulta__badge')).toHaveText('Faltou');
+  await expect(page.getByTestId('faltou-badge')).toHaveText('Faltou');
   await expect(page.getByRole('button', { name: 'Desfazer falta' })).toBeVisible();
   await expect(tapRefused(page)).toBeVisible();
   expect((await stored(ana)).status).toBe('missed');

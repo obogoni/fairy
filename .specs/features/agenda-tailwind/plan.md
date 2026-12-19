@@ -1,7 +1,7 @@
 # agenda.css on Siso's Tailwind theme (FRY-85)
 
 **Approved**: 2026-12-19 - user: "I approve, go ahead"
-**Settled mid-build:** none
+**Settled mid-build:** the cancel card's title is 15 px, not 16 px: asked "On the phone (390 px), the cancel card's title \"Pedido para cancelar esta consulta.\" wraps to two lines at 16 px [...] Which size should the title be?", the user chose "15 px (Recommended)" (AD-059, criteria 16, 27, 28). "Faltou" keeps dropping to 56 px under the pointer, as `.changes__item:hover` made it, a bug left for its own ticket (criterion 17)
 **Review:** <written when the review is sent>
 **Fix pass:** <written when the fix pass is made>
 **Break the plan:** not owed - no third-party write and no `Landing` door: classes become utilities and theme values through the legacy layer (ADR 0026), and e2e locators change how they find the same elements
@@ -10,7 +10,7 @@
 
 Hoje, Semana, the appointment screen (Consulta, its changes, "Faltou" and the assistant's cancel card), the read states (Dia livre, a failed read, the loader) and the desktop's side panel are styled by 96 global classes in `src/client/features/agenda/agenda.css` (910 lines), the last stylesheet left in the legacy layer. Nothing ties them to Siso's theme. `agenda.css:863` sets the cancel card's title in 15.5 px text, which AD-045 keeps out of the theme. About 123 e2e and screen-test locators find its elements by class. Its `row*`, `rows` and `agenda__*` classes are also drawn by the phone month (`month-view.tsx`) and Cancelados (`cancelados.tsx`), and its `panel` and `panel__dialog` by the desktop's appointment panel (`desktop-frame.tsx`) and the assistant's side panel (`assistant.tsx:871-874`). While it remains, FRY-87 cannot turn on Preflight. FRY-71 chose Tailwind with a Siso-only theme (ADR 0025), and FRY-79 put the legacy stylesheets in a layer below utilities (ADR 0026). Evidence: the ticket, and the files named.
 
-When this ships, the dentist sees every screen exactly as before on the phone and the desktop, except that the cancel card's title "Cancelar consulta" is 16 px instead of 15.5 px. `agenda.css` is gone, `legacy.css` loads only `styles.css`, and no legacy stylesheet defines a class.
+When this ships, the dentist sees every screen exactly as before on the phone and the desktop, except that the cancel card's title "Pedido para cancelar esta consulta." is 15 px instead of 15.5 px. `agenda.css` is gone, `legacy.css` loads only `styles.css`, and no legacy stylesheet defines a class.
 
 ## Must never
 
@@ -110,8 +110,8 @@ The phone's header, Hoje's card, rows and lines, and the rows the month and Canc
 
 14. The system SHALL style the appointment screen (page, header, place, name or missing name, time, contact card, phone, "Ligar" and "WhatsApp", note, "Faltou" badge, the marker, the hint) and its changes (each item, its label and sub line) by theme utilities, with no `consulta*` or `changes*` class left in a TSX file
 15. The system SHALL style the assistant's cancel card (head, title, text, the red button, "Outro horário") by theme utilities, with no `cancel-card*` class left in a TSX file
-16. The cancel card's title "Cancelar consulta" SHALL be 16 px (`text-16`), bold, with 0.35 px tracking and a 1.3 line height (AD-059)
-17. WHILE the changes list shows THEN each item but the last SHALL have a 1 px `mist` (`rgb(236, 230, 255)`) line under it, a danger item ("Cancelar") SHALL be `danger` red `rgb(180, 35, 24)`, and "Faltou" SHALL be 64 px tall where the others are 56 px, as today
+16. The cancel card's title "Pedido para cancelar esta consulta." SHALL be 15 px (`text-15`), bold, with 0.35 px tracking and a 1.3 line height, on one line at 390 px (AD-059)
+17. WHILE the changes list shows THEN each item but the last SHALL have a 1 px `mist` (`rgb(236, 230, 255)`) line under it, a danger item ("Cancelar") SHALL be `danger` red `rgb(180, 35, 24)`, and "Faltou" SHALL be 64 px tall where the others are 56 px, dropping to 56 px under the pointer, as today
 18. IF a change is disabled THEN "Faltou" SHALL draw in `muted` grey at full opacity, and any other change at 60 % opacity, both with the default cursor, as today
 19. WHEN a change is used ("Mover para outro horário", "Corrigir nome, telefone ou duração", "Faltou", "Desfazer falta", "Cancelar") THEN it SHALL do what it does today; the e2e tests of `changes-*.spec.ts` pass unchanged in what they assert
 20. IF the cancel card's button is disabled THEN it SHALL draw at 60 % opacity with the default cursor, as today
@@ -155,7 +155,7 @@ Closed slice by slice: each of S1 to S3 rewrites the locators of the classes it 
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
 | Whether to split FRY-85 | One ticket, one PR, built in five committed slices | Asked Q1; user chose "One ticket, one PR" | y |
-| The cancel card title's size, now that the theme cannot hold 15.5 px | 16 px | Asked Q2; user chose "16 px (Recommended)" | y |
+| The cancel card title's size, now that the theme cannot hold 15.5 px | 15 px | Asked Q2, then Q4 once 16 px was found to wrap on the phone; user chose "15 px (Recommended)" | y |
 
 **Open questions:** none - all resolved or logged above.
 
@@ -164,12 +164,13 @@ Closed slice by slice: each of S1 to S3 rewrites the locators of the classes it 
 - Q1 How to split FRY-85 (three tickets, two tickets, or one ticket and one PR): "One ticket, one PR" - Assumptions / Out of scope / slices S1-S5
 - Q2 Which size the cancel card's 15.5 px title snaps to: "16 px (Recommended)" - criteria 16, 27, 28 / AD-059 / Assumptions
 - Q3 What must never happen: "That list (Recommended)" - `## Must never`, criteria 13, 18, 20, 21, 22, 27, 28, 31, 32
+- Q4 Which size the title takes, since 16 px wraps to two lines on the phone: "15 px (Recommended)" - criteria 16, 27, 28 / AD-059 / Assumptions
 
 ## Differences from the source
 
 | Source shows | Product shows | Confirmed |
 | --- | --- | --- |
-| The cancel card's title "Cancelar consulta" at 15.5 px (captures 13 and 31, as built) | 16 px | y - AD-059 |
+| The cancel card's title "Pedido para cancelar esta consulta." at 15.5 px (captures 13 and 31, as built) | 15 px | y - AD-059 |
 
 ## Sources
 

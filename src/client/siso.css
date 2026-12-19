@@ -90,6 +90,8 @@
   /* The logo's tightening and the eyebrow's spacing (FRY-86). */
   --tracking-logo: -0.02em;
   --tracking-eyebrow: 0.06em;
+  /* The assistant's cancel card title on the appointment (AD-059). */
+  --tracking-cancel-title: 0.35px;
 
   --border-width-1\.5: 1.5px;
   --outline-width-2\.5: 2.5px;
@@ -117,6 +119,11 @@
   /* The assistant's phone bar, lifted off the agenda above it, and the desktop's bar. */
   --shadow-bar: 0 -8px 24px rgba(42, 30, 92, 0.1);
   --shadow-desk-bar: 0 4px 16px rgba(42, 30, 92, 0.06);
+  /* A side panel on the desktop, cast left over the dimmed page. */
+  --shadow-panel: -24px 0 64px rgba(42, 30, 92, 0.25);
+
+  /* The narrowest a desktop week's day column gets before the week scrolls sideways (AD-021). */
+  --min-width-week-column: 140px;
 
   /* The assistant's sheet: 732 px at most, and 112 px of the page always above it (AD-057). */
   --max-height-sheet: min(732px, calc(100dvh - 112px));

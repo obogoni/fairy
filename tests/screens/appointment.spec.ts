@@ -221,7 +221,7 @@ test('Faltou', async ({ page }) => {
   const { ids } = await monday(page);
   await setStatus(page, ids['Carlos Lima'] ?? '', 'missed');
   await open(page, `/consulta/${ids['Carlos Lima'] ?? ''}?dia=${MONDAY}`);
-  await expect(consulta(page).locator('.consulta__badge')).toHaveText('Faltou');
+  await expect(consulta(page).getByTestId('faltou-badge')).toHaveText('Faltou');
 
   await shoot(page, 'faltou');
 });

@@ -12,16 +12,16 @@ test('the appointment screen shows the place, the patient, the time and the phon
   await open(page, `/consulta/${ids['Juliana Rocha'] ?? ''}?dia=2026-11-30`);
   const screen = consulta(page);
 
-  await expect(screen.locator('.consulta__place')).toHaveText('Odonto Centro');
-  await expect(screen.locator('.consulta__place').getByTestId('workplace-dot')).toHaveCSS(
+  await expect(screen.getByTestId('consulta-place')).toHaveText('Odonto Centro');
+  await expect(screen.getByTestId('consulta-place').getByTestId('workplace-dot')).toHaveCSS(
     'background-color',
     COLOURS[1] ?? '',
   );
   await expect(screen.getByRole('heading', { level: 1 })).toHaveText('Juliana Rocha');
-  await expect(screen.locator('.consulta__when')).toHaveText(
+  await expect(screen.getByTestId('consulta-when')).toHaveText(
     'Segunda, 30 nov · 11:30 – 12:30 · 60 min',
   );
-  await expect(screen.locator('.consulta__when strong')).toHaveText('11:30 – 12:30');
+  await expect(screen.getByTestId('consulta-when').locator('strong')).toHaveText('11:30 – 12:30');
   await expect(screen.getByText('(11) 90000-0002')).toBeVisible();
   await expect(screen.getByRole('link', { name: 'Ligar' })).toHaveAttribute(
     'href',
@@ -54,7 +54,7 @@ test('an appointment without a phone shows sem telefone and no links', async ({ 
   await open(page, `/consulta/${ids['Ana Souza'] ?? ''}?dia=2026-11-30`);
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ana Souza');
-  await expect(page.locator('.consulta__phone')).toHaveText('sem telefone');
+  await expect(page.getByTestId('consulta-phone')).toHaveText('sem telefone');
   await expect(page.getByRole('link', { name: 'Ligar' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'WhatsApp' })).toHaveCount(0);
   await expect(page.getByText('Abre o telefone')).toHaveCount(0);

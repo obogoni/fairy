@@ -167,7 +167,7 @@ function DesktopPage({ target, ready }: { target: Target; ready: Ready }) {
           <main
             className="grid min-w-0 grow-999 basis-160 gap-2 overflow-x-auto"
             style={{
-              gridTemplateColumns: `repeat(${String(days.length)}, minmax(var(--week-column-min), 1fr))`,
+              gridTemplateColumns: `repeat(${String(days.length)}, minmax(var(--min-width-week-column), 1fr))`,
             }}
           >
             {days.map((day) => {

@@ -10,7 +10,7 @@ test('a scheduled appointment offers its four changes', async ({ page }) => {
   await open(page, `/consulta/${id}?dia=${MONDAY}`);
   const screen = consulta(page);
 
-  await expect(screen.locator('.changes__item')).toHaveText([
+  await expect(screen.getByTestId('change')).toHaveText([
     'Mover para outro horário',
     'Corrigir nome, telefone ou duração',
     'Cancelar consulta',
@@ -30,10 +30,10 @@ test('a scheduled appointment offers its four changes', async ({ page }) => {
 
   // Under the phone card.
   const phone = await screen.getByRole('link', { name: 'WhatsApp' }).boundingBox();
-  const first = await screen.locator('.changes__item').first().boundingBox();
+  const first = await screen.getByTestId('change').first().boundingBox();
   expect((first?.y ?? 0) >= (phone?.y ?? 0) + (phone?.height ?? 0)).toBe(true);
   // No "Faltou" badge on a scheduled appointment.
-  await expect(screen.locator('.consulta__badge')).toHaveCount(0);
+  await expect(screen.getByTestId('faltou-badge')).toHaveCount(0);
 });
 
 test('Faltou waits for the start of the appointment', async ({ page }) => {
@@ -71,7 +71,7 @@ test('Faltou marks a past appointment and Desfazer falta takes it back', async (
 
   await screen.getByRole('button', { name: 'Faltou', exact: true }).click();
 
-  await expect(screen.locator('.consulta__badge')).toHaveText('Faltou');
+  await expect(screen.getByTestId('faltou-badge')).toHaveText('Faltou');
   await expect(screen.getByRole('heading', { level: 1 })).toHaveText('Carlos Lima');
   await expect(screen.getByText('(11) 90000-0001')).toBeVisible();
   await expect(screen.getByRole('link', { name: 'Ligar' })).toBeVisible();
@@ -94,14 +94,14 @@ test('Faltou marks a past appointment and Desfazer falta takes it back', async (
   await seed(page, who, { patientName: 'Paulo Mendes', localDate: MONDAY, localStart: '10:00' });
   await screen.getByRole('button', { name: 'Desfazer falta' }).click();
 
-  await expect(screen.locator('.changes__item')).toHaveText([
+  await expect(screen.getByTestId('change')).toHaveText([
     'Mover para outro horário',
     'Corrigir nome, telefone ou duração',
     'Cancelar consulta',
     'Faltou',
   ]);
   await expect(overlapSheet(page)).toHaveCount(0);
-  await expect(screen.locator('.consulta__badge')).toHaveCount(0);
+  await expect(screen.getByTestId('faltou-badge')).toHaveCount(0);
   await expect(screen.getByRole('note')).toHaveCount(0);
   expect((await stored(id)).status).toBe('scheduled');
 });
