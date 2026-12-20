@@ -49,10 +49,17 @@ jobs:
         if: github.event_name == 'pull_request'
         run: scripts/ci-scope.sh "origin/${{ github.base_ref }}"
 
-  test:
-    name: Unit and integration tests, schema in sync
+  # Gate 5 and 6 in shards: each runner takes its share of the integration files, with its own
+  # Postgres and mock issuer, so files still run one at a time inside a shard. The unit tests and
+  # the schema check run once, in the first shard. The `test` job below holds the required name.
+  test-shard:
+    name: Unit and integration tests, shard ${{ matrix.shard }}
     needs: checks
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     # An empty image starts no container: a docs-only pull request runs no database tests.
     services:
       postgres:
@@ -92,15 +99,32 @@ jobs:
           echo "TEST_FAIRY_APP_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
           echo "TEST_FAIRY_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
       - name: 'Gate 5: unit tests'
+        if: strategy.job-index == 0
         run: pnpm test:unit --reporter=verbose
+      # The shard comes from the matrix itself, never a literal (see Gate 8).
       - name: 'Gate 5: integration tests'
         if: needs.checks.outputs.docs-only != 'true'
-        run: pnpm test:int --reporter=verbose
+        env:
+          SHARD_INDEX: ${{ strategy.job-index }}
+          SHARD_TOTAL: ${{ strategy.job-total }}
+        run: pnpm test:int --reporter=verbose --shard="$((SHARD_INDEX + 1))/${SHARD_TOTAL}"
       - name: 'Gate 6: generated schema in sync'
-        if: needs.checks.outputs.docs-only != 'true'
+        if: needs.checks.outputs.docs-only != 'true' && strategy.job-index == 0
         env:
           DATABASE_OWNER_URL: postgres://postgres:postgres@localhost:5432/fairy_schema?sslmode=disable
         run: pnpm db:migrate && scripts/check-schema-sync.sh
+
+  # The required check `Unit and integration tests, schema in sync` (protect-main): it passes only
+  # when every shard did. The shards never skip: on a docs-only pull request they run the unit tests.
+  test:
+    name: Unit and integration tests, schema in sync
+    needs: test-shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every test shard passed
+        run: scripts/ci-shards-passed.sh "${{ needs.test-shard.result }}" false
 
   build:
     name: Build
@@ -127,7 +151,7 @@ jobs:
   # its own Postgres, mock issuer and server. The `e2e` job below holds the required name.
   e2e-shard:
     name: End to end, shard ${{ matrix.shard }}
-    needs: [checks, build, test]
+    needs: [checks, build, test-shard]
     if: needs.checks.outputs.docs-only != 'true'
     runs-on: ubuntu-latest
     strategy:

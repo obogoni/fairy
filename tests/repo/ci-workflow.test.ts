@@ -126,10 +126,11 @@ it('the test job runs only unit tests on docs-only pull requests', () => {
   const unit = stepRunning('pnpm test:unit');
   const integration = stepRunning('pnpm test:int');
   const schema = stepRunning('scripts/check-schema-sync.sh');
-  expect(unit.if).toBeUndefined();
+  // The unit tests and the schema check run once, in the first shard.
+  expect(unit.if).toBe('strategy.job-index == 0');
   expect(unit.run).not.toContain('pnpm test:int');
   expect(integration.if).toBe(notDocsOnly);
-  expect(schema.if).toBe(notDocsOnly);
+  expect(schema.if).toBe(`${notDocsOnly} && strategy.job-index == 0`);
   expect(jobRunning('pnpm test:unit')).toBe(jobRunning('pnpm test:int'));
   expect(workflow.jobs[jobRunning('pnpm test:int')]?.if).toBeUndefined();
 
@@ -178,6 +179,18 @@ it('the e2e gate is a summary of its shards, decided by the shards script', () =
     `scripts/ci-shards-passed.sh "\${{ needs.${shards}.result }}" "\${{ needs.checks.outputs.docs-only == 'true' }}"`,
   ]);
   expect(workflow.jobs[shards]?.strategy?.['fail-fast']).toBe(false);
+});
+
+it('the tests gate is a summary of its shards, which never skip', () => {
+  const { job, shards } = summaryOf('Unit and integration tests, schema in sync');
+  expect(shards).toBe(jobRunning('pnpm test:int'));
+  expect(job.if).toBe('always()');
+  expect(job.steps.map((step) => step.run).filter(Boolean)).toEqual([
+    `scripts/ci-shards-passed.sh "\${{ needs.${shards}.result }}" false`,
+  ]);
+  expect(workflow.jobs[shards]?.strategy?.['fail-fast']).toBe(false);
+  // Every e2e shard waits for every test shard, not for the summary alone.
+  expect(needs(jobRunning('playwright test'))).toContain(shards);
 });
 
 it('every shard argument comes from the matrix, never a literal', () => {
