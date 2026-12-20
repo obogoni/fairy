@@ -309,7 +309,7 @@ function Line({
           <p className={pastedClass}>Mensagem colada</p>
           <p
             data-testid="pasted-text"
-            className="max-w-75 rounded-18 rounded-tl-4 border-1.5 border-mist bg-white px-3.5 py-3 text-15 leading-140 wrap-anywhere whitespace-pre-wrap"
+            className="box-content max-w-75 rounded-18 rounded-tl-4 border-1.5 border-mist bg-white px-3.5 py-3 text-15 leading-140 wrap-anywhere whitespace-pre-wrap"
           >
             {shown.text}
           </p>

@@ -180,7 +180,8 @@ export function DesktopMonth({
             </ul>
           )}
         </aside>
-        <main className="flex min-w-0 grow-999 basis-160 flex-col gap-2 rounded-24 bg-white p-4">
+        {/* Content-box: its 640 px basis is the grid, the padding outside it (Preflight, FRY-87). */}
+        <main className="box-content flex min-w-0 grow-999 basis-160 flex-col gap-2 rounded-24 bg-white p-4">
           <Grid weeks={monthWeeks(rows.data, chosen.month, now.day)} chosen={chosen.day} />
           <div className="flex flex-wrap items-center gap-4 px-1 pt-1.5">
             <MonthLegend wide />
