@@ -1,6 +1,6 @@
 # 0025. Tailwind with a Siso-only theme, enforced by lint
 
-- **Status:** Accepted; amended by [0026](0026-legacy-stylesheets-in-a-layer-below-utilities.md) (legacy stylesheets load into a layer below utilities)
+- **Status:** Accepted; amended by [0026](0026-legacy-stylesheets-in-a-layer-below-utilities.md) (legacy stylesheets load into a layer below utilities); the migration it planned closed in [FRY-87](https://linear.app/obogoni/issue/FRY-87): Preflight is on and the allow-list is gone (AD-061)
 - **Date:** 2026-12-17
 - **Decided by:** obogoni, in [FRY-71](https://linear.app/obogoni/issue/FRY-71) and its plan, `.specs/features/styling/plan.md` (AD-045, AD-046)
 - **Builds on:** [ADR 0001](0001-react-spa-with-json-api.md), [ADR 0017](0017-client-slices-apart-and-zod-mini.md), [ADR 0024](0024-screenshot-tests-in-the-playwright-docker-browser.md)

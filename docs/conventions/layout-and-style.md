@@ -48,8 +48,9 @@ tests/e2e/              Playwright
 
 Why: [ADR 0025](../adr/0025-tailwind-with-a-siso-only-theme.md) and [ADR 0026](../adr/0026-legacy-stylesheets-in-a-layer-below-utilities.md). `pnpm lint` enforces what a rule can check; the rest is review.
 
-- Style with Tailwind utilities on the element. New UI adds no stylesheet. The legacy stylesheets under `src/client/` are converted one per ticket, with zero screenshot diffs.
-- The legacy stylesheets load only through `src/client/legacy.css`, into a `legacy` layer below the utilities, so a utility on an element beats a legacy rule on it. A converted element keeps a shared legacy class it still needs (`row`, `back`) and overrides it with utilities beside it. Converting a stylesheet deletes it and its line in `legacy.css`.
+- Style with Tailwind utilities on the element. `src/client/siso.css` is the client's only stylesheet, imported by `main.tsx` alone; new UI adds none.
+- Tailwind's Preflight resets every element in the `base` layer. Above it in the same layer sit Siso's page defaults: `html` at `line-height: normal`, Nunito, índigo on lavender, and links in `link` colour, underlined, índigo under the pointer. Preflight's WebKit-only rules are set back to the browser's own, so an iPhone draws what the Chromium pictures show (AD-061).
+- Every element is `border-box`. Where a size is meant for the content with padding or a border outside it, write `box-content` beside it (`box-content max-w-75 px-3.5`).
 - Siso's values live only in the theme, `src/client/siso.css`: colours by name (`bg-indigo`, `text-sun`), sizes, radii and line heights by their value (`text-15`, `rounded-22`, `leading-135`). A value outside it, an arbitrary value (`p-[13px]`), `!important` or an opacity modifier (`bg-indigo/40`) fails lint. A value Siso lacks is added to the theme, not worked around.
 - Phone first: the phone's class, then `md:` beside it for 768 px and up (`gap-3 md:gap-4`). That is the one breakpoint between phone and desktop. `lg` (1100 px) only tightens the desktop at its narrow widths, written `max-lg:` beside the desktop's class (`px-3 max-lg:px-2`, AD-051).
 - A class name is written whole. Never build one from pieces (`` `month__day--${shade}` ``): map each case to its full string, so lint and search find every use.
@@ -57,4 +58,4 @@ Why: [ADR 0025](../adr/0025-tailwind-with-a-siso-only-theme.md) and [ADR 0026](.
 - A class string written a third time becomes a component with its variants as props, as `Toast` in `features/agenda/toast-view.tsx` did.
 - What every slice draws alike lives in `src/client/common/ui.tsx`: `Button`, `Field`, `Card`, `Steps`, and `*Class` constants such as `errorClass` and `hiddenClass` (text read aloud, never seen: `sr-only` keeps a `-1px` margin otherwise, AD-053).
 - `hover:` is the plain `:hover`, on a touch screen too, as the stylesheets wrote it (AD-052).
-- A `hover:` copy of a class already in the string (`text-white hover:text-white`) changes nothing, since a utility already beats the legacy `a:hover`: `pnpm lint` rejects it. A copy beside the same kind of class under another variant (`text-white md:text-indigo hover:text-white`) is allowed, as it can matter there.
+- A `hover:` copy of a class already in the string (`text-white hover:text-white`) changes nothing, since a utility already beats the base layer's `a:hover`: `pnpm lint` rejects it. A copy beside the same kind of class under another variant (`text-white md:text-indigo hover:text-white`) is allowed, as it can matter there.

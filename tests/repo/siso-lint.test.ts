@@ -1,21 +1,13 @@
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import betterTailwind from 'eslint-plugin-better-tailwindcss';
 import { ESLint, type Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   ARBITRARY,
   LEADING,
-  LEGACY_VARIANT,
   LG_UP,
-  legacyClasses,
   MODIFIER,
   sisoPlugin,
-  sisoTailwind,
-  TEST_HOOKS,
-  THEME,
   USELESS_HOVER,
 } from '../../siso-lint.mjs';
 
@@ -25,31 +17,6 @@ import {
 
 const SAMPLE = 'src/client/features/sample/sample.tsx';
 let eslint: ESLint;
-let withLegacy: ESLint;
-
-/**
- * A client folder that still holds a legacy stylesheet. The repo holds none since FRY-85, so the
- * allow-list's rules are proven against this one until FRY-87 removes them. Its comment and its
- * string hold words a selector must not be read from.
- */
-const LEGACY_FIXTURE = `/* The agenda (captures 04 and 05): md widths, .css and .tsx files, toast, booking. */
-.agenda__head {
-  display: flex;
-}
-.row,
-.row:hover {
-  gap: 12px;
-}
-.panel__dialog::after {
-  content: '.primeiro-uso';
-}
-@media (min-width: 768px) {
-  .row {
-    gap: 16px;
-  }
-}
-`;
-const fixture = mkdtempSync(join(tmpdir(), 'siso-lint-'));
 
 function linter(rules: Partial<Linter.RulesRecord>, settings: Record<string, unknown>): ESLint {
   return new ESLint({
@@ -75,21 +42,11 @@ beforeAll(async () => {
     ),
   );
   eslint = linter(rules, resolved.settings ?? {});
-
-  mkdirSync(join(fixture, 'src/client/features/agenda'), { recursive: true });
-  copyFileSync(THEME, join(fixture, THEME));
-  writeFileSync(join(fixture, 'src/client/features/agenda/agenda.css'), LEGACY_FIXTURE);
-  // The repo's rules, with the allow-list read from the fixture's stylesheets.
-  withLegacy = linter({ ...rules, ...sisoTailwind(fixture).rules }, resolved.settings ?? {});
 }, 60_000);
 
-afterAll(() => {
-  rmSync(fixture, { recursive: true, force: true });
-});
-
-/** What lint says about `code`, as `rule: message` lines; `against` the fixture's stylesheets. */
-async function findings(code: string, against = eslint): Promise<string[]> {
-  const [result] = await against.lintText(code, { filePath: SAMPLE });
+/** What lint says about `code`, as `rule: message` lines. */
+async function findings(code: string): Promise<string[]> {
+  const [result] = await eslint.lintText(code, { filePath: SAMPLE });
   return (result?.messages ?? []).map((message) => `${message.ruleId ?? ''}: ${message.message}`);
 }
 
@@ -175,10 +132,6 @@ describe('a class that exists nowhere fails (criterion 11)', () => {
     ]);
   });
 
-  it('passes for a class a remaining stylesheet defines', async () => {
-    expect(await findings(inClassName('agenda__head row'), withLegacy)).toEqual([]);
-  });
-
   // month.css is converted and its test hook gone (month-tailwind plan, criterion 10).
   it.each(['month__day', 'legend', 'switch--three', 'month__empty'])(
     '%s, a class of a converted stylesheet',
@@ -199,14 +152,19 @@ describe('a class that exists nowhere fails (criterion 11)', () => {
     },
   );
 
-  it.each(['md:agenda__head', 'max-md:panel__dialog', 'hover:row'])(
-    '%s, a legacy class under a variant, which nothing styles (review F1)',
+  // No legacy allow-list is left: a former legacy class under a variant is unknown too (FRY-87).
+  it.each(['md:agenda__head', 'max-md:panel__dialog', 'hover:row', 'md:row'])(
+    '%s, a former legacy class under a variant',
     async (name) => {
-      expect(await findings(inClassName(name), withLegacy)).toEqual([
-        `better-tailwindcss/no-restricted-classes: ${LEGACY_VARIANT}`,
+      expect(await findings(inClassName(name))).toEqual([
+        `better-tailwindcss/no-unknown-classes: Unknown class detected: ${name}`,
       ]);
     },
   );
+
+  it('passes for theme classes under variants', async () => {
+    expect(await findings(inClassName('text-15 md:text-16'))).toEqual([]);
+  });
 
   // styles.css keeps only its aliases and element rules (styles-tailwind plan, criterion 11).
   it.each([
@@ -499,21 +457,5 @@ describe('a hover: copy of a class in the same string fails (FRY-90, criteria 4-
       "export const C = ({ on }: { on: boolean }) => <p className={cx(on && 'text-white', 'hover:text-white')} />;",
     ].join('\n');
     expect((await findings(code)).filter((line) => line.startsWith('siso/'))).toEqual([]);
-  });
-});
-
-describe('the legacy allow-list', () => {
-  it('holds whole class names from selectors, never words from comments or values', () => {
-    const names = legacyClasses(fixture);
-    expect(names).toEqual(['agenda__head', 'panel__dialog', 'row']);
-    for (const word of ['md', 'css', 'tsx', 'toast', 'booking', 'primeiro-uso']) {
-      expect(names).not.toContain(word);
-    }
-  });
-
-  it('names only test hooks no stylesheet defines', () => {
-    for (const hook of TEST_HOOKS) {
-      expect(legacyClasses()).not.toContain(hook);
-    }
   });
 });
