@@ -56,3 +56,4 @@ Product and architecture decisions D1 to D10 live in [the first version's design
 | [0024](0024-screenshot-tests-in-the-playwright-docker-browser.md) | Screenshot tests in the Playwright Docker browser | Accepted |
 | [0025](0025-tailwind-with-a-siso-only-theme.md) | Tailwind with a Siso-only theme, enforced by lint | Accepted; amended by 0026; migration closed in FRY-87 |
 | [0026](0026-legacy-stylesheets-in-a-layer-below-utilities.md) | Legacy stylesheets in a layer below utilities | Accepted; retired by FRY-87 |
+| [0027](0027-ci-gates-in-shards-behind-summary-jobs.md) | CI gates in shards, behind summary jobs that keep the required names | Accepted |

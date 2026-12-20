@@ -129,8 +129,8 @@ The test gate before e2e gets shorter, so e2e starts sooner.
 ### S3: setup cost and the record (P2)
 
 13. WHEN Q3's measurement shows the Chromium cache saves time on a shard THEN Chromium SHALL come from `actions/cache` keyed on the installed `@playwright/test` version, with `playwright install-deps chromium` on a hit; otherwise the CI workflow SHALL say why it is not cached.
-14. `docs/conventions/tests-and-ci.md` SHALL say how gates 5 and 8 are split and that the summary jobs hold the required names, and link ADR 0028.
-15. ADR 0028 SHALL record the shard-and-summary shape and the rejected ruleset rename; `docs/adr/README.md` SHALL list it.
+14. `docs/conventions/tests-and-ci.md` SHALL say how gates 5 and 8 are split and that the summary jobs hold the required names, and link ADR 0027.
+15. ADR 0027 SHALL record the shard-and-summary shape and the rejected ruleset rename; `docs/adr/README.md` SHALL list it.
 16. The PR SHALL show the critical-path time and the e2e and integration job times for each measured shard count against run `50505601426`, with the same number of tests passing, and say why N and M were chosen.
 
 ## Out of scope

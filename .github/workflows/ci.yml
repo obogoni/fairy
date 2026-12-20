@@ -58,6 +58,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # Measured on PR #89 (ADR 0027): a third shard saved nothing, since the first also runs the
+      # unit tests and the schema check.
       matrix:
         shard: [1, 2]
     # An empty image starts no container: a docs-only pull request runs no database tests.
@@ -157,6 +159,7 @@ jobs:
     strategy:
       # One run shows every failing file, not only the first shard's.
       fail-fast: false
+      # Measured on PR #89 (ADR 0027): the longest shard took 222 s at 2, 191 s at 3, 152 s at 4.
       matrix:
         shard: [1, 2, 3, 4]
     services:
@@ -199,6 +202,8 @@ jobs:
       - name: Installed Playwright version
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      # Playwright's docs advise against caching browsers; measured on PR #89, a hit plus the
+      # system libraries took a median of about 12.5 s against about 18 s for the full install.
       - name: Cache the Playwright browsers
         id: browsers
         uses: actions/cache@v4
@@ -235,7 +240,7 @@ jobs:
           retention-days: 7
 
   # The required check `End to end, phone and desktop` (protect-main): it passes only when every
-  # shard did, or when none ran on a docs-only pull request (ADR 0028).
+  # shard did, or when none ran on a docs-only pull request (ADR 0027).
   e2e:
     name: End to end, phone and desktop
     needs: [checks, e2e-shard]

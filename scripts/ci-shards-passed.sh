@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Decides a summary job's result from its shards' (ADR 0028, tests-and-ci.md). The summary holds
+# Decides a summary job's result from its shards' (ADR 0027, tests-and-ci.md). The summary holds
 # the name the protect-main ruleset requires, so it passes only when every shard succeeded, or
 # when the shards were skipped on purpose: a docs-only pull request (ADR 0019). A failed,
 # cancelled or skipped-after-a-failure matrix fails it.

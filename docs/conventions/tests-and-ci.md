@@ -1,6 +1,6 @@
 # Tests and CI gates
 
-Why: D2, D4, D10, [ADR 0002](../adr/0002-nestjs-for-the-api.md), [ADR 0019](../adr/0019-skip-heavy-ci-gates-on-docs-only-pull-requests.md).
+Why: D2, D4, D10, [ADR 0002](../adr/0002-nestjs-for-the-api.md), [ADR 0019](../adr/0019-skip-heavy-ci-gates-on-docs-only-pull-requests.md), [ADR 0027](../adr/0027-ci-gates-in-shards-behind-summary-jobs.md).
 
 ## Levels
 
@@ -31,6 +31,8 @@ Why: D2, D4, D10, [ADR 0002](../adr/0002-nestjs-for-the-api.md), [ADR 0019](../a
 6. `pnpm db:migrate`, `pnpm db:pull`, then `git diff --exit-code src/server/db/generated`
 7. Client and server build
 8. Playwright against the build, at both widths, and the screenshot tests
+
+Gates 5 and 8 run in shards ([ADR 0027](../adr/0027-ci-gates-in-shards-behind-summary-jobs.md)). The integration files split over 2 `test-shard` runners and the Playwright files over 4 `e2e-shard` runners, each with its own Postgres and mock issuer. The unit tests and gate 6 run once, in the first test shard, and every e2e shard starts only after every test shard and the build pass. The required names `Unit and integration tests, schema in sync` and `End to end, phone and desktop` belong to summary jobs, which pass only when every shard did (`scripts/ci-shards-passed.sh`). A shard's `--shard` argument comes from `strategy.job-index` and `strategy.job-total`, never a literal, so changing a matrix's size is the whole change. A failed e2e shard uploads its `test-results/` as `test-results-shard-<n>`.
 
 The assistant eval runs beside them. When a pull request changes `src/server/features/assistant/`, `src/shared/assistant.ts`, `src/shared/appointment.ts`, `src/shared/local-date.ts` or `scripts/eval-assistant.mts`, the `Assistant eval` job runs `pnpm eval:assistant` in the `staging` environment with its key: 54 invented cases against the real model (40 bookings, and 14 moves and cancels against fixed appointments), which must pass at 90% with no date question answered by a proposal. `scripts/assistant-eval-scope.sh` decides it; any other pull request passes the job without calling Anthropic. The eval spends tokens, so it is not run on pushes to `main`.
 
