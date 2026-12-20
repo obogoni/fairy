@@ -29,7 +29,7 @@ When this ships, the same tests run in shards on parallel runners, a full run ta
 | --- | --- | --- |
 | A PR merges with a failing, cancelled or never-run shard | The required check names move to two summary jobs that run with `always()` and fail unless every shard they need succeeded (or, for e2e, was skipped on a docs-only PR) | 3, 4, 5, 6 |
 | e2e runs before the unit and integration tests pass | Every e2e shard `needs` every test shard and `build` | 7 |
-| A test stops running without anyone noticing (a shard's denominator differs from the matrix, a project is dropped) | Every `--shard` argument is `${{ strategy.job-index + 1 }}/${{ strategy.job-total }}`, never a literal, and `tests/repo/ci-workflow.test.ts` rejects any other; this PR also shows the same counts before and after | 1, 9, 11, 12, 16 |
+| A test stops running without anyone noticing (a shard's denominator differs from the matrix, a project is dropped) | Every `--shard` argument is built from `strategy.job-index` and `strategy.job-total`, never a literal, and `tests/repo/ci-workflow.test.ts` rejects any other; this PR also shows the same counts before and after | 1, 9, 11, 12, 16 |
 | A docs-only PR is blocked | The e2e summary accepts `skipped` only when `docs-only` is `true` | 5 |
 | A push to `main` deploys without every shard having passed | The summary jobs and the shards carry no PR-only condition, so a push runs them all and the deploy workflow reads the run's conclusion | 6 |
 | The schema-sync gate or the unit tests run zero times | They run in exactly one test shard | 2 |
@@ -93,6 +93,8 @@ None - nothing consumed outside. The four required check names stay the same.
 | --- | --- | --- |
 | 1. Matrix shards with a summary job that keeps the required name, a pattern later jobs copy | `e2e-shard` with `strategy: { fail-fast: false, matrix: { shard: [1, 2, 3] } }`, and job `e2e` named `End to end, phone and desktop` with `needs: [checks, e2e-shard]`, `if: always()`, one step that fails unless `needs.e2e-shard.result` is `success`, or `skipped` with `docs-only` `true`. The same for tests | Renaming the required checks in the ruleset to each shard's name: an outward change to `protect-main`, redone every time the shard count changes, and a shard dropped from the matrix would silently stop being required |
 
+- Found in S1: GitHub expressions have no arithmetic, so `${{ strategy.job-index + 1 }}` cannot be written; the shell adds the 1 to `strategy.job-index`, passed in `SHARD_INDEX` (criteria 1, 11, 12 read that way). A literal denominator stays rejected.
+- The summary rule lives in `scripts/ci-shards-passed.sh`, run by `tests/repo/ci-shards-passed.test.ts`, so its examples (criteria 4, 5, 11) are tested where the repo's tests reach
 - Nothing else in this change is hard to reverse
 
 ## Criteria
@@ -103,7 +105,7 @@ A code PR's e2e gate takes about half the time, and a failed shard still blocks 
 
 **Acceptance Criteria**
 
-1. WHEN CI runs every gate THEN the Playwright suite SHALL run in N shards on separate runners with `--shard=${{ strategy.job-index + 1 }}/${{ strategy.job-total }}`, each with its own Postgres, mock issuer and server, at both widths. N is chosen by measurement (criterion 16).
+1. WHEN CI runs every gate THEN the Playwright suite SHALL run in N shards on separate runners with `--shard="$((SHARD_INDEX + 1))/${SHARD_TOTAL}"` (`SHARD_INDEX` and `SHARD_TOTAL` set from `strategy.job-index` and `strategy.job-total`), each with its own Postgres, mock issuer and server, at both widths. N is chosen by measurement (criterion 16).
 2. WHEN CI runs every gate THEN the unit tests and the schema-sync gate SHALL each run exactly once, and the integration files SHALL each run exactly once across the test shards.
 3. The job named `End to end, phone and desktop` SHALL exist and SHALL run after every e2e shard finishes, whatever their results.
 4. IF any e2e shard failed or was cancelled THEN `End to end, phone and desktop` SHALL fail.
@@ -120,9 +122,9 @@ A code PR's e2e gate takes about half the time, and a failed shard still blocks 
 
 The test gate before e2e gets shorter, so e2e starts sooner.
 
-11. WHEN CI runs every gate THEN the integration tests SHALL run in M shards with `--shard=${{ strategy.job-index + 1 }}/${{ strategy.job-total }}`, each with its own Postgres and mock issuer, and the job named `Unit and integration tests, schema in sync` SHALL pass only WHEN every test shard succeeded.
+11. WHEN CI runs every gate THEN the integration tests SHALL run in M shards with `--shard="$((SHARD_INDEX + 1))/${SHARD_TOTAL}"` (`SHARD_INDEX` and `SHARD_TOTAL` set from `strategy.job-index` and `strategy.job-total`), each with its own Postgres and mock issuer, and the job named `Unit and integration tests, schema in sync` SHALL pass only WHEN every test shard succeeded.
     - shard 1 fails → fails; every shard succeeded → passes; on a docs-only PR, the shards run the unit tests and skip integration, and the summary passes
-12. IF a shard job loses its summary, a summary stops checking every shard's result, or a `--shard` argument is anything but `${{ strategy.job-index + 1 }}/${{ strategy.job-total }}`, THEN `tests/repo/ci-workflow.test.ts` SHALL fail.
+12. IF a shard job loses its summary, a summary stops checking every shard's result, or a `--shard` argument is anything but `--shard="$((SHARD_INDEX + 1))/${SHARD_TOTAL}"` from `strategy.job-index` and `strategy.job-total`, THEN `tests/repo/ci-workflow.test.ts` SHALL fail.
 
 ### S3: setup cost and the record (P2)
 

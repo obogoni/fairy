@@ -123,11 +123,18 @@ jobs:
           path: dist/
           retention-days: 1
 
-  e2e:
-    name: End to end, phone and desktop
+  # Gate 8 in shards: each runner takes its share of the Playwright files at both widths, with
+  # its own Postgres, mock issuer and server. The `e2e` job below holds the required name.
+  e2e-shard:
+    name: End to end, shard ${{ matrix.shard }}
     needs: [checks, build, test]
     if: needs.checks.outputs.docs-only != 'true'
     runs-on: ubuntu-latest
+    strategy:
+      # One run shows every failing file, not only the first shard's.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
         image: postgres:19
@@ -173,16 +180,33 @@ jobs:
         run: |
           echo "TEST_FAIRY_APP_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
           echo "TEST_FAIRY_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      # The shard comes from the matrix itself, never a literal, so a resized matrix can't leave
+      # a block of files unrun (expressions have no arithmetic, so the shell adds the 1).
       - name: 'Gate 8: Playwright at phone and desktop widths, and the screenshots'
-        run: pnpm exec playwright test --reporter=list
+        env:
+          SHARD_INDEX: ${{ strategy.job-index }}
+          SHARD_TOTAL: ${{ strategy.job-total }}
+        run: pnpm exec playwright test --reporter=list --shard="$((SHARD_INDEX + 1))/${SHARD_TOTAL}"
       # A screenshot that differs leaves its expected, actual and diff images here.
       - name: Upload the failed tests' results
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results
+          name: test-results-shard-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
+
+  # The required check `End to end, phone and desktop` (protect-main): it passes only when every
+  # shard did, or when none ran on a docs-only pull request (ADR 0028).
+  e2e:
+    name: End to end, phone and desktop
+    needs: [checks, e2e-shard]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every e2e shard passed
+        run: scripts/ci-shards-passed.sh "${{ needs.e2e-shard.result }}" "${{ needs.checks.outputs.docs-only == 'true' }}"
 
   # The assistant eval (assistant plan S4): fake messages through the turn code against Anthropic's
   # API, with the `staging` environment's own key, only when the pull request changes the assistant
