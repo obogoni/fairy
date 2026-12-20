@@ -709,6 +709,8 @@ const changesClass = 'flex flex-col rounded-28 bg-white px-5 py-2';
 const changeClass = {
   plain:
     'flex min-h-14 cursor-pointer items-center gap-3.5 border-x-0 border-t-0 border-b border-mist bg-transparent p-0 text-left font-body text-16 font-bold text-indigo no-underline last:border-b-0 disabled:cursor-default disabled:opacity-60',
+  // A link measures 56 px inside its line, where a button's 56 px holds it (Preflight, FRY-87).
+  link: 'box-content flex min-h-14 cursor-pointer items-center gap-3.5 border-x-0 border-t-0 border-b border-mist bg-transparent p-0 text-left font-body text-16 font-bold text-indigo no-underline last:border-b-0',
   danger:
     'flex min-h-14 cursor-pointer items-center gap-3.5 border-x-0 border-t-0 border-b border-mist bg-transparent p-0 text-left font-body text-16 font-bold text-danger no-underline last:border-b-0 disabled:cursor-default disabled:opacity-60',
   // Under the pointer "Faltou" drops to 56 px, as agenda.css's `.changes__item:hover` made it: a
@@ -785,11 +787,11 @@ function Changes({
   return (
     <>
       <div className={changesClass} data-testid="consulta-changes">
-        <Link className={changeClass.plain} to={editPath(appointment)} data-testid="change">
+        <Link className={changeClass.link} to={editPath(appointment)} data-testid="change">
           <MoveMark />
           <span className={changeLabelClass}>Mover para outro horário</span>
         </Link>
-        <Link className={changeClass.plain} to={editPath(appointment)} data-testid="change">
+        <Link className={changeClass.link} to={editPath(appointment)} data-testid="change">
           <PencilMark />
           <span className={changeLabelClass}>Corrigir nome, telefone ou duração</span>
         </Link>

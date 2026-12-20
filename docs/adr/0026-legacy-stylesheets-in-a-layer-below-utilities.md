@@ -1,6 +1,6 @@
 # 0026. Legacy stylesheets in a layer below utilities
 
-- **Status:** Accepted
+- **Status:** Accepted; retired by [FRY-87](https://linear.app/obogoni/issue/FRY-87): no legacy stylesheet remains, and the `legacy` layer and `legacy.css` are gone (AD-061)
 - **Date:** 2026-12-17
 - **Decided by:** the FRY-79 build, under the run obogoni pre-approved for FRY-78 to FRY-86, in `.specs/features/month-tailwind/plan.md` (AD-048, AD-049)
 - **Builds on:** [ADR 0025](0025-tailwind-with-a-siso-only-theme.md), which it amends

@@ -1,8 +1,0 @@
-/*
- * The stylesheets not yet converted to Siso's theme (ADR 0025), in the order the bundle held them
- * before they were layered, so their cascade among themselves is unchanged. The `legacy` layer sits
- * below Tailwind's utilities (siso.css), so a utility on an element beats a legacy rule on it, and
- * a converted element can override a shared class such as `.row` (AD-048). A converted stylesheet
- * is deleted and its line removed.
- */
-@import './styles.css' layer(legacy);

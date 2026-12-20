@@ -8,12 +8,89 @@
  * a 1.5 px border `border-1.5`, 18 px padding `p-4.5`. Until Siso's scale is designed, a value
  * joins only from the CSS in use (AD-045).
  *
- * No Preflight while legacy stylesheets remain: its reset would restyle their elements. They load
- * through legacy.css into the `legacy` layer, below the utilities, so a utility beats them (AD-048).
+ * Preflight resets every element in the `base` layer; Siso's page defaults sit above it in the same
+ * layer, and this is the client's only stylesheet (AD-061).
  */
-@layer theme, base, legacy, components, utilities;
+@layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities);
+
+@layer base {
+  /*
+   * Siso's page: Nunito, índigo on lavender, at the browser's own line height. Its text size and
+   * tap highlight are Preflight's WebKit-only rules, set back to the browser's own (FRY-87, Q4).
+   */
+  html {
+    line-height: normal;
+    font-family: var(--font-body);
+    color: var(--color-indigo);
+    background: var(--color-lavender);
+    -webkit-text-size-adjust: revert;
+    -webkit-tap-highlight-color: revert;
+  }
+
+  a {
+    color: var(--color-link);
+    text-decoration: revert;
+  }
+
+  a:hover {
+    color: var(--color-indigo);
+  }
+
+  /*
+   * Preflight's placeholder opacity (a Firefox fix) and colour (every browser but Safari before 17),
+   * set back to the browser's own, so a placeholder looks as before Preflight in any browser
+   * (FRY-87, Q4). A `placeholder:` utility still sets its own.
+   */
+  ::placeholder {
+    opacity: revert;
+    color: revert;
+  }
+
+  /*
+   * Preflight's rules for WebKit and Blink only, set back to the browser's own: the iPhone, which
+   * no picture is taken on, draws as before Preflight (FRY-87, Q4).
+   */
+  ::-webkit-date-and-time-value {
+    min-height: revert;
+    text-align: revert;
+  }
+
+  ::-webkit-datetime-edit {
+    display: revert;
+  }
+
+  ::-webkit-datetime-edit-fields-wrapper {
+    padding: revert;
+  }
+
+  ::-webkit-datetime-edit,
+  ::-webkit-datetime-edit-year-field,
+  ::-webkit-datetime-edit-month-field,
+  ::-webkit-datetime-edit-day-field,
+  ::-webkit-datetime-edit-hour-field,
+  ::-webkit-datetime-edit-minute-field,
+  ::-webkit-datetime-edit-second-field,
+  ::-webkit-datetime-edit-millisecond-field,
+  ::-webkit-datetime-edit-meridiem-field {
+    padding-block: revert;
+  }
+
+  ::-webkit-calendar-picker-indicator {
+    line-height: revert;
+  }
+
+  ::-webkit-inner-spin-button,
+  ::-webkit-outer-spin-button {
+    height: revert;
+  }
+
+  ::-webkit-search-decoration {
+    -webkit-appearance: revert;
+  }
+}
 
 /*
  * `hover:` is the plain `:hover` the stylesheets wrote, on a touch screen too. Tailwind's own waits
@@ -21,7 +98,7 @@
  */
 @custom-variant hover (&:hover);
 
-/* `static`: every variable is on :root, where the stylesheets' `var(--indigo)` aliases read it. */
+/* `static`: every variable is on :root, where `useIsDesktop` reads `--breakpoint-md` (AD-062). */
 @theme static {
   --*: initial;
 

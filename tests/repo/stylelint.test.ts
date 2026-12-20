@@ -35,8 +35,15 @@ describe('an undefined custom property', () => {
     expect(found[0]?.text).toContain('--nope');
   });
 
-  it('passes for a Siso token from styles.css used in a feature stylesheet', async () => {
-    expect(await warnings('.card {\n  color: var(--indigo);\n}\n')).toEqual([]);
+  it("passes for a value of Siso's theme in siso.css", async () => {
+    expect(await warnings('.card {\n  color: var(--color-indigo);\n}\n')).toEqual([]);
+  });
+
+  it('fails for an alias styles.css held before Preflight (FRY-87)', async () => {
+    const found = await warnings('.card {\n  color: var(--indigo);\n}\n');
+    expect(found.map((warning) => warning.rule)).toEqual([
+      'csstools/value-no-unknown-custom-properties',
+    ]);
   });
 
   it('passes for a property declared and used in the same file', async () => {
