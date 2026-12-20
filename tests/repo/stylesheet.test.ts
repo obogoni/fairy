@@ -75,3 +75,13 @@ describe("Preflight's WebKit-only rules are set back to the browser's own", () =
     expect(declarations(selector)).toContain(declaration);
   });
 });
+
+describe('the phone/desktop split', () => {
+  // useIsDesktop reads it on :root, where only a `static` theme puts an unused variable
+  // (preflight plan, criterion 19, AD-062).
+  it('is declared in the static theme, and not written in useIsDesktop', () => {
+    const theme = css.slice(css.indexOf('@theme static {'));
+    expect(theme).toMatch(/^@theme static \{[^]*?\n {2}--breakpoint-md: 768px;/);
+    expect(readFileSync(join(CLIENT, 'common/use-is-desktop.ts'), 'utf8')).not.toMatch(/\b768\b/);
+  });
+});

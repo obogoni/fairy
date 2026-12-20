@@ -407,7 +407,9 @@ test('a narrow desktop scrolls the week sideways, not the page', async ({ page }
   await expect(card(page)).toBeInViewport();
 });
 
-test('767 px is the phone layout and 768 px the desktop one', async ({ page }) => {
+test('767 px is the phone layout and 768 px the desktop one, on opening and on resizing', async ({
+  page,
+}) => {
   desktopOnly();
   await monday(page);
 
@@ -426,4 +428,15 @@ test('767 px is the phone layout and 768 px the desktop one', async ({ page }) =
   await expect(page.getByRole('region', { name: 'Seg 30 · hoje' })).toBeVisible();
   await expect(page.getByTestId('phone-bar')).toHaveCount(0);
   await expect(bar(page)).toHaveCount(0);
+
+  // Opened at 768 px, the page is the desktop one from the start, the width read from the theme
+  // (preflight plan, criteria 13 and 15, AD-062).
+  await page.reload();
+  await expect(deskHeader(page)).toBeVisible();
+  await expect(page.getByTestId('phone-bar')).toHaveCount(0);
+
+  // And back under it, the phone's again.
+  await page.setViewportSize({ width: 767, height: 900 });
+  await expect(page.getByTestId('phone-bar')).toBeVisible();
+  await expect(deskHeader(page)).toHaveCount(0);
 });

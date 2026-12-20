@@ -90,7 +90,7 @@
  */
 @custom-variant hover (&:hover);
 
-/* `static`: every variable is on :root, whether or not a class uses it. */
+/* `static`: every variable is on :root, where `useIsDesktop` reads `--breakpoint-md` (AD-062). */
 @theme static {
   --*: initial;
 
