@@ -3,7 +3,7 @@
 **Approved**: 2026-12-20 - user: "I approve, go ahead and build it"
 **Settled mid-build:** none
 **Review:** sent at 154ab78
-**Fix pass:** <written when the fix pass is made>
+**Fix pass:** done - finding 1 (criterion 16): PR #89's description now shows the four runs, the equal test counts and why 4 and 2 were chosen, and the diagram says 4 e2e shards; no code changed. Notes left as notes, listed in the report
 **Break the plan:** round 1 - critical: 0, high: 1 - H1 a `--shard=i/N` whose N differs from the matrix length runs green while a block of files never runs, and at every N the last shard holds every screenshot test, so one dropped matrix entry silently drops them all: the shard argument is now built from `strategy.job-index` and `strategy.job-total` (criteria 1, 11), and the repo test rejects any other shard argument (criterion 12); Must never row 3 now points at that guard instead of a one-time count
 
 ## Problem
