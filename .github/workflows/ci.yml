@@ -49,10 +49,19 @@ jobs:
         if: github.event_name == 'pull_request'
         run: scripts/ci-scope.sh "origin/${{ github.base_ref }}"
 
-  test:
-    name: Unit and integration tests, schema in sync
+  # Gate 5 and 6 in shards: each runner takes its share of the integration files, with its own
+  # Postgres and mock issuer, so files still run one at a time inside a shard. The unit tests and
+  # the schema check run once, in the first shard. The `test` job below holds the required name.
+  test-shard:
+    name: Unit and integration tests, shard ${{ matrix.shard }}
     needs: checks
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      # Measured on PR #89 (ADR 0027): a third shard saved nothing, since the first also runs the
+      # unit tests and the schema check.
+      matrix:
+        shard: [1, 2]
     # An empty image starts no container: a docs-only pull request runs no database tests.
     services:
       postgres:
@@ -92,15 +101,32 @@ jobs:
           echo "TEST_FAIRY_APP_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
           echo "TEST_FAIRY_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
       - name: 'Gate 5: unit tests'
+        if: strategy.job-index == 0
         run: pnpm test:unit --reporter=verbose
+      # The shard comes from the matrix itself, never a literal (see Gate 8).
       - name: 'Gate 5: integration tests'
         if: needs.checks.outputs.docs-only != 'true'
-        run: pnpm test:int --reporter=verbose
+        env:
+          SHARD_INDEX: ${{ strategy.job-index }}
+          SHARD_TOTAL: ${{ strategy.job-total }}
+        run: pnpm test:int --reporter=verbose --shard="$((SHARD_INDEX + 1))/${SHARD_TOTAL}"
       - name: 'Gate 6: generated schema in sync'
-        if: needs.checks.outputs.docs-only != 'true'
+        if: needs.checks.outputs.docs-only != 'true' && strategy.job-index == 0
         env:
           DATABASE_OWNER_URL: postgres://postgres:postgres@localhost:5432/fairy_schema?sslmode=disable
         run: pnpm db:migrate && scripts/check-schema-sync.sh
+
+  # The required check `Unit and integration tests, schema in sync` (protect-main): it passes only
+  # when every shard did. The shards never skip: on a docs-only pull request they run the unit tests.
+  test:
+    name: Unit and integration tests, schema in sync
+    needs: test-shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every test shard passed
+        run: scripts/ci-shards-passed.sh "${{ needs.test-shard.result }}" false
 
   build:
     name: Build
@@ -123,11 +149,19 @@ jobs:
           path: dist/
           retention-days: 1
 
-  e2e:
-    name: End to end, phone and desktop
-    needs: [checks, build, test]
+  # Gate 8 in shards: each runner takes its share of the Playwright files at both widths, with
+  # its own Postgres, mock issuer and server. The `e2e` job below holds the required name.
+  e2e-shard:
+    name: End to end, shard ${{ matrix.shard }}
+    needs: [checks, build, test-shard]
     if: needs.checks.outputs.docs-only != 'true'
     runs-on: ubuntu-latest
+    strategy:
+      # One run shows every failing file, not only the first shard's.
+      fail-fast: false
+      # Measured on PR #89 (ADR 0027): the longest shard took 222 s at 2, 191 s at 3, 152 s at 4.
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:19
@@ -165,7 +199,23 @@ jobs:
         with:
           name: dist
           path: dist/
-      - run: pnpm exec playwright install --with-deps chromium
+      - name: Installed Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      # Playwright's docs advise against caching browsers; measured on PR #89, a hit plus the
+      # system libraries took a median of about 12.5 s against about 18 s for the full install.
+      - name: Cache the Playwright browsers
+        id: browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium and its system libraries
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Chromium's system libraries (Chromium from the cache)
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
       # The screenshot projects' browser (ADR 0024): its own step, so the pull's time is visible.
       - name: Pull the screenshot browser
         run: docker pull "mcr.microsoft.com/playwright:v$(node -p "require('@playwright/test/package.json').version")-noble"
@@ -173,16 +223,33 @@ jobs:
         run: |
           echo "TEST_FAIRY_APP_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
           echo "TEST_FAIRY_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      # The shard comes from the matrix itself, never a literal, so a resized matrix can't leave
+      # a block of files unrun (expressions have no arithmetic, so the shell adds the 1).
       - name: 'Gate 8: Playwright at phone and desktop widths, and the screenshots'
-        run: pnpm exec playwright test --reporter=list
+        env:
+          SHARD_INDEX: ${{ strategy.job-index }}
+          SHARD_TOTAL: ${{ strategy.job-total }}
+        run: pnpm exec playwright test --reporter=list --shard="$((SHARD_INDEX + 1))/${SHARD_TOTAL}"
       # A screenshot that differs leaves its expected, actual and diff images here.
       - name: Upload the failed tests' results
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results
+          name: test-results-shard-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
+
+  # The required check `End to end, phone and desktop` (protect-main): it passes only when every
+  # shard did, or when none ran on a docs-only pull request (ADR 0027).
+  e2e:
+    name: End to end, phone and desktop
+    needs: [checks, e2e-shard]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every e2e shard passed
+        run: scripts/ci-shards-passed.sh "${{ needs.e2e-shard.result }}" "${{ needs.checks.outputs.docs-only == 'true' }}"
 
   # The assistant eval (assistant plan S4): fake messages through the turn code against Anthropic's
   # API, with the `staging` environment's own key, only when the pull request changes the assistant

@@ -14,6 +14,7 @@ interface Step {
 interface Job {
   name: string;
   if?: string;
+  strategy?: { 'fail-fast'?: boolean; matrix?: Record<string, unknown[]> };
   environment?: string;
   needs?: string | string[];
   outputs?: Record<string, string>;
@@ -125,10 +126,11 @@ it('the test job runs only unit tests on docs-only pull requests', () => {
   const unit = stepRunning('pnpm test:unit');
   const integration = stepRunning('pnpm test:int');
   const schema = stepRunning('scripts/check-schema-sync.sh');
-  expect(unit.if).toBeUndefined();
+  // The unit tests and the schema check run once, in the first shard.
+  expect(unit.if).toBe('strategy.job-index == 0');
   expect(unit.run).not.toContain('pnpm test:int');
   expect(integration.if).toBe(notDocsOnly);
-  expect(schema.if).toBe(notDocsOnly);
+  expect(schema.if).toBe(`${notDocsOnly} && strategy.job-index == 0`);
   expect(jobRunning('pnpm test:unit')).toBe(jobRunning('pnpm test:int'));
   expect(workflow.jobs[jobRunning('pnpm test:int')]?.if).toBeUndefined();
 
@@ -139,14 +141,80 @@ it('the test job runs only unit tests on docs-only pull requests', () => {
   );
 });
 
+// protect-main requires these four by name (gh api repos/obogoni/fairy/rulesets/28016692).
+const required = [
+  'Install, format, lint, types, migrations',
+  'Unit and integration tests, schema in sync',
+  'Build',
+  'End to end, phone and desktop',
+];
+
 it('job names match the required checks', () => {
-  expect(Object.values(workflow.jobs).map((job) => job.name)).toEqual([
-    'Install, format, lint, types, migrations',
-    'Unit and integration tests, schema in sync',
-    'Build',
-    'End to end, phone and desktop',
-    'Assistant eval',
+  const names = Object.values(workflow.jobs).map((job) => job.name);
+  for (const name of required) {
+    expect(
+      names.filter((n) => n === name),
+      name,
+    ).toHaveLength(1);
+  }
+  expect(names).toContain('Assistant eval');
+});
+
+/** The summary job holding `name`, and the shard job it reads. */
+function summaryOf(name: string): { id: string; job: Job; shards: string } {
+  const entry = Object.entries(workflow.jobs).find(([, job]) => job.name === name);
+  if (!entry) throw new Error(`No job named ${name}`);
+  const [id, job] = entry;
+  const shards = needs(id).find((dep) => workflow.jobs[dep]?.strategy?.matrix);
+  if (!shards) throw new Error(`${name} reads no matrix job`);
+  return { id, job, shards };
+}
+
+it('the e2e gate is a summary of its shards, decided by the shards script', () => {
+  const { job, shards } = summaryOf('End to end, phone and desktop');
+  expect(shards).toBe(jobRunning('playwright test'));
+  // It runs whatever the shards did, so a failed or cancelled shard is reported, not skipped.
+  expect(job.if).toBe('always()');
+  expect(job.steps.map((step) => step.run).filter(Boolean)).toEqual([
+    `scripts/ci-shards-passed.sh "\${{ needs.${shards}.result }}" "\${{ needs.checks.outputs.docs-only == 'true' }}"`,
   ]);
+  expect(workflow.jobs[shards]?.strategy?.['fail-fast']).toBe(false);
+});
+
+it('the tests gate is a summary of its shards, which never skip', () => {
+  const { job, shards } = summaryOf('Unit and integration tests, schema in sync');
+  expect(shards).toBe(jobRunning('pnpm test:int'));
+  expect(job.if).toBe('always()');
+  expect(job.steps.map((step) => step.run).filter(Boolean)).toEqual([
+    `scripts/ci-shards-passed.sh "\${{ needs.${shards}.result }}" false`,
+  ]);
+  expect(workflow.jobs[shards]?.strategy?.['fail-fast']).toBe(false);
+  // Every e2e shard waits for every test shard, not for the summary alone.
+  expect(needs(jobRunning('playwright test'))).toContain(shards);
+});
+
+it('every shard argument comes from the matrix, never a literal', () => {
+  const shardArgs = Object.values(workflow.jobs).flatMap((job) =>
+    job.steps.filter((step) => step.run?.includes('--shard')),
+  );
+  expect(shardArgs.length).toBeGreaterThan(0);
+  for (const step of shardArgs) {
+    expect(step.run).toContain('--shard="$((SHARD_INDEX + 1))/${SHARD_TOTAL}"');
+    expect(step.run?.match(/--shard/g)).toHaveLength(1);
+    expect(step.env).toEqual({
+      SHARD_INDEX: '${{ strategy.job-index }}',
+      SHARD_TOTAL: '${{ strategy.job-total }}',
+    });
+  }
+  // Every matrix job shards by that argument.
+  for (const [id, job] of Object.entries(workflow.jobs)) {
+    if (job.strategy?.matrix) {
+      expect(
+        job.steps.some((step) => step.run?.includes('--shard')),
+        id,
+      ).toBe(true);
+    }
+  }
 });
 
 it('ci: the assistant-eval job runs the eval in staging only when the assistant changed', () => {
@@ -219,4 +287,6 @@ it('gate 8 pulls the screenshot browser of the installed version and keeps the d
   const upload = steps.slice(gate + 1).find((s) => s.uses?.startsWith('actions/upload-artifact'));
   expect(upload?.if).toBe('failure()');
   expect(upload?.with?.path).toBe('test-results/');
+  // v4 refuses a second upload under one name, so each shard keeps its own.
+  expect(upload?.with?.name).toBe('test-results-shard-${{ matrix.shard }}');
 });
