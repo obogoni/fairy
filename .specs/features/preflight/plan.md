@@ -3,7 +3,7 @@
 **Approved**: 2026-12-20 - user: "approved"
 **Settled mid-build:** none
 **Review:** sent at bf6a9f0
-**Fix pass:** done - no changes needed (review: no findings; notes listed in the report)
+**Fix pass:** done - no changes needed (review: no findings; notes listed in the report). After the-judge, the user said "just fix it and then merge": the `::placeholder` reverts' comment no longer calls them WebKit-only (the-judge F1), and `::-webkit-search-decoration` is set back too (review note 1, criterion 17)
 **Break the plan:** round 1 - critical: 0, high: 3 - H1 deleting `styles.css` breaks Stylelint (`stylelint.config.mjs:17` imports it) and `tests/repo/stylelint.test.ts:38-40`: both added to the path, criterion 16. H2 Preflight's WebKit-only rules (`-webkit-text-size-adjust`, `-webkit-tap-highlight-color`, `::-webkit-datetime-edit`, `::-webkit-date-and-time-value`, the Safari placeholder guard) change iPhone screens the Chromium-only pictures cannot see: asked as Q4, undone in the base layer (criteria 17, 18). H3 a module-level read of `--breakpoint-md` runs before `siso.css` under `pnpm dev` (`main.tsx:14` before `:23`), and a throw renders React Router's English error page when the CSS fails: the read moves into `getSnapshot`/`subscribe` (criterion 12), what a missing variable does asked as Q5: phone layout, and a repo test keeps the variable in `siso.css` (criteria 14, 19)
 
 ## Problem

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // siso.css is the client's only stylesheet: Preflight in its base layer, Siso's page defaults above
-// it, and Preflight's WebKit-only rules set back to the browser's own (preflight plan, criteria 7,
+// it, and Preflight's WebKit-only and placeholder rules set back to the browser's own (preflight plan, criteria 7,
 // 17 and 18, AD-061).
 
 const CLIENT = 'src/client';
@@ -46,7 +46,7 @@ describe('the client stylesheet', () => {
   });
 });
 
-describe("Preflight's WebKit-only rules are set back to the browser's own", () => {
+describe("Preflight's WebKit-only and placeholder rules are set back to the browser's own", () => {
   const datetimeFields = [
     '::-webkit-datetime-edit',
     '::-webkit-datetime-edit-year-field',
@@ -71,6 +71,7 @@ describe("Preflight's WebKit-only rules are set back to the browser's own", () =
     [datetimeFields, 'padding-block: revert'],
     ['::-webkit-calendar-picker-indicator', 'line-height: revert'],
     ['::-webkit-inner-spin-button, ::-webkit-outer-spin-button', 'height: revert'],
+    ['::-webkit-search-decoration', '-webkit-appearance: revert'],
   ])('%s keeps %s', (selector, declaration) => {
     expect(declarations(selector)).toContain(declaration);
   });

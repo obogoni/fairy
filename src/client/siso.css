@@ -40,15 +40,19 @@
   }
 
   /*
-   * Preflight's rules for WebKit and Blink only, set back to the browser's own: the iPhone, which
-   * no picture is taken on, draws as before Preflight (FRY-87, Q4). The placeholder's opacity and
-   * colour are among them; a `placeholder:` utility still sets its own.
+   * Preflight's placeholder opacity (a Firefox fix) and colour (every browser but Safari before 17),
+   * set back to the browser's own, so a placeholder looks as before Preflight in any browser
+   * (FRY-87, Q4). A `placeholder:` utility still sets its own.
    */
   ::placeholder {
     opacity: revert;
     color: revert;
   }
 
+  /*
+   * Preflight's rules for WebKit and Blink only, set back to the browser's own: the iPhone, which
+   * no picture is taken on, draws as before Preflight (FRY-87, Q4).
+   */
   ::-webkit-date-and-time-value {
     min-height: revert;
     text-align: revert;
@@ -81,6 +85,10 @@
   ::-webkit-inner-spin-button,
   ::-webkit-outer-spin-button {
     height: revert;
+  }
+
+  ::-webkit-search-decoration {
+    -webkit-appearance: revert;
   }
 }
 
